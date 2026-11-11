@@ -116,15 +116,22 @@ final class TourTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         tab("Menu")
-        let search = app.searchFields.firstMatch
+        // The search field is part of the page, under its title.
+        let search = app.textFields["menuSearch"]
         app.swipeDown()
         app.swipeDown()
-        if search.waitForExistence(timeout: 3) {
-            search.tap()
-            search.typeText("chicken")
-            sleep(3)
-            snap("search-chicken")
-        }
+        XCTAssertTrue(search.waitForExistence(timeout: 3), "search under the title")
+        search.tap()
+        search.typeText("chicken")
+        sleep(3)
+        snap("search-chicken")
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS ' · '")).firstMatch.exists, "results by day and meal, in place of the day's menu")
+        XCTAssertFalse(app.buttons["Breakfast"].exists, "the meal picker steps aside while searching")
+        XCTAssertFalse(app.buttons["tab.Menu"].exists, "the bottom bar steps aside for the keyboard")
+        app.buttons["Cancel"].tap()
+        sleep(1)
+        XCTAssertEqual(search.value as? String ?? "", "Search this week — steak, sushi…", "Cancel clears the search")
+        XCTAssertTrue(app.buttons["tab.Menu"].waitForExistence(timeout: 3), "and the bar comes back")
     }
 
     /// The app's own bottom bar.

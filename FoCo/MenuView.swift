@@ -11,6 +11,8 @@ struct MenuView: View {
     @State private var date = FoCoCalendar.startOfDay(.now)
     @State private var meal = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) ?? .current
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
+    private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     @Environment(SocialStore.self) private var socialStore
 
@@ -57,79 +59,63 @@ struct MenuView: View {
 
     var body: some View {
         NavigationStack {
-            Group {
-                if query.trimmingCharacters(in: .whitespaces).count >= 2 {
-                    SearchResultsView(query: query)
-                } else {
-                    menuList
-                }
-            }
-            .navigationTitle("Foco")
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .automatic), prompt: "Search this week — steak, sushi…")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    NavigationLink { FoodAlertsView() } label: {
-                        Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+            menuList
+                .pageTitleBar("Foco")
+                .toolbar {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        NavigationLink { FoodAlertsView() } label: {
+                            Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+                        }
+                        .accessibilityLabel("Food alerts")
+                        .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
                     }
-                    .accessibilityLabel("Food alerts")
-                    .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
                 }
-            }
-            .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0) }
-            .navigationDestination(for: StationRoute.self) { StationDishesView(route: $0) }
-            .tabRoot()
-            .task(id: active) { if active { socialStore.noteUse(.menu) } }
+                .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0) }
+                .navigationDestination(for: StationRoute.self) { StationDishesView(route: $0) }
+                .tabRoot()
+                .task(id: active) { if active { socialStore.noteUse(.menu) } }
         }
     }
 
     private var menuList: some View {
         List {
-            // Day and meal float on the backdrop, not in a card: they're controls, so they're glass.
+            // The title and search scroll with the page. Day and meal float on the backdrop, not in a card: they're
+            // controls, so they're glass.
+            // Edge to edge on iOS 26, with room around the glass inside its rows: a row cuts the glass's wide, soft
+            // shadow off at its edges, and it showed as a faint gray box.
             Section {
-                DayStrip(selection: $date)
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 10, trailing: 0))
-                mealPicker
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 6, trailing: 16))
+                PageTitle("Foco")
+                    .padding(.leading, FullWidthSection.inset)
+                MenuSearchField(text: $query, focused: $searchFocused)
+                    .padding(.vertical, 16)
+                    .padding(.horizontal, FullWidthSection.inset)
+                    .listRowInsets(EdgeInsets())
+                if !searching {
+                    // One row, so the days' shadow fades out over the meal picker instead of stopping at a row's edge.
+                    VStack(spacing: 6) {
+                        DayStrip(selection: $date, inset: 16 + FullWidthSection.inset)
+                        mealPicker.padding(.horizontal, 16 + FullWidthSection.inset)
+                    }
+                    .padding(.bottom, 8)
+                    .listRowInsets(EdgeInsets())
+                }
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
+            .fullWidthSection()
 
-            if socialStore.phase == .signedOut {
-                Section {
-                    Button { tab = AppTab.together.rawValue } label: {
-                        HStack(spacing: 10) {
-                            Image(systemName: "person.2.fill").foregroundStyle(.tint)
-                            Text("See which friends are at Foco").font(.subheadline).foregroundStyle(Color.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                        }
-                    }
-                    .accessibilityHint("Opens Together, where you sign in with your NetID")
-                }
-            } else if let social = friendsLine {
-                Section {
-                    Button { tab = AppTab.together.rawValue } label: {
-                        HStack(spacing: 10) {
-                            AvatarStack(people: social.people, max: 3, size: 26)
-                            Text(social.text).font(.subheadline).foregroundStyle(Color.primary)
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                        }
-                    }
-                    .accessibilityHint("Opens Together")
-                }
+            if searching {
+                SearchResults(query: query)
+            } else {
+                dayMenu
             }
-
-            if prefs.hasFilters {
-                Section { filterBanner }
-            }
-
-            content
         }
         .listStyle(.insetGrouped)
         .onBackdrop()
+        .scrollDismissesKeyboard(.immediately)
         .refreshable { await store.load(date: date, meal: meal, force: true) }
         .task(id: "\(date)\(meal)") { await store.load(date: date, meal: meal) }
+        .task(id: searching) { if searching { await store.loadUpcoming() } }
         .sensoryFeedback(.selection, trigger: meal)
         .sensoryFeedback(.selection, trigger: date)
         .onChange(of: scenePhase) { _, phase in
@@ -140,6 +126,41 @@ struct MenuView: View {
                 meal = .current
             }
         }
+    }
+
+    /// The chosen day and meal: friends eating it, the diet filter, and the stations.
+    @ViewBuilder private var dayMenu: some View {
+        if socialStore.phase == .signedOut {
+            Section {
+                Button { tab = AppTab.together.rawValue } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "person.2.fill").foregroundStyle(.tint)
+                        Text("See which friends are at Foco").font(.subheadline).foregroundStyle(Color.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .accessibilityHint("Opens Together, where you sign in with your NetID")
+            }
+        } else if let social = friendsLine {
+            Section {
+                Button { tab = AppTab.together.rawValue } label: {
+                    HStack(spacing: 10) {
+                        AvatarStack(people: social.people, max: 3, size: 26)
+                        Text(social.text).font(.subheadline).foregroundStyle(Color.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
+                    }
+                }
+                .accessibilityHint("Opens Together")
+            }
+        }
+
+        if prefs.hasFilters {
+            Section { filterBanner }
+        }
+
+        content
     }
 
     @ViewBuilder private var mealPicker: some View {
@@ -270,7 +291,8 @@ struct MenuView: View {
     private static let stripLimit = 8
 }
 
-struct SearchResultsView: View {
+/// What a search finds this week, as sections of the menu's list (under its search field).
+struct SearchResults: View {
     @Environment(MenuStore.self) private var store
     @Environment(Preferences.self) private var prefs
     let query: String
@@ -287,42 +309,84 @@ struct SearchResultsView: View {
     }
 
     var body: some View {
-        List {
-            if groups.isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-            ForEach(groups, id: \.title) { group in
-                Section(group.title) {
-                    ForEach(group.hits) { hit in
-                        NavigationLink(value: FoodRoute(item: hit.item, date: hit.date, meal: hit.meal)) {
-                            FoodRow(item: hit.item)
-                        }
-                        .watchSwipe(hit.item.name)
+        if groups.isEmpty {
+            Section { ContentUnavailableView.search(text: query) }
+        }
+        ForEach(groups, id: \.title) { group in
+            Section(group.title) {
+                ForEach(group.hits) { hit in
+                    NavigationLink(value: FoodRoute(item: hit.item, date: hit.date, meal: hit.meal)) {
+                        FoodRow(item: hit.item)
                     }
+                    .watchSwipe(hit.item.name)
                 }
-            }
-            Section {
-                let q = query.trimmingCharacters(in: .whitespaces)
-                Button {
-                    prefs.toggleWatch(q)
-                    Task {
-                        await AlertScheduler.requestPermission()
-                        await AlertScheduler.reschedule()
-                    }
-                } label: {
-                    Label(prefs.isWatching(q) ? "You'll be alerted for “\(q)”" : "Alert me whenever “\(q)” is served",
-                          systemImage: prefs.isWatching(q) ? "bell.fill" : "bell.badge")
-                }
-            } footer: {
-                Text("Searches the posted menus for the next 7 days.")
             }
         }
-        .task { await store.loadUpcoming() }
+        Section {
+            let q = query.trimmingCharacters(in: .whitespaces)
+            Button {
+                prefs.toggleWatch(q)
+                Task {
+                    await AlertScheduler.requestPermission()
+                    await AlertScheduler.reschedule()
+                }
+            } label: {
+                Label(prefs.isWatching(q) ? "You'll be alerted for “\(q)”" : "Alert me whenever “\(q)” is served",
+                      systemImage: prefs.isWatching(q) ? "bell.fill" : "bell.badge")
+            }
+        } footer: {
+            Text("Searches the posted menus for the next 7 days.")
+        }
+    }
+}
+
+/// The menu's search field, in the page under its title (where the bar's search used to slide in and out).
+private struct MenuSearchField: View {
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField("Search this week — steak, sushi…", text: $text)
+                    .focused(focused)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("menuSearch")
+                if !text.isEmpty {
+                    Button { text = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .glass(in: Capsule())
+            .contentShape(.capsule)
+            .onTapGesture { focused.wrappedValue = true }
+
+            if focused.wrappedValue || !text.isEmpty {
+                Button("Cancel") {
+                    text = ""
+                    focused.wrappedValue = false
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.22), value: focused.wrappedValue || !text.isEmpty)
     }
 }
 
 struct DayStrip: View {
     @Binding var selection: Date
+    /// Space before the first day (and after the last).
+    var inset: CGFloat = 16
     @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 54
     @Namespace private var glassSpace
     private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: FoCoCalendar.startOfDay(.now)) }
@@ -351,10 +415,12 @@ struct DayStrip: View {
                         .accessibilityAddTraits(selected ? .isSelected : [])
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 4)
+                .padding(.horizontal, inset)
+                .padding(.vertical, 8)
             }
         }
+        // The glass's soft shadow reaches past the strip; clipped, it stopped in a straight line.
+        .scrollClipDisabled()
         .noTabBarMargin()
     }
 

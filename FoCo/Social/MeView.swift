@@ -12,6 +12,9 @@ struct MeView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { PageTitle("Me") }
+                    .listSectionSpacing(.compact)
+
                 account
 
                 Section {
@@ -40,7 +43,7 @@ struct MeView: View {
                 }
             }
             .onBackdrop()
-            .navigationTitle("Me")
+            .pageTitleBar("Me")
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
             .sheet(isPresented: $signingIn) { SignInSheet(reason: "Sign in to see when friends are at Foco and plan meals together.") }
@@ -107,11 +110,13 @@ struct MeView: View {
                 InviteByTextButton {
                     Label("Invite friends by text", systemImage: "message").labelStyle(.tile(.green))
                 }
-                Toggle(isOn: Bindable(PresenceMonitor.shared).enabled) {
-                    Label("Check in automatically at Foco", systemImage: "location").labelStyle(.tile(.blue))
-                }
+            }
+            // Checking in, together: whether it happens on its own, and who sees it.
+            Section {
+                AutoCheckinSetting()
+                ShareWithSetting()
             } footer: {
-                Text("Friends see you're at Foco when you walk in during a meal, and you're checked out when you leave.")
+                Text("During meals, friends see you're at Foco when you walk in, and you're checked out when you leave.")
             }
         case .loading:
             Section {

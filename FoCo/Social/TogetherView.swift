@@ -15,6 +15,9 @@ struct TogetherView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section { PageTitle("Together") }
+                    .listSectionSpacing(.compact)
+
                 if social.isOffline {
                     Section { OfflineNote() }
                 }
@@ -121,14 +124,7 @@ struct TogetherView: View {
                 } header: {
                     SectionTitle("Coming up")
                 } footer: {
-                    Text("Tap a plan to see who's coming. Swipe left to remove one.")
-                }
-
-                Section {
-                    AutoCheckinSetting()
-                    ShareWithSetting()
-                } footer: {
-                    Text("During meals, friends see you're at Foco when you walk in, and you're checked out when you leave.")
+                    if !social.upcoming.isEmpty { Text("Tap a plan to see who's coming. Swipe left to remove one.") }
                 }
 
                 if social.loadedPeople && social.friends.isEmpty && social.incoming.isEmpty {
@@ -140,23 +136,12 @@ struct TogetherView: View {
                 }
             }
             .onBackdrop()
-            .navigationTitle("Together")
+            .pageTitleBar("Together")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { showFriends = true } label: {
-                        Image(systemName: "person.2")
-                            .overlay(alignment: .topTrailing) {
-                                if !social.incoming.isEmpty {
-                                    Text("\(social.incoming.count)")
-                                        .font(.caption2.bold())
-                                        .foregroundStyle(.white)
-                                        .padding(4)
-                                        .background(.red, in: .circle)
-                                        .offset(x: 10, y: -8)
-                                }
-                            }
-                    }
-                    .accessibilityLabel(social.incoming.isEmpty ? "Friends" : "Friends, \(social.incoming.count) new requests")
+                    Button { showFriends = true } label: { Image(systemName: "person.2") }
+                        .barButtonBadge(social.incoming.count)
+                        .accessibilityLabel(social.incoming.isEmpty ? "Friends" : "Friends, \(social.incoming.count) new requests")
                 }
             }
             .navigationDestination(item: $openPlan) { PlanDetailView(planId: $0) }
@@ -339,8 +324,8 @@ private struct MyCheckinRow: View {
     }
 }
 
-/// The automatic check-in switch, with a way to fix location access when it can't work. On Together, in Me, and on
-/// the last step of signing up.
+/// The automatic check-in switch, with a way to fix location access when it can't work. In Me, and on the last step
+/// of signing up.
 struct AutoCheckinSetting: View {
     @Bindable private var presence = PresenceMonitor.shared
     @Environment(\.openURL) private var openURL
@@ -363,8 +348,8 @@ struct AutoCheckinSetting: View {
     }
 }
 
-/// Who sees when you're at Foco: all friends, or close friends only. Automatic check-in uses it too.
-private struct ShareWithSetting: View {
+/// Who sees when you're at Foco: all friends, or close friends only. Automatic check-in uses it too. In Me.
+struct ShareWithSetting: View {
     @Environment(SocialStore.self) private var social
     @State private var share = ShareWith.friends
 

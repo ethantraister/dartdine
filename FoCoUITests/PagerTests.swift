@@ -118,7 +118,7 @@ final class PagerTests: XCTestCase {
         for _ in 0..<6 where !(plan.exists && plan.isHittable) { app.swipeUp(); sleep(1) }
         XCTAssertTrue(plan.waitForExistence(timeout: 5), "the demo team dinner")
         // Clear of the bottom bar, so the swipe starts on the row.
-        let bar = app.otherElements["tabBar"]
+        let bar = app.descendants(matching: .any)["tabBar"]
         for _ in 0..<4 where plan.frame.maxY > bar.frame.minY - 12 {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))

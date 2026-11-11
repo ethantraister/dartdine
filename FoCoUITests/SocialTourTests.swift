@@ -50,7 +50,7 @@ final class SocialTourTests: XCTestCase {
     /// Small drags until the element sits between the top bar and the tab bar (a swipe on a half-hidden row misses).
     private func scrollIntoView(_ element: XCUIElement) {
         let top = app.navigationBars.firstMatch.frame.maxY + 10
-        let bar = app.otherElements["tabBar"]
+        let bar = app.descendants(matching: .any)["tabBar"]
         let bottom = (bar.exists ? bar.frame.minY : app.frame.maxY) - 10
         // Rows off screen don't exist yet in a list: scroll down until it shows up.
         for _ in 0..<6 where !element.exists { app.swipeUp(); sleep(1) }
@@ -285,6 +285,10 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.switches["Messages"].exists, "no message notifications without chats")
         snap("notification-settings")
         back()
+        // Notifications is below the check-in settings: back up to the profile at the top (out from under the bar).
+        app.swipeDown()
+        app.swipeDown()
+        sleep(1)
         app.buttons["Edit"].tap()
         XCTAssertTrue(app.buttons["Add photo"].waitForExistence(timeout: 3), "no photo yet: initials, and a way to add one")
         snap("edit-profile")
@@ -312,16 +316,20 @@ final class SocialTourTests: XCTestCase {
         let leave = app.buttons["Leave"]
         XCTAssertFalse(leave.exists, "not checked in yet")
 
+        // The switch is in Me (with who sees it); Together shows the result.
+        XCTAssertFalse(app.switches["Check me in automatically"].exists, "not on Together anymore")
+        app.buttons["tab.Me"].tap()
         let auto = app.switches["Check me in automatically"]
         for _ in 0..<4 where !auto.isHittable { app.swipeUp() }
+        XCTAssertTrue(app.buttons["Who sees when I'm at Foco"].exists, "who sees it, next to the switch")
         auto.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         sleep(1)
         allowAlerts()
         sleep(2)
         allowAlerts()
         snap("auto-on")
-        app.swipeDown()   // back up to "At Foco now"
-        app.swipeDown()
+        app.buttons["tab.Together"].tap()
+        sleep(1)
 
         XCUIDevice.shared.location = foco
         XCTAssertTrue(leave.waitForExistence(timeout: 40), "checked in on arrival")
@@ -543,7 +551,7 @@ final class SocialTourTests: XCTestCase {
         sleep(1)
         let about = app.buttons["About"]
         XCTAssertTrue(about.waitForExistence(timeout: 3))
-        XCTAssertLessThanOrEqual(about.frame.maxY, app.otherElements["tabBar"].frame.minY + 1, "the last rows scroll clear of the bottom bar")
+        XCTAssertLessThanOrEqual(about.frame.maxY, app.descendants(matching: .any)["tabBar"].frame.minY + 1, "the last rows scroll clear of the bottom bar")
         snap("me-bottom")
         about.tap()
         XCTAssertTrue(app.descendants(matching: .any)["Contact us"].waitForExistence(timeout: 3), "About has a way to reach us")
