@@ -55,7 +55,7 @@ final class TourTests: XCTestCase {
         app.buttons["Start eating"].tap()
         allowNotificationsIfAsked()
 
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertTrue(app.buttons["tab.Menu"].isSelected)
         sleep(4)
         snap("menu-dinner")
@@ -85,7 +85,7 @@ final class TourTests: XCTestCase {
         if salad.waitForExistence(timeout: 2) {
             // Slide that row along (a sideways drag on it moves the cards, not the tabs) until See all shows.
             let row = salad.frame.midY / app.frame.height
-            for _ in 0..<4 where !salad.isHittable {
+            for _ in 0..<4 where !onScreen(salad) {
                 app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: row))
                     .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: row)))
                 sleep(1)
@@ -101,7 +101,7 @@ final class TourTests: XCTestCase {
 
         // Food alerts live behind the bell on the menu: the dish just followed is there.
         app.swipeDown(); app.swipeDown()
-        app.navigationBars["Foco"].buttons["Food alerts"].tap()
+        app.navigationBars["Menu"].buttons["Food alerts"].tap()
         XCTAssertTrue(app.navigationBars["Food alerts"].waitForExistence(timeout: 3), "the bell opens food alerts")
         XCTAssertTrue(app.buttons["Steak, following"].exists, "foods picked during onboarding are followed")
         sleep(2)
@@ -134,6 +134,13 @@ final class TourTests: XCTestCase {
         XCTAssertTrue(app.buttons["tab.Menu"].waitForExistence(timeout: 3), "and the bar comes back")
     }
 
+    /// Wholly in view, between the top bar and the bottom bar: rows of cards slide out past the screen's edges, and
+    /// asking whether a card the list has clipped is hittable fails instead of answering no.
+    private func onScreen(_ e: XCUIElement) -> Bool {
+        let f = e.frame
+        return f.width > 0 && f.minX >= 0 && f.maxX <= app.frame.maxX && f.minY >= 120 && f.maxY <= app.frame.maxY - 110
+    }
+
     /// The app's own bottom bar.
     private func tab(_ name: String) {
         let item = app.buttons["tab.\(name)"]
@@ -150,7 +157,7 @@ final class TourTests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
         sleep(4)
         snap("large-menu")
         app.swipeUp()
@@ -165,7 +172,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-meal", "dinner"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
         sleep(4)
         for tab in ["Menu", "Me"] {
             self.tab(tab)
@@ -183,7 +190,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-meal", "lunch"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
         sleep(4)
         snap("dark-menu")
         app.swipeUp()

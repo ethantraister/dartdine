@@ -84,7 +84,7 @@ final class SocialTourTests: XCTestCase {
         app.launch()
 
         // Signed out, it opens on the menu, with a way into the friends side.
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertFalse(app.buttons["tab.Feed"].exists, "there's no feed")
         let teaser = app.buttons["See which friends are at Foco"]
         XCTAssertTrue(teaser.waitForExistence(timeout: 5), "the menu points to the friends side")
@@ -155,19 +155,14 @@ final class SocialTourTests: XCTestCase {
         invite.buttons["Going"].tap()
         sleep(2)
 
-        // A plan's page: who's coming (from different friend groups), and a text about it for your group chat.
+        // A plan's page: who's coming (from different friend groups).
         scrollIntoView(invite)
         button("Dinner with Priya").tap()
         XCTAssertTrue(app.navigationBars["Dinner"].waitForExistence(timeout: 5), "tapping a plan opens it")
         XCTAssertTrue(text(containing: "Going (").exists, "lists who's going")
         XCTAssertFalse(app.buttons["Plan chat"].exists, "no chat: plans are talked about in people's own group chats")
         snap("plan-detail")
-        app.buttons["Text about this plan"].tap()
-        sleep(3)
-        snap("plan-text")   // the simulator can't send texts, so this is the share sheet with the same message
-        let closeShare = app.buttons["Close"]
-        if closeShare.waitForExistence(timeout: 2) { closeShare.tap() } else { app.swipeDown() }
-        sleep(1)
+        XCTAssertFalse(app.buttons["Text about this plan"].exists, "no texting a plan from here")
         back()
 
         // Joining a friend who's heading over.
@@ -509,7 +504,10 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.buttons["Email me a code"].exists)
         password.tap()
         password.typeText("local-review-password")
+        sleep(1)
         snap("review-sign-in")
+        // Sign in sits on the password's line, so the keyboard can't cover it.
+        XCTAssertTrue(app.buttons["Sign in"].waitForExistence(timeout: 3), "Sign in shows above the keyboard")
         app.buttons["Sign in"].tap()
         let name = app.textFields["First and last name"]
         if name.waitForExistence(timeout: 5) {

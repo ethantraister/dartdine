@@ -28,6 +28,14 @@ final class DesignTourTests: XCTestCase {
         snap("together")
         app.swipeUp(); sleep(1)
         snap("together-scrolled")
+        // A friend's photo or name opens their page; their photo there opens big.
+        let friend = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Sam O.'")).firstMatch
+        if friend.waitForExistence(timeout: 3) {
+            friend.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap(); sleep(2); snap("profile")
+            app.buttons["Sam's photo"].tap(); sleep(2); snap("photo-viewer")
+            app.buttons["Close"].tap(); sleep(1)
+            app.buttons["Done"].firstMatch.tap(); sleep(1)
+        }
         app.swipeDown(); app.swipeDown(); sleep(1)
 
         tapButton("Going soon")
@@ -57,23 +65,32 @@ final class DesignTourTests: XCTestCase {
         }
 
         app.swipeDown(); app.swipeDown(); sleep(1)
-        app.navigationBars["Foco"].buttons["Food alerts"].tap(); sleep(2); snap("food-alerts")
+        app.navigationBars["Menu"].buttons["Food alerts"].tap(); sleep(2); snap("food-alerts")
         app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         tab("Me"); sleep(1); snap("me")
+        app.buttons["Your photo"].tap(); sleep(2); snap("my-photo")
+        app.buttons["Close"].tap(); sleep(1)
+    }
+
+    /// Wholly in view, between the top bar and the bottom bar: rows of cards slide out past the screen's edges, and
+    /// asking whether a card the list has clipped is hittable fails instead of answering no.
+    private func onScreen(_ e: XCUIElement) -> Bool {
+        let f = e.frame
+        return f.width > 0 && f.minX >= 0 && f.maxX <= app.frame.maxX && f.minY >= 120 && f.maxY <= app.frame.maxY - 110
     }
 
     /// The nth dish (card or row) that's on screen: cards further along a station's row aren't, until it slides.
     private func onScreenDish(_ n: Int) -> XCUIElement {
         let dishes = app.buttons.matching(NSPredicate(format: "label CONTAINS 'calories'"))
         _ = dishes.firstMatch.waitForExistence(timeout: 10)
-        let visible = dishes.allElementsBoundByIndex.filter { $0.isHittable }
+        let visible = dishes.allElementsBoundByIndex.filter { self.onScreen($0) }
         return visible.isEmpty ? dishes.firstMatch : visible[min(n, visible.count - 1)]
     }
 
     private func signUp() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
         sleep(2)
         snap("signed-out-menu")
         tab("Together")

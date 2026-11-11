@@ -88,11 +88,18 @@ final class StressTests: XCTestCase {
     }
 
     /// The system's back gesture: from the screen's left edge.
+    /// Wholly in view, between the top bar and the bottom bar: rows of cards slide out past the screen's edges, and
+    /// asking whether a card the list has clipped is hittable fails instead of answering no.
+    private func onScreen(_ e: XCUIElement) -> Bool {
+        let f = e.frame
+        return f.width > 0 && f.minX >= 0 && f.maxX <= app.frame.maxX && f.minY >= 120 && f.maxY <= app.frame.maxY - 110
+    }
+
     /// The nth dish (card or row) that's on screen: cards further along a station's row aren't, until it slides.
     private func onScreenDish(_ n: Int) -> XCUIElement {
         let dishes = app.buttons.matching(NSPredicate(format: "label CONTAINS 'calories'"))
         _ = dishes.firstMatch.waitForExistence(timeout: 10)
-        let visible = dishes.allElementsBoundByIndex.filter { $0.isHittable }
+        let visible = dishes.allElementsBoundByIndex.filter { self.onScreen($0) }
         return visible.isEmpty ? dishes.firstMatch : visible[min(n, visible.count - 1)]
     }
 

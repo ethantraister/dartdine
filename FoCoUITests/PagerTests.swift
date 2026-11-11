@@ -16,7 +16,7 @@ final class PagerTests: XCTestCase {
     func testSwipeBetweenTabs() {
         XCTAssertTrue(app.buttons["tab.Menu"].waitForExistence(timeout: 5))
         XCTAssertTrue(selected("Menu"), "signed out, it opens on the menu")
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3))
         snap("menu")
         swipe(left: false)  // the first page: nowhere further to go
         XCTAssertTrue(waitSelected("Menu"))
@@ -38,7 +38,7 @@ final class PagerTests: XCTestCase {
 
         // The dessert cards slide on their own instead of changing tabs.
         let desserts = app.buttons.matching(NSPredicate(format: "label CONTAINS 'calories'"))
-        if let card = desserts.allElementsBoundByIndex.first(where: { $0.isHittable && $0.frame.width < 250 }) {
+        if let card = desserts.allElementsBoundByIndex.first(where: { self.onScreen($0) && $0.frame.width < 250 }) {
             card.swipeLeft()
             sleep(1)
             XCTAssertTrue(selected("Menu"), "swiping the dessert cards doesn't change tabs")
@@ -92,7 +92,7 @@ final class PagerTests: XCTestCase {
             start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
             sleep(1)
             snap(fromEdge ? "back-from-edge" : "back-from-middle")
-            XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 3), fromEdge ? "edge swipe went back" : "swipe went back")
+            XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3), fromEdge ? "edge swipe went back" : "swipe went back")
             XCTAssertTrue(selected("Menu"))
         }
     }
@@ -138,7 +138,7 @@ final class PagerTests: XCTestCase {
         // A row of dish cards slides on its own instead of changing tabs.
         let dishes = app.buttons.matching(NSPredicate(format: "label CONTAINS 'calories'"))
         XCTAssertTrue(dishes.firstMatch.waitForExistence(timeout: 10))
-        let midScreen = { (e: XCUIElement) in e.isHittable && e.frame.midY > self.app.frame.height * 0.3 && e.frame.midY < self.app.frame.height * 0.75 }
+        let midScreen = { (e: XCUIElement) in self.onScreen(e) && e.frame.midY > self.app.frame.height * 0.3 && e.frame.midY < self.app.frame.height * 0.75 }
         for _ in 0..<3 where !dishes.allElementsBoundByIndex.contains(where: midScreen) { app.swipeUp(); sleep(1) }
         guard let card = dishes.allElementsBoundByIndex.first(where: midScreen) else { return XCTFail("no dish card on screen") }
         let row = card.frame.midY / app.frame.height
@@ -154,7 +154,7 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(seeAll.exists, "a station with more dishes than its row shows")
         let seeAllRow = seeAll.frame.midY / app.frame.height
         // Slide the row at an easy pace, and let it stop: a tap on a row that's still coasting only stops it.
-        for _ in 0..<5 where !seeAll.isHittable {
+        for _ in 0..<5 where !onScreen(seeAll) {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: seeAllRow))
                 .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: seeAllRow)))
             sleep(2)
@@ -174,11 +174,11 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Alert me"].waitForExistence(timeout: 3), "the dish row slid open")
         snap("dish-row-open")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Foco"].waitForExistence(timeout: 3), "back on the menu")
+        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3), "back on the menu")
         sleep(1)
 
         // Where nothing slides on its own (the title), a sideways swipe changes tabs.
-        let title = app.navigationBars["Foco"].frame.midY / app.frame.height
+        let title = app.navigationBars["Menu"].frame.midY / app.frame.height
         swipe(left: true, y: title)
         snap("after-title-swipe-left")
         XCTAssertTrue(waitSelected("Together"), "swiping across the title changes tabs")
@@ -252,11 +252,18 @@ final class PagerTests: XCTestCase {
     }
 
 
+    /// Wholly in view, between the top bar and the bottom bar: rows of cards slide out past the screen's edges, and
+    /// asking whether a card the list has clipped is hittable fails instead of answering no.
+    private func onScreen(_ e: XCUIElement) -> Bool {
+        let f = e.frame
+        return f.width > 0 && f.minX >= 0 && f.maxX <= app.frame.maxX && f.minY >= 120 && f.maxY <= app.frame.maxY - 110
+    }
+
     /// The nth dish (card or row) that's on screen: cards further along a station's row aren't, until it slides.
     private func onScreenDish(_ n: Int) -> XCUIElement {
         let dishes = app.buttons.matching(NSPredicate(format: "label CONTAINS 'calories'"))
         _ = dishes.firstMatch.waitForExistence(timeout: 10)
-        let visible = dishes.allElementsBoundByIndex.filter { $0.isHittable }
+        let visible = dishes.allElementsBoundByIndex.filter { self.onScreen($0) }
         return visible.isEmpty ? dishes.firstMatch : visible[min(n, visible.count - 1)]
     }
 

@@ -45,7 +45,7 @@ struct PlanDetailView: View {
                         if let group = plan.group {
                             Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: 72)
                         } else {
-                            Avatar(person: plan.host, size: 72)
+                            Avatar(person: plan.host, size: 72).opensProfile(plan.host)
                         }
                     }
                     .padding(.bottom, 6)
@@ -67,27 +67,11 @@ struct PlanDetailView: View {
                     if !isHost {
                         RSVPRow(plan: plan, status: status)
                             .padding(.top, 14)
-                        Text(status == nil || status == .invited ? "Let \(plan.host.firstName) know if you're coming." : "Tap your answer again to take it back.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                            .padding(.top, 2)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets(top: 8, leading: 20, bottom: 8, trailing: 20))
-            }
-
-            Section {
-                TextMessageButton(message: {
-                    social.noteUse(.textPlan)
-                    return message(about: plan)
-                }) {
-                    Label("Text about this plan", systemImage: "message")
-                        .labelStyle(.tile(.dartmouthDeep))
-                }
-            } footer: {
-                Text("Opens Messages with the plan written out, for your group chat or anyone else.")
             }
 
             peopleSection("Going", [plan.host] + plan.going.filter { $0.id != plan.host.id })
@@ -114,15 +98,6 @@ struct PlanDetailView: View {
         .refreshable { await social.refreshTogether() }
         .sheet(isPresented: $editing) { PlanComposer(editing: plan) }
         .sheet(isPresented: $inviting) { InviteFriendsSheet(plan: plan) }
-    }
-
-    /// "Dinner at Foco, Today · 6:30 PM (“window tables”)." You add the rest and pick who it goes to.
-    private func message(about plan: Plan) -> String {
-        var text = "\(plan.mealKind?.title ?? "Meal") at Foco, \(plan.timeLabel)"
-        if let note = plan.note, !note.isEmpty { text += " (“\(note)”)" }
-        text += ". Tap Going in the Foco app if you're in."
-        if let link = AppInvite.link { text += "\n\n\(link.absoluteString)" }
-        return text
     }
 
     @ViewBuilder private func peopleSection(_ title: String, _ people: [Person]) -> some View {

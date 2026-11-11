@@ -8,13 +8,11 @@ struct MeView: View {
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var deleting = false
+    @State private var viewingPhoto = false
 
     var body: some View {
         NavigationStack {
             List {
-                Section { PageTitle("Me") }
-                    .listSectionSpacing(.compact)
-
                 account
 
                 Section {
@@ -43,7 +41,7 @@ struct MeView: View {
                 }
             }
             .onBackdrop()
-            .pageTitleBar("Me")
+            .untitledPage("Me")
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
             .sheet(isPresented: $signingIn) { SignInSheet(reason: "Sign in to see when friends are at Foco and plan meals together.") }
@@ -77,10 +75,17 @@ struct MeView: View {
                 // You, on the backdrop rather than in a card: big photo, name, and an Edit button.
                 Section {
                     VStack(spacing: 6) {
-                        Avatar(person: me, size: 96)
-                            .padding(4)
-                            .background(Circle().fill(Color(uiColor: .systemBackground).opacity(0.6)))
-                            .padding(.bottom, 6)
+                        // Tap your photo to see it big, the way friends see it.
+                        Button { viewingPhoto = true } label: {
+                            Avatar(person: me, size: 96)
+                                .padding(4)
+                                .background(Circle().fill(Color(uiColor: .systemBackground).opacity(0.6)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Your photo")
+                        .accessibilityHint("Shows it full screen")
+                        .padding(.bottom, 6)
+                        .fullScreenCover(isPresented: $viewingPhoto) { PhotoViewer(person: me) }
                         Text(me.name)
                             .font(.system(.title, design: .serif).weight(.bold))
                             .multilineTextAlignment(.center)
@@ -116,7 +121,7 @@ struct MeView: View {
                 AutoCheckinSetting()
                 ShareWithSetting()
             } footer: {
-                Text("During meals, friends see you're at Foco when you walk in, and you're checked out when you leave.")
+                Text("Only during meals. You're checked out when you leave.")
             }
         case .loading:
             Section {

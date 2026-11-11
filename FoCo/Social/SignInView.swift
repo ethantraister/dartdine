@@ -159,18 +159,21 @@ struct SignInView: View {
                             }
                         }
                         if isReviewAccount {
-                            SecureField("Password", text: $password)
-                                .textContentType(.password)
-                            Button {
-                                Task {
-                                    working = true
-                                    _ = await social.signIn(email: normalized, password: password)
-                                    working = false
+                            // Sign in on the password's own line: the keyboard (taller for a password) would cover a
+                            // row underneath. Return signs in too.
+                            HStack(spacing: 10) {
+                                SecureField("Password", text: $password)
+                                    .textContentType(.password)
+                                    .submitLabel(.go)
+                                    .onSubmit { if !password.isEmpty && !working { Task { await reviewSignIn() } } }
+                                Button {
+                                    Task { await reviewSignIn() }
+                                } label: {
+                                    if working { ProgressView() } else { Text("Sign in") }
                                 }
-                            } label: {
-                                HStack { Text("Sign in"); if working { Spacer(); ProgressView() } }
+                                .glassButton(prominent: true)
+                                .disabled(password.isEmpty || working)
                             }
-                            .disabled(password.isEmpty || working)
                             .id("reviewSignIn")
                         } else {
                             Button {
@@ -187,7 +190,7 @@ struct SignInView: View {
                     }
                 }
             }
-            // The password and its Sign in button appear under the NetID, where the keyboard would cover them.
+            // The password (with its Sign in button) appears under the NetID, where the keyboard would cover it.
             .onChange(of: isReviewAccount) { _, review in
                 if review { withAnimation { proxy.scrollTo("reviewSignIn", anchor: .bottom) } }
             }
@@ -201,6 +204,13 @@ struct SignInView: View {
             try? await Task.sleep(for: .milliseconds(350))
             focused = true
         }
+    }
+
+    /// The review account: its password instead of an emailed code.
+    private func reviewSignIn() async {
+        working = true
+        _ = await social.signIn(email: normalized, password: password)
+        working = false
     }
 
     private func sendCode(to address: String) async {
@@ -309,7 +319,7 @@ struct Avatar: View {
     /// No photo: initials on a color that stays the same for each person.
     private var initials: some View {
         ZStack {
-            Circle().fill(Self.tints[Int(person.id.uuid.15) % Self.tints.count].gradient)
+            Circle().fill(Self.tint(for: person).gradient)
             if let letters = Self.initials(person.name) {
                 Text(letters)
                     .font(.system(size: size * 0.4, weight: .semibold, design: .rounded))
@@ -320,6 +330,9 @@ struct Avatar: View {
             }
         }
     }
+
+    /// The color behind someone's initials: always the same for the same person.
+    static func tint(for person: Person) -> Color { tints[Int(person.id.uuid.15) % tints.count] }
 
     /// Dark enough for white letters in light and dark mode.
     private static let tints: [Color] = [

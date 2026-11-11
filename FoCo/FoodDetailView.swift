@@ -35,8 +35,6 @@ struct FoodDetailView: View {
                     Label("Alert me when it's served", systemImage: "bell")
                 }
                 .sensoryFeedback(.success, trigger: prefs.isWatching(item.name))
-            } footer: {
-                Text("You'll get a notification whenever it's on the menu.")
             }
 
             Section("Nutrition") {

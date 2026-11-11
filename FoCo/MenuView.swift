@@ -60,7 +60,7 @@ struct MenuView: View {
     var body: some View {
         NavigationStack {
             menuList
-                .pageTitleBar("Foco")
+                .untitledPage("Menu")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         NavigationLink { FoodAlertsView() } label: {
@@ -79,13 +79,11 @@ struct MenuView: View {
 
     private var menuList: some View {
         List {
-            // The title and search scroll with the page. Day and meal float on the backdrop, not in a card: they're
-            // controls, so they're glass.
+            // Search, day, and meal at the top, floating on the backdrop rather than in a card: they're controls, so
+            // they're glass.
             // Edge to edge on iOS 26, with room around the glass inside its rows: a row cuts the glass's wide, soft
             // shadow off at its edges, and it showed as a faint gray box.
             Section {
-                PageTitle("Foco")
-                    .padding(.leading, FullWidthSection.inset)
                 MenuSearchField(text: $query, focused: $searchFocused)
                     .padding(.vertical, 16)
                     .padding(.horizontal, FullWidthSection.inset)
@@ -203,13 +201,17 @@ struct MenuView: View {
             if !desserts.isEmpty {
                 Section {
                     DessertStrip(items: desserts, date: date, meal: meal)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } header: {
                     Label("Desserts \(FoCoCalendar.phrase(date))", systemImage: "birthday.cake.fill")
-                        .font(.system(.title3, design: .serif).weight(.bold))
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(Color.dessert)
                         .textCase(nil)
+                        .padding(.leading, FullWidthSection.inset)
                 }
+                .fullWidthSection()
             }
 
             let withMains = stations.filter { !$0.mains.isEmpty }
@@ -228,12 +230,13 @@ struct MenuView: View {
                 Section {
                     DishStrip(items: station.mains, date: date, meal: meal,
                               seeAll: station.more.isEmpty ? nil : StationRoute(name: station.name, mains: station.mains, more: station.more, date: date, meal: meal))
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle(station.name)
-                } footer: {
-                    if station.id == withMains.first?.id { Text("Press and hold any dish to get an alert when it’s served.") }
+                    SectionTitle(station.name).padding(.leading, FullWidthSection.inset)
                 }
+                .fullWidthSection()
             }
 
             // Stations with only sides and everyday items (bakery, deli…): the first few, then See all.
@@ -241,22 +244,28 @@ struct MenuView: View {
                 Section {
                     DishStrip(items: Array(station.more.prefix(Self.stripLimit)), date: date, meal: meal,
                               seeAll: station.more.count > Self.stripLimit ? StationRoute(name: station.name, mains: [], more: station.more, date: date, meal: meal) : nil)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle(station.name)
+                    SectionTitle(station.name).padding(.leading, FullWidthSection.inset)
                 }
+                .fullWidthSection()
             }
 
             if !saladBar.isEmpty {
                 Section {
                     DishStrip(items: Array(saladBar.prefix(Self.stripLimit)), date: date, meal: meal,
                               seeAll: saladBar.count > Self.stripLimit ? StationRoute(name: "Salad Bar", mains: [], more: saladBar, date: date, meal: meal) : nil)
-                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 12, trailing: 0))
+                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle("Salad Bar")
+                    SectionTitle("Salad Bar").padding(.leading, FullWidthSection.inset)
                 } footer: {
-                    Text("Open all day")
+                    Text("Open all day").padding(.leading, FullWidthSection.inset)
                 }
+                .fullWidthSection()
             }
         } else if store.isLoading(date, meal) {
             Section {
@@ -469,7 +478,7 @@ private struct DessertStrip: View {
                     .watchSwipe(item.name)
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 16 + FullWidthSection.inset)
             .fixedSize(horizontal: false, vertical: true)
         }
         .noTabBarMargin()
@@ -532,7 +541,7 @@ private struct DishStrip: View {
                     .accessibilityValue("\(seeAll.count) dishes")
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 16 + FullWidthSection.inset)
             // Every card as tall as the tallest, so long names wrap instead of being cut off.
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -570,7 +579,7 @@ private struct DishCard: View {
         .padding(14)
         .frame(width: 168, alignment: .topLeading)
         .frame(minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20, style: .continuous))
         .contentShape(.rect(cornerRadius: 20))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.accessibilitySummary)
@@ -592,7 +601,7 @@ private struct SeeAllCard: View {
         .foregroundStyle(.tint)
         .frame(width: 120)
         .frame(minHeight: 132, maxHeight: .infinity)
-        .background(Color(uiColor: .tertiarySystemFill), in: .rect(cornerRadius: 20))
+        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20, style: .continuous))
         .contentShape(.rect(cornerRadius: 20))
     }
 }

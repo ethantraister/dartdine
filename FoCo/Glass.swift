@@ -115,71 +115,39 @@ extension View {
     }
 }
 
-/// A section's name as a bold title in the page's serif, instead of small gray text.
+/// A section's name as a bold title, instead of small gray text. The system font: the serif is kept for page titles
+/// and names, so the page has one voice for its parts.
 struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
 
     var body: some View {
         Text(text)
-            .font(.system(.title3, design: .serif).weight(.bold))
+            .font(.title3.weight(.bold))
             .foregroundStyle(Color.primary)
             .textCase(nil)
             .accessibilityAddTraits(.isHeader)
     }
 }
 
-/// A tab's big serif title, as the first row of its list. The system's large title, inside our pager, faded in over the
-/// list for a moment whenever it scrolled back to the top; this one is part of the page and scrolls with it.
-/// `.pageTitleBar(_:)` puts the small title in the bar once this one has scrolled away.
-struct PageTitle: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        Text(text)
-            .font(.system(.largeTitle, design: .serif).weight(.bold))
-            .foregroundStyle(scheme == .dark ? Color.white : Color.forestGreen)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityAddTraits(.isHeader)
-            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 4, trailing: 0))
-            .listRowBackground(Color.clear)
-            .listRowSeparator(.hidden)
-    }
-}
-
-/// The bar above a page that has a `PageTitle`: its small title shows only once the big one has scrolled under it.
-private struct PageTitleBar: ViewModifier {
+/// A tab's first screen has no title showing, big or small: the tab bar already says where you are, and the space
+/// goes to the page. The name stays for VoiceOver and for back buttons on screens pushed on top.
+private struct UntitledPage: ViewModifier {
     let title: String
-    @State private var scrolled = false
-    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         content
-            // The title row starts right under the bar, where the system's large title sat.
-            .contentMargins(.top, 0, for: .scrollContent)
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 36 } action: { _, now in
-                scrolled = now
-            }
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Text(title)
-                        .font(.system(.headline, design: .serif).weight(.semibold))
-                        .foregroundStyle(scheme == .dark ? Color.white : Color.forestGreen)
-                        .opacity(scrolled ? 1 : 0)
-                        .animation(.easeOut(duration: 0.18), value: scrolled)
-                        .accessibilityHidden(!scrolled)
-                }
+                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
             }
     }
 }
 
 extension View {
-    /// On a tab's list that starts with a `PageTitle`.
-    func pageTitleBar(_ title: String) -> some View { modifier(PageTitleBar(title: title)) }
+    /// On a tab's first screen: named, but with no title on screen.
+    func untitledPage(_ title: String) -> some View { modifier(UntitledPage(title: title)) }
 }
 
 /// Settings-style row icons: a filled symbol on a small colored tile.

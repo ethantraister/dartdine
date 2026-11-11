@@ -15,9 +15,6 @@ struct TogetherView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section { PageTitle("Together") }
-                    .listSectionSpacing(.compact)
-
                 if social.isOffline {
                     Section { OfflineNote() }
                 }
@@ -33,7 +30,7 @@ struct TogetherView: View {
                             }
                             .accessibilityLabel(social.myHeading == nil ? "Going soon" : "Change time")
                             Button { showPlan = true } label: {
-                                ActionTile(title: "Plan a meal", detail: "Pick a time, invite people", icon: "calendar.badge.plus")
+                                ActionTile(title: "Plan a meal", detail: "Invite friends", icon: "calendar.badge.plus")
                             }
                             .accessibilityLabel("Plan a meal")
                     }
@@ -123,8 +120,6 @@ struct TogetherView: View {
                     }
                 } header: {
                     SectionTitle("Coming up")
-                } footer: {
-                    if !social.upcoming.isEmpty { Text("Tap a plan to see who's coming. Swipe left to remove one.") }
                 }
 
                 if social.loadedPeople && social.friends.isEmpty && social.incoming.isEmpty {
@@ -136,7 +131,7 @@ struct TogetherView: View {
                 }
             }
             .onBackdrop()
-            .pageTitleBar("Together")
+            .untitledPage("Together")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { showFriends = true } label: { Image(systemName: "person.2") }
@@ -191,7 +186,7 @@ private struct ActionTile: View {
             Text(detail).font(.footnote.weight(.medium)).opacity(0.82)
         }
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: 128, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
         .padding(16)
         .glass(in: .rect(cornerRadius: 28), tint: .dartmouthDeep, interactive: true)
         .contentShape(.rect(cornerRadius: 28))
@@ -298,6 +293,7 @@ private struct MyCheckinRow: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Avatar(person: checkin.user, size: 44, ring: .dartmouthGreen)
+                    .opensProfile(checkin.user)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("You're here").font(.headline)
                     // Which side and who sees it. Not when it runs out: how long you'll stay isn't anyone's business.
@@ -368,11 +364,15 @@ private struct FriendHereRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(person: checkin.user, size: 44, ring: .dartmouthGreen)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(checkin.user.displayName).font(.headline)
-                Text(detail).font(.subheadline).foregroundStyle(.secondary)
+            // Their photo and name open their page.
+            HStack(spacing: 12) {
+                Avatar(person: checkin.user, size: 44, ring: .dartmouthGreen)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(checkin.user.displayName).font(.headline)
+                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                }
             }
+            .opensProfile(checkin.user)
             Spacer()
             if social.myCheckin == nil && social.myHeading == nil {
                 Button("I'm coming") {
@@ -392,7 +392,7 @@ private struct FriendHereRow: View {
     }
 }
 
-private func arrivalText(_ checkin: Checkin) -> String {
+func arrivalText(_ checkin: Checkin) -> String {
     var parts: [String] = []
     if let eta = checkin.eta {
         let mins = Int(eta.timeIntervalSinceNow / 60)
@@ -411,6 +411,7 @@ private struct MyHeadingRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Avatar(person: checkin.user, size: 44, ring: .orange)
+                .opensProfile(checkin.user)
             VStack(alignment: .leading, spacing: 2) {
                 Text("You're heading over").font(.headline)
                 Text(arrivalText(checkin) + (checkin.audience == .close ? " · close friends" : ""))
@@ -430,14 +431,18 @@ private struct FriendHeadingRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(person: checkin.user, size: 44, ring: .orange)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(checkin.user.displayName).font(.headline)
-                Text(arrivalText(checkin)).font(.subheadline).foregroundStyle(.secondary)
-                if checkin.joining == social.myId {
-                    Text("Joining you").font(.caption.weight(.semibold)).foregroundStyle(.tint)
+            // Their photo and name open their page.
+            HStack(spacing: 12) {
+                Avatar(person: checkin.user, size: 44, ring: .orange)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(checkin.user.displayName).font(.headline)
+                    Text(arrivalText(checkin)).font(.subheadline).foregroundStyle(.secondary)
+                    if checkin.joining == social.myId {
+                        Text("Joining you").font(.caption.weight(.semibold)).foregroundStyle(.tint)
+                    }
                 }
             }
+            .opensProfile(checkin.user)
             Spacer()
             if social.myCheckin == nil && social.myHeading == nil, let eta = checkin.eta {
                 Button("I'm coming") {

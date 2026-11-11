@@ -313,7 +313,7 @@ struct HeadingSheet: View {
                     Text("I'll be at Foco in")
                 } footer: {
                     Text(FoCoHours.isOpen(at: eta)
-                         ? "Around \(eta.formatted(date: .omitted, time: .shortened)). Friends can tap I'm coming."
+                         ? "Around \(eta.formatted(date: .omitted, time: .shortened))."
                          : "Foco is closed at \(eta.formatted(date: .omitted, time: .shortened)).")
                 }
 
@@ -332,8 +332,8 @@ struct HeadingSheet: View {
                     }
                 } footer: {
                     Text(loud
-                         ? "Out loud: friends who want to know get a notification."
-                         : "Quiet: friends see it on Together, but nobody gets a notification.")
+                         ? "Friends who want to know get a notification."
+                         : "Friends see it on Together, without a notification.")
                 }
 
                 ShareWithPicker(share: $share)
@@ -467,8 +467,6 @@ struct FriendsView: View {
                 // Below friend requests, which are more urgent.
                 Section {
                     InviteByTextButton { Label("Invite friends by text", systemImage: "message") }
-                } footer: {
-                    Text("Opens Messages with an invite to the app. Pick who to send it to.")
                 }
 
                 if !welcome {
@@ -571,6 +569,7 @@ private struct FriendRequestRow: View {
                 }
             }
             .accessibilityElement(children: .combine)
+            .opensProfile(person)
             HStack(spacing: 10) {
                 Button { Task { await social.accept(person) } } label: {
                     Text("Accept").frame(maxWidth: .infinity, minHeight: 34)
@@ -615,16 +614,24 @@ struct PersonRow<Trailing: View>: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(person: person, size: 40)
-            Text(person.displayName).font(.body).lineLimit(2)
+            // Their photo and name open their page.
+            HStack(spacing: 12) {
+                Avatar(person: person, size: 40)
+                Text(person.displayName).font(.body).lineLimit(2)
+            }
+            .opensProfile(person)
             Spacer(minLength: 8)
             trailing().fixedSize()
         }
-        .modifier(ReportOrBlock(person: person))
+        .reportOrBlock(person)
     }
 }
 
-/// Press and hold anyone else to report or block them. (The App Store asks apps with profiles for both.)
+extension View {
+    /// Press and hold anyone else to report or block them. (The App Store asks apps with profiles for both.)
+    func reportOrBlock(_ person: Person) -> some View { modifier(ReportOrBlock(person: person)) }
+}
+
 private struct ReportOrBlock: ViewModifier {
     @Environment(SocialStore.self) private var social
     @Environment(\.openURL) private var openURL
