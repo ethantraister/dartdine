@@ -55,7 +55,7 @@ final class TourTests: XCTestCase {
         app.buttons["Start eating"].tap()
         allowNotificationsIfAsked()
 
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertTrue(app.buttons["tab.Menu"].isSelected)
         sleep(4)
         snap("menu-dinner")
@@ -99,9 +99,9 @@ final class TourTests: XCTestCase {
             sleep(1)
         }
 
-        // Food alerts live behind the bell on the menu: the dish just followed is there.
-        app.swipeDown(); app.swipeDown()
-        app.navigationBars["Menu"].buttons["Food alerts"].tap()
+        // Food alerts live behind the bell beside the menu's search, at the top.
+        for _ in 0..<8 where !app.buttons["Food alerts"].exists { app.swipeDown() }
+        app.buttons["Food alerts"].tap()
         XCTAssertTrue(app.navigationBars["Food alerts"].waitForExistence(timeout: 3), "the bell opens food alerts")
         XCTAssertTrue(app.buttons["Steak, following"].exists, "foods picked during onboarding are followed")
         sleep(2)
@@ -157,7 +157,7 @@ final class TourTests: XCTestCase {
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(4)
         snap("large-menu")
         app.swipeUp()
@@ -172,7 +172,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-meal", "dinner"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(4)
         for tab in ["Menu", "Me"] {
             self.tab(tab)
@@ -190,7 +190,7 @@ final class TourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-meal", "lunch"]
         app.launch()
         tab("Menu")
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(4)
         snap("dark-menu")
         app.swipeUp()

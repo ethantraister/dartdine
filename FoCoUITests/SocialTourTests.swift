@@ -47,9 +47,11 @@ final class SocialTourTests: XCTestCase {
         sleep(1)
     }
 
-    /// Small drags until the element sits between the top bar and the tab bar (a swipe on a half-hidden row misses).
+    /// Small drags until the element sits between the top (bar, or the status bar on a tab's page) and the tab bar
+    /// (a swipe on a half-hidden row misses).
     private func scrollIntoView(_ element: XCUIElement) {
-        let top = app.navigationBars.firstMatch.frame.maxY + 10
+        let nav = app.navigationBars.firstMatch
+        let top = (nav.exists ? nav.frame.maxY : 70) + 10
         let bar = app.descendants(matching: .any)["tabBar"]
         let bottom = (bar.exists ? bar.frame.minY : app.frame.maxY) - 10
         // Rows off screen don't exist yet in a list: scroll down until it shows up.
@@ -84,7 +86,7 @@ final class SocialTourTests: XCTestCase {
         app.launch()
 
         // Signed out, it opens on the menu, with a way into the friends side.
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertFalse(app.buttons["tab.Feed"].exists, "there's no feed")
         let teaser = app.buttons["See which friends are at Foco"]
         XCTAssertTrue(teaser.waitForExistence(timeout: 5), "the menu points to the friends side")
@@ -124,7 +126,7 @@ final class SocialTourTests: XCTestCase {
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
 
-        XCTAssertTrue(app.navigationBars["Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
         allowAlerts()
         sleep(3)
         snap("together")
@@ -484,7 +486,7 @@ final class SocialTourTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
         allowAlerts()
         sleep(3)
     }
@@ -522,7 +524,7 @@ final class SocialTourTests: XCTestCase {
                 app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
             }
         }
-        XCTAssertTrue(app.navigationBars["Together"].waitForExistence(timeout: 8), "the review account gets in")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8), "the review account gets in")
         allowAlerts()
         sleep(2)
 
@@ -587,7 +589,7 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(app.buttons["Edit photo"].waitForExistence(timeout: 3), "the cropped photo is the new profile picture")
         snap("edit-photo")
         app.navigationBars.buttons["Save"].tap()
-        XCTAssertTrue(app.navigationBars["Me"].waitForExistence(timeout: 10), "Save closes the sheet once it's saved")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Me"].waitForExistence(timeout: 10), "Save closes the sheet once it's saved")
         sleep(1)
 
         // A dish's page offers an alert, and promises nothing on Dining's behalf.

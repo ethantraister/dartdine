@@ -35,9 +35,21 @@ struct TogetherView: View {
                             .accessibilityLabel("Plan a meal")
                     }
                     .buttonStyle(ActionTileStyle())
+                    .padding(.horizontal, FullWidthSection.inset)
+                    .padding(.top, 8)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+
+                    FriendsButton(requests: social.incoming.count) { showFriends = true }
+                        .frame(maxWidth: .infinity)
+                        .padding(.bottom, 12)
+                        .listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 0, trailing: 0))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 }
+                // Edge to edge, with room around the glass: a row cut its soft shadow off, which showed as a gray box.
+                .fullWidthSection()
 
                 if !social.invites.isEmpty || !social.groupInvites.isEmpty {
                     Section {
@@ -132,13 +144,6 @@ struct TogetherView: View {
             }
             .onBackdrop()
             .untitledPage("Together")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button { showFriends = true } label: { Image(systemName: "person.2") }
-                        .barButtonBadge(social.incoming.count)
-                        .accessibilityLabel(social.incoming.isEmpty ? "Friends" : "Friends, \(social.incoming.count) new requests")
-                }
-            }
             .navigationDestination(item: $openPlan) { PlanDetailView(planId: $0) }
             .tabRoot()
             .refreshable { await social.refreshAll() }
@@ -190,6 +195,36 @@ private struct ActionTile: View {
         .padding(16)
         .glass(in: .rect(cornerRadius: 28), tint: .dartmouthDeep, interactive: true)
         .contentShape(.rect(cornerRadius: 28))
+    }
+}
+
+/// Friends, under the two big buttons: slim and light, so it doesn't compete with them, and as wide as the tab bar
+/// (about 336 points on every iPhone: it hugs its tabs). Friend requests show as a count on it.
+private struct FriendsButton: View {
+    let requests: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "person.2.fill").font(.subheadline.weight(.semibold))
+                Text("Friends").font(.subheadline.weight(.semibold))
+                if requests > 0 {
+                    Text("\(min(requests, 99))")
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 20, minHeight: 20)
+                        .background(Color(red: 0.84, green: 0.13, blue: 0.12), in: .capsule)
+                }
+            }
+            .foregroundStyle(Color.dartmouthGreen)
+            .frame(maxWidth: 336, minHeight: 40)
+            .glass(in: Capsule(), tint: Color.dartmouthGreen.opacity(0.14), interactive: true)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(ActionTileStyle())
+        .accessibilityLabel(requests == 0 ? "Friends" : "Friends, \(requests) new requests")
     }
 }
 

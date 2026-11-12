@@ -64,8 +64,9 @@ final class DesignTourTests: XCTestCase {
             app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         }
 
-        app.swipeDown(); app.swipeDown(); sleep(1)
-        app.navigationBars["Menu"].buttons["Food alerts"].tap(); sleep(2); snap("food-alerts")
+        for _ in 0..<8 where !app.buttons["Food alerts"].exists { app.swipeDown() }
+        sleep(1)
+        app.buttons["Food alerts"].tap(); sleep(2); snap("food-alerts")
         app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         tab("Me"); sleep(1); snap("me")
         app.buttons["Your photo"].tap(); sleep(2); snap("my-photo")
@@ -90,7 +91,7 @@ final class DesignTourTests: XCTestCase {
     private func signUp() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
         app.launch()
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(2)
         snap("signed-out-menu")
         tab("Together")
@@ -119,7 +120,7 @@ final class DesignTourTests: XCTestCase {
         sleep(1)
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 2) {
             springboard.buttons[label].tap()

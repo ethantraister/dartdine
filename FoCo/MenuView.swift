@@ -12,6 +12,7 @@ struct MenuView: View {
     @State private var meal = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) ?? .current
     @State private var query = ""
     @FocusState private var searchFocused: Bool
+    @State private var showAlerts = false
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     @Environment(SocialStore.self) private var socialStore
@@ -61,15 +62,7 @@ struct MenuView: View {
         NavigationStack {
             menuList
                 .untitledPage("Menu")
-                .toolbar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        NavigationLink { FoodAlertsView() } label: {
-                            Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
-                        }
-                        .accessibilityLabel("Food alerts")
-                        .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
-                    }
-                }
+                .navigationDestination(isPresented: $showAlerts) { FoodAlertsView() }
                 .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0) }
                 .navigationDestination(for: StationRoute.self) { StationDishesView(route: $0) }
                 .tabRoot()
@@ -84,10 +77,27 @@ struct MenuView: View {
             // Edge to edge on iOS 26, with room around the glass inside its rows: a row cuts the glass's wide, soft
             // shadow off at its edges, and it showed as a faint gray box.
             Section {
-                MenuSearchField(text: $query, focused: $searchFocused)
-                    .padding(.vertical, 16)
-                    .padding(.horizontal, FullWidthSection.inset)
-                    .listRowInsets(EdgeInsets())
+                // Search, with the food-alerts bell at the end of its line (it steps aside while you search).
+                HStack(spacing: 10) {
+                    MenuSearchField(text: $query, focused: $searchFocused)
+                    if !searchFocused && query.isEmpty {
+                        Button { showAlerts = true } label: {
+                            Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+                                .font(.system(size: 18, weight: .medium))
+                                .frame(width: 44, height: 44)
+                        }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
+                        .glass(in: Circle(), interactive: true)
+                        .accessibilityLabel("Food alerts")
+                        .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
+                        .transition(.scale.combined(with: .opacity))
+                    }
+                }
+                .animation(.snappy(duration: 0.22), value: searchFocused || !query.isEmpty)
+                .padding(.vertical, 16)
+                .padding(.horizontal, FullWidthSection.inset)
+                .listRowInsets(EdgeInsets())
                 if !searching {
                     // One row, so the days' shadow fades out over the meal picker instead of stopping at a row's edge.
                     VStack(spacing: 6) {

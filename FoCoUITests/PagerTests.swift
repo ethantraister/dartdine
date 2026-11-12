@@ -16,7 +16,7 @@ final class PagerTests: XCTestCase {
     func testSwipeBetweenTabs() {
         XCTAssertTrue(app.buttons["tab.Menu"].waitForExistence(timeout: 5))
         XCTAssertTrue(selected("Menu"), "signed out, it opens on the menu")
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3))
         snap("menu")
         swipe(left: false)  // the first page: nowhere further to go
         XCTAssertTrue(waitSelected("Menu"))
@@ -26,7 +26,7 @@ final class PagerTests: XCTestCase {
         snap("together")
         swipe(left: true)
         XCTAssertTrue(waitSelected("Me"))
-        XCTAssertTrue(app.navigationBars["Me"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Me"].waitForExistence(timeout: 3))
         snap("me")
         swipe(left: true)   // the last page
         XCTAssertTrue(waitSelected("Me"))
@@ -92,7 +92,7 @@ final class PagerTests: XCTestCase {
             start.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)))
             sleep(1)
             snap(fromEdge ? "back-from-edge" : "back-from-middle")
-            XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3), fromEdge ? "edge swipe went back" : "swipe went back")
+            XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), fromEdge ? "edge swipe went back" : "swipe went back")
             XCTAssertTrue(selected("Menu"))
         }
     }
@@ -130,7 +130,7 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 3), "the plan row slid open")
         snap("plan-row-open")
         XCTAssertTrue(selected("Together"))
-        app.navigationBars["Together"].tap()
+        app.staticTexts["Coming up"].tap()   // a tap elsewhere
         sleep(1)
 
         app.buttons["tab.Menu"].tap()
@@ -174,14 +174,17 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.buttons["Alert me"].waitForExistence(timeout: 3), "the dish row slid open")
         snap("dish-row-open")
         app.navigationBars.buttons.element(boundBy: 0).tap()
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 3), "back on the menu")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
         sleep(1)
 
-        // Where nothing slides on its own (the title), a sideways swipe changes tabs.
-        let title = app.navigationBars["Menu"].frame.midY / app.frame.height
-        swipe(left: true, y: title)
-        snap("after-title-swipe-left")
-        XCTAssertTrue(waitSelected("Together"), "swiping across the title changes tabs")
+        // Just under the search field, where nothing slides on its own, a sideways swipe changes tabs.
+        let search = app.textFields["menuSearch"]
+        for _ in 0..<8 where !search.exists { app.swipeDown() }
+        sleep(1)
+        let top = (search.frame.maxY + 8) / app.frame.height
+        swipe(left: true, y: top)
+        snap("after-top-swipe-left")
+        XCTAssertTrue(waitSelected("Together"), "swiping across the top of the menu changes tabs")
     }
 
     private func signUp() {
@@ -209,7 +212,7 @@ final class PagerTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.navigationBars["Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 2) {
             springboard.buttons[label].tap()
@@ -234,7 +237,7 @@ final class PagerTests: XCTestCase {
 
         menu.press(forDuration: 0.15, thenDragTo: me, withVelocity: .slow, thenHoldForDuration: 0.3)
         XCTAssertTrue(waitSelected("Me"), "slid all the way across to Me")
-        XCTAssertTrue(app.navigationBars["Me"].waitForExistence(timeout: 3), "and the Me page is showing")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Me"].waitForExistence(timeout: 3), "and the Me page is showing")
         snap("slid-to-me")
 
         me.press(forDuration: 0.15, thenDragTo: together, withVelocity: .slow, thenHoldForDuration: 0.3)

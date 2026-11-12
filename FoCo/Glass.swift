@@ -130,23 +130,22 @@ struct SectionTitle: View {
     }
 }
 
-/// A tab's first screen has no title showing, big or small: the tab bar already says where you are, and the space
-/// goes to the page. The name stays for VoiceOver and for back buttons on screens pushed on top.
+/// A tab's first screen has no top bar: the tab bar already says where you are, its buttons (the bell, friends) sit in
+/// the page itself, and the space goes to the page. The name stays for VoiceOver and for back buttons on screens
+/// pushed on top; "page.<name>" finds the page in tests.
 private struct UntitledPage: ViewModifier {
     let title: String
 
     func body(content: Content) -> some View {
         content
+            .accessibilityIdentifier("page.\(title)")
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) { Color.clear.frame(width: 1, height: 1).accessibilityHidden(true) }
-            }
+            .toolbar(.hidden, for: .navigationBar)
     }
 }
 
 extension View {
-    /// On a tab's first screen: named, but with no title on screen.
+    /// On a tab's first screen: named, with no top bar.
     func untitledPage(_ title: String) -> some View { modifier(UntitledPage(title: title)) }
 }
 

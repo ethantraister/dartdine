@@ -77,6 +77,21 @@ struct ContentView: View {
             TabPager(selection: $tab, swipeEnabled: bar.canSwipe(from: tab))
                 .ignoresSafeArea(.container)
         }
+        .overlay(alignment: .top) {
+            // The tabs' first screens have no top bar, so nothing softened what scrolls up under the clock and battery:
+            // a frosted band there, fading out just below them.
+            GeometryReader { geo in
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
+                                                 .init(color: .clear, location: 1)],
+                                         startPoint: .top, endPoint: .bottom))
+                    .frame(height: geo.safeAreaInsets.top + 14)
+                    .ignoresSafeArea(edges: .top)
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .overlay(alignment: .bottom) {
             GeometryReader { geo in
                 let bottom = geo.safeAreaInsets.bottom

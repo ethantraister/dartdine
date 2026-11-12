@@ -27,7 +27,7 @@ final class NotificationTapTests: XCTestCase {
         app.buttons["Start eating"].tap()
         let allow = springboard.buttons["Allow"]
         if allow.waitForExistence(timeout: 5) { allow.tap() }
-        XCTAssertTrue(app.navigationBars["Menu"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 10))
 
         // To the home screen, like having the app open in the background.
         XCUIDevice.shared.press(.home)

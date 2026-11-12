@@ -284,19 +284,6 @@ struct CountBadge: View {
     }
 }
 
-extension View {
-    /// A count on a bar button (friend requests): the system's own badge on iOS 26, which stays crisp on the button's
-    /// glass, where a red dot drawn inside the button was blurred and cut off. Before iOS 26, our red one.
-    @ViewBuilder
-    func barButtonBadge(_ count: Int) -> some View {
-        if #available(iOS 26.0, *) {
-            badge(count)
-        } else {
-            overlay(alignment: .topTrailing) { CountBadge(count: count).offset(x: 12, y: -10) }
-        }
-    }
-}
-
 extension EnvironmentValues {
     /// Whether this tab's page is the one on screen. All the pages stay loaded so you can swipe between them,
     /// so anything that refreshes on a timer should only run while this is true.
