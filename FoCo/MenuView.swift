@@ -141,19 +141,7 @@ struct MenuView: View {
 
     /// The chosen day and meal: friends eating it, the diet filter, and the stations.
     @ViewBuilder private var dayMenu: some View {
-        if socialStore.phase == .signedOut {
-            Section {
-                Button { tab = AppTab.together.rawValue } label: {
-                    HStack(spacing: 10) {
-                        Image(systemName: "person.2.fill").foregroundStyle(.tint)
-                        Text("See which friends are at Foco").font(.subheadline).foregroundStyle(Color.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                    }
-                }
-                .accessibilityHint("Opens Together, where you sign in with your NetID")
-            }
-        } else if let social = friendsLine {
+        if let social = friendsLine {
             Section {
                 Button { tab = AppTab.together.rawValue } label: {
                     HStack(spacing: 10) {

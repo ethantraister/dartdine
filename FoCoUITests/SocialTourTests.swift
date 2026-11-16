@@ -85,13 +85,12 @@ final class SocialTourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"]
         app.launch()
 
-        // Signed out, it opens on the menu, with a way into the friends side.
+        // Signed out, it opens on the menu; Together is where you sign in.
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertFalse(app.buttons["tab.Feed"].exists, "there's no feed")
-        let teaser = app.buttons["See which friends are at Foco"]
-        XCTAssertTrue(teaser.waitForExistence(timeout: 5), "the menu points to the friends side")
+        XCTAssertFalse(app.buttons["See which friends are at Foco"].exists, "no sign-in nudge on the menu")
         snap("signed-out-menu")
-        teaser.tap()
+        app.buttons["tab.Together"].tap()
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5), "which asks you to sign in")
         XCTAssertTrue(app.buttons["tab.Together"].isSelected)
