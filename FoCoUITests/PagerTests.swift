@@ -148,8 +148,14 @@ final class PagerTests: XCTestCase {
 
         // A station's full list (See all, at the end of its row): rows there slide open for an alert.
         let seeAll = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'See all of'")).firstMatch
-        for _ in 0..<6 where !(seeAll.exists && seeAll.frame.midY > app.frame.height * 0.25 && seeAll.frame.midY < app.frame.height * 0.75) {
-            app.swipeUp(); sleep(1)
+        let inView = { seeAll.exists && seeAll.frame.midY > self.app.frame.height * 0.25 && seeAll.frame.midY < self.app.frame.height * 0.75 }
+        // Which stations have more than their row shows depends on the day's menu: look through this meal, then others.
+        for meal in ["", "Lunch", "Breakfast", "Dinner"] where !inView() {
+            if !meal.isEmpty {
+                for _ in 0..<10 where !app.textFields["menuSearch"].exists { app.swipeDown() }
+                app.buttons[meal].tap(); sleep(3)
+            }
+            for _ in 0..<12 where !inView() { app.swipeUp(); sleep(1) }
         }
         XCTAssertTrue(seeAll.exists, "a station with more dishes than its row shows")
         let seeAllRow = seeAll.frame.midY / app.frame.height
@@ -207,7 +213,6 @@ final class PagerTests: XCTestCase {
         name.typeText("Pager Test\n")
         sleep(1)
         app.swipeUp()
-        app.switches.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         app.buttons["Join Foco"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
@@ -227,6 +232,20 @@ final class PagerTests: XCTestCase {
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.15 : 0.85, dy: y))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
         sleep(1)
+    }
+
+    /// Tapping the tab you're on goes back to its first screen, like the system's tab bar.
+    func testTappingTheCurrentTabGoesBackToItsFirstScreen() {
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
+        let dish = onScreenDish(1)
+        XCTAssertTrue(dish.waitForExistence(timeout: 10), "menu loaded")
+        dish.tap()
+        XCTAssertTrue(app.navigationBars.buttons.element(boundBy: 0).waitForExistence(timeout: 3), "a dish opened")
+        snap("dish-open")
+        app.buttons["tab.Menu"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
+        XCTAssertTrue(app.textFields["menuSearch"].waitForExistence(timeout: 3), "at its top")
+        snap("menu-again")
     }
 
     /// Pressing on the bottom bar and sliding sideways, like Instagram's: letting go opens the tab under the finger.

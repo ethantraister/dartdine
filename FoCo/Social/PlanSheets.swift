@@ -479,7 +479,7 @@ struct FriendsView: View {
                                     Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: 40)
                                     VStack(alignment: .leading) {
                                         Text(group.name).font(.headline)
-                                        Text("\(group.people.count) members").font(.caption).foregroundStyle(.secondary)
+                                        Text(memberCount(group.people.count)).font(.caption).foregroundStyle(.secondary)
                                     }
                                 }
                             }
@@ -487,8 +487,6 @@ struct FriendsView: View {
                         Button { showNewGroup = true } label: { Label("New group", systemImage: "plus.circle") }
                     } header: {
                         Text("Groups and teams")
-                    } footer: {
-                        Text("Plans posted to a group reach everyone in it, like a team dinner after practice.")
                     }
                 }
 
@@ -505,10 +503,6 @@ struct FriendsView: View {
                     }
                 } header: {
                     Text("Friends (\(social.friends.count))")
-                } footer: {
-                    if !social.friends.isEmpty {
-                        Text("★ Close friends: you can share going soon with just them, and choose to only hear about them (Me → Notifications).")
-                    }
                 }
 
                 if !social.outgoing.isEmpty {
@@ -517,6 +511,14 @@ struct FriendsView: View {
                             PersonRow(person: person) {
                                 Button("Cancel") { Task { await social.removeFriend(person) } }.glassButton()
                             }
+                        }
+                    }
+                }
+
+                if !welcome {
+                    Section {
+                        NavigationLink { BlockedPeopleView() } label: {
+                            Label("Blocked people", systemImage: "hand.raised.slash").labelStyle(.tile(.red))
                         }
                     }
                 }
@@ -835,7 +837,7 @@ struct GroupDetailView: View {
                         Text("Join to see the group's meal plans.")
                     }
                 }
-                Section("\(group.people.count) members") {
+                Section(memberCount(group.people.count)) {
                     ForEach(group.people) { person in
                         PersonRow(person: person) {
                             HStack(spacing: 8) {
@@ -995,3 +997,6 @@ struct FriendButton: View {
         }
     }
 }
+
+/// "1 member", "12 members".
+func memberCount(_ n: Int) -> String { n == 1 ? "1 member" : "\(n) members" }

@@ -17,6 +17,15 @@ final class TabBarState {
 
     /// How many of each tab's first screens are showing (0 while something is pushed on top).
     private var roots: [Int: Int] = [:]
+    /// Each tab's navigation stack, by a number that changes to start it over at its first screen.
+    private(set) var stacks: [Int: Int] = [:]
+
+    func stackID(_ tab: AppTab) -> Int { stacks[tab.rawValue, default: 0] }
+
+    /// The tab you're already on, tapped again: back to its first screen, like the system's tab bar.
+    func reselected(_ tab: Int) {
+        if !canSwipe(from: tab) { stacks[tab, default: 0] += 1 }
+    }
     func canSwipe(from tab: Int) -> Bool { roots[tab, default: 1] > 0 }
     func rootAppeared(_ tab: Int) { roots[tab, default: 0] += 1 }
     func rootDisappeared(_ tab: Int) { roots[tab, default: 1] -= 1 }
@@ -131,7 +140,7 @@ struct FoCoTabBar: View {
     /// A tap on a tab's button, unless it's the lift at the end of a slide.
     private func tapped(_ tab: AppTab) {
         guard Date.now.timeIntervalSince(slidAt) > 0.35 else { return }
-        selection = tab.rawValue
+        if selection == tab.rawValue { bar.reselected(tab.rawValue) } else { selection = tab.rawValue }
     }
 
     /// Which tab is under a point along the bar.

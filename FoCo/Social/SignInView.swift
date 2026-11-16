@@ -4,7 +4,6 @@ import SwiftUI
 /// Shown in place of the social tabs until you're signed in with a profile.
 struct SignInGate<Content: View>: View {
     @Environment(SocialStore.self) private var social
-    let reason: String
     /// Set when the gate is shown in a sheet, to offer a Cancel button.
     var onCancel: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
@@ -26,7 +25,7 @@ struct SignInGate<Content: View>: View {
         case .loading: NavigationStack { ProfileLoadingView().toolbar { cancelButton }.tabRoot() }
         case .needsProfile: NavigationStack { ProfileSetupView().toolbar { cancelButton }.tabRoot() }
         // In a sheet the keyboard comes up right away; on a tab it waits for a tap, so the bottom bar stays.
-        case .signedOut: NavigationStack { SignInView(reason: reason, autofocus: onCancel != nil).toolbar { cancelButton }.tabRoot() }
+        case .signedOut: NavigationStack { SignInView(autofocus: onCancel != nil).toolbar { cancelButton }.tabRoot() }
         }
     }
 
@@ -40,10 +39,9 @@ struct SignInGate<Content: View>: View {
 /// Sign in from somewhere that works without an account (Me): a sheet that closes itself once you're in.
 struct SignInSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let reason: String
 
     var body: some View {
-        SignInGate(reason: reason, onCancel: { dismiss() }) {
+        SignInGate(onCancel: { dismiss() }) {
             Color.clear.onAppear { dismiss() }
         }
     }
@@ -74,7 +72,6 @@ private struct ProfileLoadingView: View {
 
 struct SignInView: View {
     @Environment(SocialStore.self) private var social
-    let reason: String
     var autofocus = true
     @State private var email = ""
     @State private var code = ""
@@ -103,7 +100,7 @@ struct SignInView: View {
         ScrollViewReader { proxy in
             Form {
                 Section {
-                    BrandHeader(title: "Eat with friends", subtitle: reason)
+                    BrandHeader(title: "Eat with friends")
                 }
                 .listRowBackground(Color.clear)
 
@@ -185,8 +182,6 @@ struct SignInView: View {
                         }
                     } header: {
                         Text("Your NetID")
-                    } footer: {
-                        Text(verbatim: "Type your NetID (like f00abcd) and we'll email a sign-in code to NetID@dartmouth.edu. Only Dartmouth students can join. No password needed.")
                     }
                 }
             }
@@ -237,7 +232,6 @@ struct ProfileSetupView: View {
     @State private var classYear = 2030
     @State private var photo: UIImage?
     @State private var removeSaved = false
-    @State private var agreed = false
     @State private var working = false
 
     var body: some View {
@@ -258,15 +252,6 @@ struct ProfileSetupView: View {
             }
 
             Section {
-                Toggle(isOn: $agreed) {
-                    Text("I'll keep it kind: no harassment, hate, nudity, or photos of people without asking. Anything that breaks this gets removed and accounts banned.")
-                        .font(.subheadline)
-                }
-            } header: {
-                Text("Community rules")
-            }
-
-            Section {
                 Button {
                     Task {
                         working = true
@@ -281,13 +266,17 @@ struct ProfileSetupView: View {
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .glassButton(prominent: true)
-                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || !agreed || working)
+                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || working)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             } footer: {
-                Button("Use a different NetID") { social.signOut() }
-                    .font(.footnote)
-                    .padding(.top, 8)
+                // The App Store asks that people agree to the rules for what they post; joining is agreeing.
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("By joining, you agree to keep it kind: no harassment or hate.")
+                    Button("Use a different NetID") { social.signOut() }
+                }
+                .font(.footnote)
+                .padding(.top, 8)
             }
         }
         .scrollDismissesKeyboard(.interactively)

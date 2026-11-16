@@ -13,6 +13,7 @@ struct MenuView: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var showAlerts = false
+    @State private var bar = TabBarState.shared
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     @Environment(SocialStore.self) private var socialStore
@@ -68,6 +69,8 @@ struct MenuView: View {
                 .tabRoot()
                 .task(id: active) { if active { socialStore.noteUse(.menu) } }
         }
+        .id(bar.stackID(.menu))
+        .onChange(of: bar.stackID(.menu)) { showAlerts = false }
     }
 
     private var menuList: some View {

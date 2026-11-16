@@ -9,6 +9,7 @@ struct MeView: View {
     @State private var confirmSignOut = false
     @State private var deleting = false
     @State private var viewingPhoto = false
+    @State private var bar = TabBarState.shared
 
     var body: some View {
         NavigationStack {
@@ -24,10 +25,6 @@ struct MeView: View {
                     SectionTitle("Preferences")
                 }
 
-                Section {
-                    NavigationLink { AboutView() } label: { Label("About", systemImage: "info").labelStyle(.tile(.gray)) }
-                }
-
                 if social.phase != .signedOut {
                     Section {
                         Button("Sign out") { confirmSignOut = true }
@@ -35,16 +32,28 @@ struct MeView: View {
                             HStack { Text("Delete my account"); if deleting { Spacer(); ProgressView() } }
                         }
                         .disabled(deleting)
-                    } footer: {
-                        Text("Deleting removes your profile, photos, plans, and friends for good.")
                     }
+                }
+
+                // What was in About: the privacy policy and a way to reach us (Blocked people is in Friends now).
+                Section {
+                } footer: {
+                    VStack(spacing: 6) {
+                        HStack(spacing: 16) {
+                            if let privacy = AppInfo.privacyPolicy { Link("Privacy policy", destination: privacy) }
+                            if let support = AppInfo.supportEmail { Link("Contact us", destination: support) }
+                        }
+                        .font(.footnote.weight(.medium))
+                        Text(AppInfo.versionLine).font(.caption2).foregroundStyle(.tertiary)
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
             .onBackdrop()
             .untitledPage("Me")
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
-            .sheet(isPresented: $signingIn) { SignInSheet(reason: "Sign in to see when friends are at Foco and plan meals together.") }
+            .sheet(isPresented: $signingIn) { SignInSheet() }
             // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
             // (a long button label makes iOS stack them).
             .alert("Sign out?", isPresented: $confirmSignOut) {
@@ -66,6 +75,7 @@ struct MeView: View {
                 Text("Your profile, photos, plans, and friends are removed for good. This can't be undone.")
             }
         }
+        .id(bar.stackID(.me))
     }
 
     @ViewBuilder private var account: some View {
@@ -120,8 +130,6 @@ struct MeView: View {
             Section {
                 AutoCheckinSetting()
                 ShareWithSetting()
-            } footer: {
-                Text("Only during meals. You're checked out when you leave.")
             }
         case .loading:
             Section {
@@ -247,46 +255,6 @@ struct EditProfileSheet: View {
 }
 
 /// Blocked people, the privacy policy, and how to reach us, out of the way of everyday settings.
-struct AboutView: View {
-    @Environment(SocialStore.self) private var social
-
-    var body: some View {
-        List {
-            Section {
-                if social.phase == .ready {
-                    NavigationLink { BlockedPeopleView() } label: { Label("Blocked people", systemImage: "hand.raised.slash").labelStyle(.tile(.red)) }
-                }
-                if let privacy = AppInfo.privacyPolicy {
-                    Link(destination: privacy) {
-                        Label("Privacy policy", systemImage: "lock").labelStyle(.tile(.blue))
-                    }
-                }
-                if let support = AppInfo.supportEmail {
-                    Link(destination: support) {
-                        Label("Contact us", systemImage: "envelope").labelStyle(.tile(.cyan))
-                    }
-                }
-            }
-            if social.isLocalDemo {
-                Section {
-                    LabeledContent {
-                        Text("Local test server")
-                    } label: {
-                        Label("Server", systemImage: "server.rack").labelStyle(.tile(.gray))
-                    }
-                }
-            }
-            Section {
-            } footer: {
-                Text(AppInfo.versionLine).frame(maxWidth: .infinity)
-            }
-        }
-        .onBackdrop()
-        .navigationTitle("About")
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 struct BlockedPeopleView: View {
     @Environment(SocialStore.self) private var social
     @State private var loaded = false
@@ -341,8 +309,8 @@ struct NotificationSettingsView: View {
                 InlinePicker(selection: $settings.going, options: NotifyScope.allCases, title: \.title, name: "Friends going soon") {
                     Label("Friends going soon", systemImage: "figure.walk").labelStyle(.tile(.dartmouthDeep))
                 }
-                InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends getting to Foco") {
-                    Label("Friends getting to Foco", systemImage: "fork.knife").labelStyle(.tile(.orange))
+                InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends walking into Foco") {
+                    Label("Friends walking into Foco", systemImage: "fork.knife").labelStyle(.tile(.orange))
                 }
                 Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.tile(.indigo)) }
             } header: {
@@ -353,7 +321,7 @@ struct NotificationSettingsView: View {
 
             Section {
                 Toggle(isOn: $settings.plans) { Label("Meal invites and changes", systemImage: "calendar").labelStyle(.tile(.red)) }
-                Toggle(isOn: $settings.groups) { Label("Group invites and team meals", systemImage: "person.3").labelStyle(.tile(.purple)) }
+                Toggle(isOn: $settings.groups) { Label("Group invites and team meals", systemImage: "flag").labelStyle(.tile(.teal)) }
                 Toggle(isOn: $maybeReminders) { Label("Remind me 30 min before a Maybe", systemImage: "questionmark.circle").labelStyle(.tile(.yellow)) }
             } header: {
                 Text("Plans and groups")

@@ -114,8 +114,7 @@ final class SocialTourTests: XCTestCase {
         name.typeText("Ethan T.\n")
         sleep(1)
         app.swipeUp()
-        let agree = app.switches.firstMatch
-        agree.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
+        XCTAssertTrue(text(containing: "By joining, you agree").exists, "joining is agreeing to the community rules")
         snap("profile-setup")
         app.buttons["Join Foco"].tap()
         // Signing up ends on adding friends (it can wait).
@@ -481,7 +480,6 @@ final class SocialTourTests: XCTestCase {
         name.typeText("Audit User\n")
         sleep(1)
         app.swipeUp()
-        app.switches.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         app.buttons["Join Foco"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
@@ -517,7 +515,6 @@ final class SocialTourTests: XCTestCase {
             name.typeText("App Review\n")
             sleep(1)
             app.swipeUp()
-            app.switches.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
             app.buttons["Join Foco"].tap()
             // Signing up ends on adding friends (it can wait).
             if app.navigationBars["Add your friends"].waitForExistence(timeout: 8) {
@@ -528,7 +525,7 @@ final class SocialTourTests: XCTestCase {
         allowAlerts()
         sleep(2)
 
-        // Press and hold anyone to report or block them; unblock from Me → About → Blocked people.
+        // Press and hold anyone to report or block them; unblock from Friends → Blocked people.
         button("Friends").tap()
         let friend = app.staticTexts["Maya R. '28"].exists ? app.staticTexts["Maya R. '28"] : text(containing: "Maya R.")
         for _ in 0..<3 where !(friend.exists && friend.isHittable) { app.swipeUp(); sleep(1) }
@@ -545,26 +542,25 @@ final class SocialTourTests: XCTestCase {
         sleep(2)
         XCTAssertFalse(friend.exists, "they're gone from your friends")
         snap("blocked")
-        app.buttons["Done"].tap()
-        tab("Me")
-        for _ in 0..<3 { app.swipeUp() }
-        sleep(1)
-        let about = app.buttons["About"]
-        XCTAssertTrue(about.waitForExistence(timeout: 3))
-        XCTAssertLessThanOrEqual(about.frame.maxY, app.descendants(matching: .any)["tabBar"].frame.minY + 1, "the last rows scroll clear of the bottom bar")
-        snap("me-bottom")
-        about.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["Contact us"].waitForExistence(timeout: 3), "About has a way to reach us")
-        XCTAssertFalse(app.buttons["Community rules"].exists, "and nothing else to read")
-        snap("about")
-        app.buttons["Blocked people"].tap()
+        let blockedPeople = app.buttons["Blocked people"]
+        for _ in 0..<4 where !(blockedPeople.exists && blockedPeople.isHittable) { app.swipeUp(); sleep(1) }
+        blockedPeople.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", blocked)).firstMatch.waitForExistence(timeout: 5),
                       "blocked people are listed")
         snap("blocked-people")
         app.buttons["Unblock"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["You haven't blocked anyone."].waitForExistence(timeout: 5), "and can be unblocked")
-        back()   // About
-        back()   // Me
+        back()   // Friends
+        app.buttons["Done"].tap()
+        tab("Me")
+        for _ in 0..<3 { app.swipeUp() }
+        sleep(1)
+        // What was in About is at the bottom of Me: a way to reach us (and the privacy policy, once it's hosted).
+        let contact = app.descendants(matching: .any)["Contact us"]   // a button, or (iOS 27) a link
+        XCTAssertTrue(contact.waitForExistence(timeout: 3), "a way to reach us, at the bottom of Me")
+        XCTAssertFalse(app.buttons["About"].exists, "no About page")
+        XCTAssertLessThanOrEqual(contact.frame.maxY, app.descendants(matching: .any)["tabBar"].frame.minY + 1, "the last rows scroll clear of the bottom bar")
+        snap("me-bottom")
 
         // A new profile photo replaces the old one. (Back at the top first: Edit sits under the status bar from down here.)
         for _ in 0..<3 { app.swipeDown() }

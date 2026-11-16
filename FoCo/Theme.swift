@@ -33,7 +33,7 @@ enum Theme {
 /// Brand rules: clear space of a quarter of its height, at least 30 px wide, never altered.
 struct BrandHeader: View {
     let title: String
-    let subtitle: String
+    var subtitle: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -47,7 +47,7 @@ struct BrandHeader: View {
             .frame(width: 52, height: 52)
             .accessibilityHidden(true)
             Text(title).font(.system(.title, design: .serif).weight(.bold)).fixedSize(horizontal: false, vertical: true)
-            Text(subtitle).opacity(0.85)
+            if let subtitle { Text(subtitle).opacity(0.85) }
         }
         .foregroundStyle(Color.snow)
         .frame(maxWidth: .infinity, alignment: .leading)

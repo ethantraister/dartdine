@@ -33,7 +33,7 @@ See which friends are at Foco, and what's on. Two things, done well: **Together*
 |---|---|
 | **Menu** | Today's Foco menu by station: each station's main dishes, with "More from <station>" for sides and everyday items (pizza counts as everyday). Desserts get their own section at the top. Plus a line like "Jordan and 2 others are eating dinner" when friends are going |
 | **Together** (the big middle button; the app opens here) | Invites for you (meal plans and group invites) · "Going soon" (15 min, 30 min, 1 hour, or a time you pick; which side; quiet or out loud; all friends or close friends) · friends at Foco now and heading over, with "I'm coming" · plans (tap one for who's coming and to text about it; Going / Maybe / Can't, tap again to take it back) · automatic check-in |
-| **Me** | Profile, friends and groups, invite friends by text, check in automatically, diet, food alerts, notifications, About (community rules, blocked people, privacy, contact), sign out, delete account |
+| **Me** | Profile, friends and groups, invite friends by text, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
 
 Food alerts (follow a food, see when it's on next) open from the bell on the menu, or by swiping right on a dish. There's no in-app chat: conversations stay in the group chats people already have. Press and hold anyone's name to report (an email to `SUPPORT_EMAIL`) or block them. Signing up ends on "Add your friends" (skippable), since seeing friends at Foco is the point.
 
@@ -146,13 +146,13 @@ The local server has two test-only helpers: `POST /dev/offline?seconds=N` drops 
 2. In the SQL editor, run `backend/schema.sql`, then `backend/storage.sql`. **Never run anything in `backend/local/`** there; those files hold the fake data and test-only shortcuts.
 3. Turn on email sign-in with codes: Authentication → Providers → Email. Then edit the Magic Link email template so the email shows `{{ .Token }}` (the 6-digit code) instead of a link.
 4. **Set up your own email sender** (Authentication → SMTP, for example Resend). Supabase's built-in sender only allows a few emails per hour, which isn't enough for real users.
-5. In `Info.plist`, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Project Settings → API). The banner disappears and the Me → About → Server row goes away.
+5. In `Info.plist`, set `SUPABASE_URL` and `SUPABASE_ANON_KEY` (Project Settings → API). The local-test-server banner disappears.
 
 ## Before submitting to the App Store
 
 1. **App Review account.** Reviewers can't receive a Dartmouth email, so the NetID in `REVIEW_NETID` (`focoreview`) signs in with a password instead of a code. Create it in Supabase: Authentication → Users → Add user → `focoreview@dartmouth.edu`, a strong password, Auto Confirm User. Give the NetID and password to Apple in App Store Connect → App Review Information. Consider adding it as a friend and posting a plan, so the reviewer sees the social side working.
 2. **Privacy policy URL.** Host `docs/privacy.html` (GitHub Pages, Google Sites) and put its address in App Store Connect and in `PRIVACY_POLICY_URL` in `Info.plist`; the app links to it from Me → About → Privacy policy (Apple requires the link inside the app too). In App Privacy, declare: email address, name, user ID, photos, and other user content, linked to the user, for app functionality; and product interaction (the daily feature counts), linked to the user, for analytics. None of it is tracking. This matches `PrivacyInfo.xcprivacy`. (Builds 1–4 also declared emails or text messages for the chats; that can come off once no chat build is in use.)
-3. **Contact.** `SUPPORT_EMAIL` in `Info.plist` (now focosocial.app@gmail.com) is the Me → About → Contact us link. Apps with profiles people can report must publish a way to reach you.
+3. **Contact.** `SUPPORT_EMAIL` in `Info.plist` (now focosocial.app@gmail.com) is the Contact us link at the bottom of Me. Apps with profiles people can report must publish a way to reach you.
 4. **Permissions from Dartmouth** for the D-Pine logo, the name, and using Dining's menu feed.
 5. Export compliance is already answered in the build (`ITSAppUsesNonExemptEncryption = NO`: the app only uses HTTPS).
 
@@ -170,6 +170,6 @@ The local server has two test-only helpers: `POST /dev/offline?seconds=N` drops 
 - Hosts can only invite friends. Groups can invite anyone on the app (teams and clubs aren't all friends), but you're only in once you accept; until then you see the group's name and members, not its plans. Being in a group never shows you members' check-ins.
 - Phones' push tokens and the notification queue can't be read by anyone but the server, and nobody can send a notification directly.
 - Other people's email addresses can't be read, and people search matches names only.
-- Blocking hides plans and check-ins in both directions, and can be undone from Me → About → Blocked people.
+- Blocking hides plans and check-ins in both directions, and can be undone from Friends → Blocked people.
 - Feature counts: you can add only your own, only for today, and see only your own; the summaries are for the owner (SQL Editor).
 - People can delete their account from the app, which removes all their data, photos and feature counts included.

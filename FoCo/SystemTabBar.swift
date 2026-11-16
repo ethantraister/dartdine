@@ -73,7 +73,8 @@ struct SystemTabBar: UIViewRepresentable {
         init(selection: Binding<Int>) { self.selection = selection }
 
         func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
-            selection.wrappedValue = item.tag
+            // The tab you're on, tapped again: back to its first screen.
+            if item.tag == selection.wrappedValue { TabBarState.shared.reselected(item.tag) } else { selection.wrappedValue = item.tag }
         }
     }
 }

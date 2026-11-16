@@ -11,6 +11,7 @@ struct TogetherView: View {
     @State private var openPlan: UUID?
     @State private var closedAlert: Date?
     @Environment(\.tabIsActive) private var active
+    @State private var bar = TabBarState.shared
 
     var body: some View {
         NavigationStack {
@@ -24,13 +25,11 @@ struct TogetherView: View {
                     let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
                     layout {
                             Button { showHeading = true } label: {
-                                ActionTile(title: social.myHeading == nil ? "Going soon" : "Change time",
-                                           detail: social.myHeading == nil ? "Let friends know" : "You're heading over",
-                                           icon: "figure.walk")
+                                ActionTile(title: social.myHeading == nil ? "Going soon" : "Change time", icon: "figure.walk")
                             }
                             .accessibilityLabel(social.myHeading == nil ? "Going soon" : "Change time")
                             Button { showPlan = true } label: {
-                                ActionTile(title: "Plan a meal", detail: "Invite friends", icon: "calendar.badge.plus")
+                                ActionTile(title: "Plan a meal", icon: "calendar.badge.plus")
                             }
                             .accessibilityLabel("Plan a meal")
                     }
@@ -171,13 +170,14 @@ struct TogetherView: View {
             .sheet(isPresented: $showFriends) { FriendsView() }
             .closedAlert($closedAlert)
         }
+        .id(bar.stackID(.together))
+        .onChange(of: bar.stackID(.together)) { openPlan = nil }
     }
 }
 
 /// One of the two big buttons at the top of Together: Dartmouth Green glass, icon up top, name below.
 private struct ActionTile: View {
     let title: String
-    let detail: String
     let icon: String
 
     var body: some View {
@@ -188,10 +188,9 @@ private struct ActionTile: View {
                 .background(.white.opacity(0.16), in: .circle)
             Spacer(minLength: 20)
             Text(title).font(.system(.title3, design: .serif).weight(.bold))
-            Text(detail).font(.footnote.weight(.medium)).opacity(0.82)
         }
         .foregroundStyle(.white)
-        .frame(maxWidth: .infinity, minHeight: 112, alignment: .leading)
+        .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
         .padding(16)
         .glass(in: .rect(cornerRadius: 28), tint: .dartmouthDeep, interactive: true)
         .contentShape(.rect(cornerRadius: 28))
