@@ -316,7 +316,7 @@ struct NotificationSettingsView: View {
             } header: {
                 Text("Friends")
             } footer: {
-                Text("Going soon only notifies you when a friend chooses Notify friends. Close friends are the ones with a star in your friends list. “Someone joins me” is when a friend taps I'm coming, or Going on your plan.")
+                Text("Close friends are the ones with a star in your friends list. “Someone joins me” is when a friend taps I'm coming, or Going on your plan.")
             }
 
             Section {

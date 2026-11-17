@@ -10,7 +10,6 @@ struct PlanComposer: View {
     @State private var day = FoCoCalendar.startOfDay(.now)
     @State private var time = PlanComposer.defaultTime(on: FoCoCalendar.startOfDay(.now))
     @State private var audience = Audience.friends
-    @State private var invitees: Set<UUID> = []
     @State private var group: UUID?
     @State private var note = ""
     @State private var working = false
@@ -47,7 +46,6 @@ struct PlanComposer: View {
 
     private var valid: Bool {
         !isPast
-            && (editing != nil || audience != .invited || !invitees.isEmpty)
             && (editing != nil || audience != .group || group != nil)
     }
 
@@ -74,22 +72,16 @@ struct PlanComposer: View {
 
                 if editing == nil {
                     Section("Who can join") {
+                        // All your friends, or a group. (Plans for just a few people were dropped: invite more from a
+                        // plan's page instead.)
                         Picker("Audience", selection: $audience) {
-                            ForEach(Audience.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
+                            ForEach([Audience.friends, .group]) { Label($0.title, systemImage: $0.symbol).tag($0) }
                         }
                         .pickerStyle(.inline)
                         .labelsHidden()
                     }
 
-                    if audience == .invited {
-                        Section {
-                            FriendPicker(friends: social.recentFriends, selection: $invitees)
-                        } header: {
-                            Text("Pick friends")
-                        } footer: {
-                            Text("Friends you've eaten with lately are at the top.")
-                        }
-                    } else if audience == .group {
+                    if audience == .group {
                         Section("Pick a group") {
                             if social.joinedGroups.isEmpty {
                                 Text("You're not in any groups yet. Make one from Friends → New group.").foregroundStyle(.secondary)
@@ -145,8 +137,7 @@ struct PlanComposer: View {
                                 ok = await social.updatePlan(plan, meal: meal, startsAt: startsAt, note: note)
                             } else {
                                 ok = await social.createPlan(meal: meal, startsAt: startsAt, note: note, audience: audience,
-                                                             group: audience == .group ? group : nil,
-                                                             invitees: audience == .invited ? Array(invitees) : [])
+                                                             group: audience == .group ? group : nil, invitees: [])
                             }
                             working = false
                             if ok { dismiss() }
@@ -167,7 +158,7 @@ struct PlanComposer: View {
         if editing != nil { return "Everyone in the plan keeps their answer and gets a notification about the change." }
         switch audience {
         case .friends: return "All your friends will see this and can tap Going."
-        case .invited: return "Only the people you pick will see it. They'll get a notification."
+        case .invited: return "Only the people invited will see it."
         case .group: return "Everyone in the group will see it."
         }
     }
@@ -270,16 +261,15 @@ private struct ShareWithPicker: View {
     }
 }
 
-/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, which side, who sees it,
-/// and whether friends get a notification (out loud) or just see it on Together (quiet).
+/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, and which side. Nothing else: who sees it
+/// follows "Who sees when I'm at Foco" in Me, and friends get a notification (their own Notifications settings decide
+/// whether they hear about it).
 struct HeadingSheet: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
     @State private var minutes: Int? = 30
     @State private var customTime = Date.now.addingTimeInterval(45 * 60)
     @State private var spot: String?
-    @State private var share = ShareWith.friends
-    @AppStorage("goingLoud") private var loud = false
     @State private var closedAlert: Date?
     @State private var tooLate = false
 
@@ -326,18 +316,6 @@ struct HeadingSheet: View {
                     .padding(.vertical, 4)
                 }
 
-                Section {
-                    Toggle(isOn: $loud) {
-                        Label("Notify friends", systemImage: loud ? "bell.and.waves.left.and.right" : "bell.slash")
-                    }
-                } footer: {
-                    Text(loud
-                         ? "Friends who want to know get a notification."
-                         : "Friends see it on Together, without a notification.")
-                }
-
-                ShareWithPicker(share: $share)
-
                 if social.myHeading != nil {
                     Section {
                         Button("Not going anymore", role: .destructive) {
@@ -350,18 +328,18 @@ struct HeadingSheet: View {
             .navigationTitle("Going soon")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                share = social.defaultShare
-                if let mine = social.myHeading { spot = mine.spot; share = mine.audience ?? share }
+                if let mine = social.myHeading { spot = mine.spot }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(loud ? "Tell friends" : "Post") {
+                    Button("Post") {
                         let when = eta
                         guard FoCoHours.isOpen(at: when) else { closedAlert = when; return }
                         guard when < Date.now.addingTimeInterval(150 * 60) else { tooLate = true; return }
+                        let share = social.myHeading?.audience ?? social.defaultShare
                         Task {
-                            await social.headOver(at: when, spot: spot, share: share, notify: loud)
+                            await social.headOver(at: when, spot: spot, share: share, notify: true)
                             // So you hear when someone's coming too (asks once; iOS remembers the answer).
                             await Push.registerIfAllowed(ask: true)
                         }
@@ -377,7 +355,7 @@ struct HeadingSheet: View {
                 Text("Going soon is for the next couple of hours. For later, use Plan a meal.")
             }
         }
-        .presentationDetents([.large])
+        .presentationDetents([.medium, .large])
     }
 }
 

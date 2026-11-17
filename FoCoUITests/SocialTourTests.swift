@@ -181,12 +181,10 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(app.buttons["Custom"].exists, "15 min, 30 min, 1 hour, or a time you pick")
         app.buttons["15 min"].tap()
         app.buttons["Dark side"].tap()
-        let loud = app.switches["Notify friends"]
-        XCTAssertTrue(loud.exists, "out loud or quiet")
-        if (loud.value as? String) != "1" { loud.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap() }
-        XCTAssertTrue(app.buttons["Tell friends"].waitForExistence(timeout: 2), "out loud says Tell friends")
+        XCTAssertFalse(app.switches["Notify friends"].exists, "just when and which side")
+        XCTAssertFalse(app.staticTexts["Who sees it"].exists)
         snap("heading-sheet")
-        app.buttons["Tell friends"].tap()
+        app.buttons["Post"].tap()
         if closedPopupShown() { app.buttons["Cancel"].tap() }
         allowAlerts()   // posting is when the app asks about notifications
         sleep(2)
@@ -213,8 +211,7 @@ final class SocialTourTests: XCTestCase {
         sleep(1)
         button("Tomorrow").tap()
         XCTAssertTrue(app.staticTexts["Meal: Dinner"].waitForExistence(timeout: 3), "the meal follows from the time")
-        button("Just people I pick").tap()
-        button("Maya R.").tap()
+        XCTAssertFalse(app.buttons["Just people I pick"].exists, "all your friends, or a group")
         let note = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Note'")).firstMatch
         if note.exists { note.tap(); note.typeText("Window tables") }
         snap("plan-composer")
