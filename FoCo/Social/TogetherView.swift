@@ -550,26 +550,21 @@ struct PlanCard: View {
 
     private var countLine: String {
         var parts = ["\(plan.going.count) going"]
-        if !plan.maybe.isEmpty { parts.append("\(plan.maybe.count) maybe") }
-        if !plan.invitedOnly.isEmpty { parts.append("\(plan.invitedOnly.count) invited") }
+        let invited = plan.invitedOnly.count + plan.maybe.count
+        if invited > 0 { parts.append("\(invited) invited") }
         return parts.joined(separator: " · ")
     }
 }
 
-/// Going / Maybe / Can't. Tapping your answer again takes it back.
+/// Going, or not: one button. Tapping it again takes it back. (There's no Maybe or Can't.)
 struct RSVPRow: View {
     @Environment(SocialStore.self) private var social
     let plan: Plan
     let status: RSVP?
 
     var body: some View {
-        // Three separate glass buttons (not one glass group, which would melt them into each other).
-        HStack(spacing: 10) {
-            ForEach([RSVP.going, .maybe, .declined], id: \.self) { option in
-                RSVPButton(status: option, selected: status == option) {
-                    Task { await social.respond(plan, option) }
-                }
-            }
+        RSVPButton(status: .going, selected: status == .going) {
+            Task { await social.respond(plan, .going) }
         }
     }
 }
@@ -646,12 +641,12 @@ private struct RSVPButton: View {
         Button(action: action) {
             HStack(spacing: 4) {
                 if selected { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                Text(status == .declined ? "Can't" : status.title)
+                Text(status.title)
             }
             .font(.subheadline.weight(.semibold))
             .frame(maxWidth: .infinity, minHeight: 40)
             .foregroundStyle(selected ? Color.white : Color.primary)
-            .glass(tint: selected ? (status == .declined ? Color.gray : .dartmouthDeep) : nil, interactive: true)
+            .glass(tint: selected ? .dartmouthDeep : nil, interactive: true)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)

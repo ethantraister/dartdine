@@ -232,3 +232,50 @@ struct InlinePicker<Value: Hashable, RowLabel: View>: View {
         }
     }
 }
+
+/// A search field that's part of the page (glass, with Cancel while it's in use), rather than the bar's search, which
+/// slid in and out under the title and overlapped it.
+struct GlassSearchField: View {
+    @Binding var text: String
+    var focused: FocusState<Bool>.Binding
+    let prompt: String
+    /// For finding it in tests.
+    let id: String
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 7) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                TextField(prompt, text: $text)
+                    .focused(focused)
+                    .submitLabel(.search)
+                    .autocorrectionDisabled()
+                    .textInputAutocapitalization(.never)
+                    .accessibilityIdentifier(id)
+                if !text.isEmpty {
+                    Button { text = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Clear search")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(minHeight: 44)
+            .glass(in: Capsule())
+            .contentShape(.capsule)
+            .onTapGesture { focused.wrappedValue = true }
+
+            if focused.wrappedValue || !text.isEmpty {
+                Button("Cancel") {
+                    text = ""
+                    focused.wrappedValue = false
+                }
+                .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy(duration: 0.22), value: focused.wrappedValue || !text.isEmpty)
+    }
+}

@@ -75,9 +75,7 @@ struct PlanDetailView: View {
             }
 
             peopleSection("Going", [plan.host] + plan.going.filter { $0.id != plan.host.id })
-            peopleSection("Maybe", plan.maybe)
-            peopleSection("Invited, no answer yet", plan.invitedOnly)
-            peopleSection("Can't make it", plan.declined)
+            peopleSection("Invited, no answer yet", plan.invitedOnly + plan.maybe)
 
             if isHost {
                 Section {

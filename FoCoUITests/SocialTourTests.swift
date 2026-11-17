@@ -118,7 +118,7 @@ final class SocialTourTests: XCTestCase {
         app.buttons["Join Foco"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
-        XCTAssertTrue(app.searchFields["Find people by name"].exists, "with search by name")
+        XCTAssertTrue(app.textFields["friendSearch"].exists, "with search by name")
         XCTAssertFalse(app.staticTexts["Groups and teams"].exists, "groups can wait")
         sleep(1)
         snap("add-friends")

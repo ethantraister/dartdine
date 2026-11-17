@@ -99,7 +99,7 @@ struct MeView: View {
                         Text(me.name)
                             .font(.system(.title, design: .serif).weight(.bold))
                             .multilineTextAlignment(.center)
-                        Text([me.classYear.map { "Class of \(String($0))" }, social.email].compactMap { $0 }.joined(separator: " · "))
+                        Text(me.classYear.map { "Class of \(String($0))" } ?? "")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
@@ -290,7 +290,6 @@ struct NotificationSettingsView: View {
     @Environment(\.openURL) private var openURL
     @State private var settings = NotifySettings()
     @State private var loaded = false
-    @State private var maybeReminders = MaybeReminders.enabled
     @State private var allowed = true
 
     var body: some View {
@@ -315,18 +314,13 @@ struct NotificationSettingsView: View {
                 Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.tile(.indigo)) }
             } header: {
                 Text("Friends")
-            } footer: {
-                Text("Close friends are the ones with a star in your friends list. “Someone joins me” is when a friend taps I'm coming, or Going on your plan.")
             }
 
             Section {
                 Toggle(isOn: $settings.plans) { Label("Meal invites and changes", systemImage: "calendar").labelStyle(.tile(.red)) }
                 Toggle(isOn: $settings.groups) { Label("Group invites and team meals", systemImage: "flag").labelStyle(.tile(.teal)) }
-                Toggle(isOn: $maybeReminders) { Label("Remind me 30 min before a Maybe", systemImage: "questionmark.circle").labelStyle(.tile(.yellow)) }
             } header: {
                 Text("Plans and groups")
-            } footer: {
-                Text("The Maybe reminder lets you answer Going or Can't make it right from the notification.")
             }
 
         }
@@ -346,9 +340,6 @@ struct NotificationSettingsView: View {
             guard loaded, settings != social.notifySettings else { return }
             Task { await social.save(settings) }
         }
-        .onChange(of: maybeReminders) {
-            MaybeReminders.enabled = maybeReminders
-            MaybeReminders.schedule(for: social.together.plans.filter { $0.status(of: social.myId) == .maybe })
-        }
+
     }
 }

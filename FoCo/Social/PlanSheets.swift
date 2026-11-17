@@ -355,7 +355,7 @@ struct HeadingSheet: View {
                 Text("Going soon is for the next couple of hours. For later, use Plan a meal.")
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 }
 
@@ -367,6 +367,7 @@ struct FriendsView: View {
     var welcome = false
     @State private var notifications: UNAuthorizationStatus = .authorized
     @State private var query = ""
+    @FocusState private var searchFocused: Bool
     @State private var results: [Person] = []
     @State private var searching = false
     @State private var showNewGroup = false
@@ -387,6 +388,16 @@ struct FriendsView: View {
 
     private var content: some View {
         List {
+            Section {
+                GlassSearchField(text: $query, focused: $searchFocused, prompt: "Find people by name", id: "friendSearch")
+                    .padding(.vertical, 12)
+                    .padding(.horizontal, FullWidthSection.inset)
+                    .listRowInsets(EdgeInsets())
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .fullWidthSection()
+
             if query.trimmingCharacters(in: .whitespaces).count >= 2 {
                 Section("People at Dartmouth") {
                     if results.isEmpty {
@@ -504,8 +515,8 @@ struct FriendsView: View {
         }
         .onBackdrop()
         .navigationTitle(welcome ? "Add your friends" : "Friends")
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Find people by name")
-        .textInputAutocapitalization(.never)
+        .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.immediately)
         .task(id: query) {
             let q = query.trimmingCharacters(in: .whitespaces)
             guard q.count >= 2 else { results = []; searching = false; return }
@@ -685,8 +696,6 @@ struct MemberSearchPicker: View {
             }
         } header: {
             Text("Add people")
-        } footer: {
-            Text("Anyone with the app, not just friends. They join once they accept. Group members see the group's plans, but only your friends see when you're at Foco.")
         }
         .task(id: query) {
             let q = query.trimmingCharacters(in: .whitespaces)

@@ -348,7 +348,8 @@ final class SocialStore {
             saveTogether()
         }
         togetherFailed = !ok && !loadedTogether
-        if loadedTogether { MaybeReminders.schedule(for: together.plans.filter { $0.status(of: myId) == .maybe }) }
+        // There's no Maybe anymore: clear reminders left from before.
+        if loadedTogether { MaybeReminders.cancelAll() }
     }
 
     func refreshPeople() async {

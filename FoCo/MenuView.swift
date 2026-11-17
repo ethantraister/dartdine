@@ -82,7 +82,7 @@ struct MenuView: View {
             Section {
                 // Search, with the food-alerts bell at the end of its line (it steps aside while you search).
                 HStack(spacing: 10) {
-                    MenuSearchField(text: $query, focused: $searchFocused)
+                    GlassSearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
                     if !searchFocused && query.isEmpty {
                         Button { showAlerts = true } label: {
                             Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
@@ -347,49 +347,6 @@ struct SearchResults: View {
         } footer: {
             Text("Searches the posted menus for the next 7 days.")
         }
-    }
-}
-
-/// The menu's search field, in the page under its title (where the bar's search used to slide in and out).
-private struct MenuSearchField: View {
-    @Binding var text: String
-    var focused: FocusState<Bool>.Binding
-
-    var body: some View {
-        HStack(spacing: 10) {
-            HStack(spacing: 7) {
-                Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                TextField("Search this week — steak, sushi…", text: $text)
-                    .focused(focused)
-                    .submitLabel(.search)
-                    .autocorrectionDisabled()
-                    .textInputAutocapitalization(.never)
-                    .accessibilityIdentifier("menuSearch")
-                if !text.isEmpty {
-                    Button { text = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Clear search")
-                }
-            }
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .glass(in: Capsule())
-            .contentShape(.capsule)
-            .onTapGesture { focused.wrappedValue = true }
-
-            if focused.wrappedValue || !text.isEmpty {
-                Button("Cancel") {
-                    text = ""
-                    focused.wrappedValue = false
-                }
-                .transition(.move(edge: .trailing).combined(with: .opacity))
-            }
-        }
-        .animation(.snappy(duration: 0.22), value: focused.wrappedValue || !text.isEmpty)
     }
 }
 
