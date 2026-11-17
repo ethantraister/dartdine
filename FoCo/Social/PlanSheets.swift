@@ -662,7 +662,7 @@ private struct BlockAlert: ViewModifier {
             Button("Cancel", role: .cancel) {}
             Button("Block", role: .destructive) { if let person { Task { await social.block(person) } } }
         } message: {
-            Text("You won't see each other's plans or check-ins, and they'll be removed from your friends. You can unblock them from Me → About.")
+            Text("You won't see each other's plans or check-ins, and they'll be removed from your friends. You can unblock them from Friends → Blocked people.")
         }
     }
 }

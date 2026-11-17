@@ -286,13 +286,9 @@ final class SocialStore {
     func photoURL(path: String) -> URL { client.publicURL(path) }
 
     func signOut() {
-        // This phone stops getting the account's notifications (best effort; the server also forgets dead tokens).
-        if let token = deviceToken {
-            let client = client
-            Task { try? await client.rpcVoid("unregister_device", ["device_token": token]); client.signOut() }
-        } else {
-            client.signOut()
-        }
+        // Signed out here at once; this phone stops getting the account's notifications in the background (best effort;
+        // the server also forgets dead tokens).
+        client.signOut(unregistering: deviceToken)
         reset()
     }
 

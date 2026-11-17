@@ -76,6 +76,8 @@ DEMO_PHOTO_AUTHORS = {
 REVIEW_EMAIL = "focoreview@dartmouth.edu"
 # For tests: POST /dev/offline?seconds=N makes the server drop every connection for N seconds, like losing signal.
 OFFLINE_UNTIL = 0.0
+# For tests: POST /dev/ratelimit?seconds=N turns token refreshes away with a 429 for N seconds, like a busy sign-in server.
+RATE_LIMITED_UNTIL = 0.0
 REVIEW_PASSWORD = "local-review-password"
 
 ANON_KEY = make_jwt({"role": "anon", "iss": "foco-local", "exp": 4102444800})
@@ -204,12 +206,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self): self.route("PUT")
 
     def route(self, method: str):
-        global OFFLINE_UNTIL
+        global OFFLINE_UNTIL, RATE_LIMITED_UNTIL
         path = self.path.split("?")[0]
-        if path == "/dev/offline":
+        if path in ("/dev/offline", "/dev/ratelimit"):
             seconds = float((re.search(r"seconds=([0-9.]+)", self.path) or [0, "15"])[1])
-            OFFLINE_UNTIL = time.time() + seconds
-            return self.reply(200, {"offline_for": seconds})
+            if path == "/dev/offline":
+                OFFLINE_UNTIL = time.time() + seconds
+                return self.reply(200, {"offline_for": seconds})
+            RATE_LIMITED_UNTIL = time.time() + seconds
+            return self.reply(200, {"rate_limited_for": seconds})
         if time.time() < OFFLINE_UNTIL:
             self.close_connection = True   # no answer at all, like a dead connection
             return
@@ -269,6 +274,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(400, {"error": "invalid_grant", "error_description": "Invalid login credentials"})
             return self.reply(200, be.session(be.user_for(email), email))
         if action.startswith("token"):
+            if time.time() < RATE_LIMITED_UNTIL:
+                return self.reply(429, {"msg": "Request rate limit reached", "error_code": "over_request_rate_limit"})
             with be.lock:
                 found = be.refresh_tokens.pop(str(payload.get("refresh_token", "")), None)
             if not found:

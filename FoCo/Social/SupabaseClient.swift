@@ -127,15 +127,28 @@ final class SupabaseClient {
         try adopt(data)
     }
 
-    func signOut() {
-        if let token = session?.accessToken {
-            var req = URLRequest(url: baseURL.appendingPathComponent("/auth/v1/logout"))
-            req.httpMethod = "POST"
-            req.setValue(anonKey, forHTTPHeaderField: "apikey")
-            req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-            URLSession.shared.dataTask(with: req).resume()
-        }
+    /// Signed out on this phone at once, so closing the app straight after can't bring the session back. The server
+    /// hears about it in the background, with the session captured here: this phone's notifications stop (when it
+    /// has a device token) and the session ends.
+    func signOut(unregistering deviceToken: String? = nil) {
+        guard let ended = session else { return }
         session = nil
+        Task { await endOnServer(ended, deviceToken: deviceToken) }
+    }
+
+    /// Best effort. An access token about to run out is swapped for a fresh one first, without signing back in here.
+    private func endOnServer(_ ended: AuthSession, deviceToken: String?) async {
+        var token = ended.accessToken
+        if ended.expiresAt - Date.now.timeIntervalSince1970 < 60,
+           let data = try? await send("POST", "/auth/v1/token", query: [URLQueryItem(name: "grant_type", value: "refresh_token")],
+                                      json: ["refresh_token": ended.refreshToken], authed: false),
+           let fresh = try? Self.decoder.decode(TokenResponse.self, from: data) {
+            token = fresh.accessToken
+        }
+        if let deviceToken {
+            _ = try? await send("POST", "/rest/v1/rpc/unregister_device", json: ["device_token": deviceToken], authed: false, bearer: token)
+        }
+        _ = try? await send("POST", "/auth/v1/logout", authed: false, bearer: token)
     }
 
     private struct TokenResponse: Decodable {
@@ -174,11 +187,13 @@ final class SupabaseClient {
             } catch APIError.offline {
                 // Opening the app without a connection keeps you signed in; the token refreshes once you're back online.
                 throw APIError.offline
-            } catch let error as APIError where error.status >= 500 {
-                throw APIError.offline
-            } catch {
+            } catch let error as APIError where [400, 401, 403].contains(error.status) {
+                // The server turned the refresh token down (revoked, or signed out everywhere): sign in again.
                 session = nil
                 throw APIError.notSignedIn
+            } catch {
+                // Anything else (a rate limit, server trouble, a reply that didn't decode) keeps you signed in for the next try.
+                throw APIError.offline
             }
         }
         refreshTask = task
@@ -190,7 +205,8 @@ final class SupabaseClient {
 
     @discardableResult
     func send(_ method: String, _ path: String, query: [URLQueryItem] = [], json: Any? = nil, body: Data? = nil,
-              contentType: String = "application/json", prefer: String? = nil, authed: Bool = true, retried: Bool = false) async throws -> Data {
+              contentType: String = "application/json", prefer: String? = nil, authed: Bool = true, bearer: String? = nil,
+              retried: Bool = false) async throws -> Data {
         var comps = URLComponents(url: baseURL.appendingPathComponent(path), resolvingAgainstBaseURL: false)!
         if !query.isEmpty { comps.queryItems = query }
         var req = URLRequest(url: comps.url!)
@@ -199,7 +215,11 @@ final class SupabaseClient {
         req.setValue(anonKey, forHTTPHeaderField: "apikey")
         req.setValue(contentType, forHTTPHeaderField: "Content-Type")
         if let prefer { req.setValue(prefer, forHTTPHeaderField: "Prefer") }
-        if authed { req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization") }
+        if let bearer {
+            req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        } else if authed {
+            req.setValue("Bearer \(try await validToken())", forHTTPHeaderField: "Authorization")
+        }
         if let json { req.httpBody = try JSONSerialization.data(withJSONObject: json) }
         if let body { req.httpBody = body }
 

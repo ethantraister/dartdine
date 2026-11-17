@@ -644,9 +644,50 @@ final class SocialTourTests: XCTestCase {
         snap("back-online")
     }
 
-    private func goOffline(seconds: Int) {
-        let done = expectation(description: "test server goes offline")
-        var request = URLRequest(url: URL(string: "http://localhost:54321/dev/offline?seconds=\(seconds)")!)
+    /// A busy sign-in server (429, too many requests) mustn't sign you out either: the app tries again later.
+    func testRateLimitKeepsYouSignedIn() {
+        signUp(netID: "shortlived.\(Int.random(in: 1000...99999))")   // tokens that need refreshing before every request
+        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
+        serverSwitch("ratelimit", seconds: 20)
+        app.terminate()
+        app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES"]   // same phone and session, no reset
+        app.launch()
+        tab("Together")
+        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 8), "opens to Together while refreshing is turned away")
+        XCTAssertFalse(app.textFields["NetID"].exists, "still signed in")
+        snap("rate-limited")
+        sleep(18)   // the limit lifts
+        tab("Together")
+        app.swipeDown()
+        sleep(3)
+        XCTAssertFalse(app.textFields["NetID"].exists, "still signed in once it lifts")
+        XCTAssertTrue(button("Going soon").exists)
+    }
+
+    /// Signing out sticks, even when the app is closed straight away.
+    func testSignOutSticks() {
+        signUp(netID: "signout.\(Int.random(in: 1000...99999))")
+        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
+        tab("Me")
+        let signOut = app.buttons["Sign out"]
+        for _ in 0..<3 where !signOut.isHittable { app.swipeUp() }
+        signOut.tap()
+        XCTAssertTrue(app.alerts["Sign out?"].waitForExistence(timeout: 3))
+        app.alerts.buttons["Sign out"].tap()
+        app.terminate()   // before the server has heard about it
+        app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES"]   // same phone, no reset
+        app.launch()
+        tab("Me")
+        XCTAssertTrue(button("Sign in with your NetID").waitForExistence(timeout: 8), "still signed out after reopening")
+        snap("signed-out-after-relaunch")
+    }
+
+    private func goOffline(seconds: Int) { serverSwitch("offline", seconds: seconds) }
+
+    /// The test server's switches: "offline" drops every connection, "ratelimit" turns token refreshes away.
+    private func serverSwitch(_ name: String, seconds: Int) {
+        let done = expectation(description: "test server switch \(name)")
+        var request = URLRequest(url: URL(string: "http://localhost:54321/dev/\(name)?seconds=\(seconds)")!)
         request.httpMethod = "POST"
         URLSession.shared.dataTask(with: request) { _, _, _ in done.fulfill() }.resume()
         wait(for: [done], timeout: 5)

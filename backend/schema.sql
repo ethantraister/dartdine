@@ -782,7 +782,7 @@ begin
     perform queue_push(array[new.user_id],
                        coalesce((select first_name(name) from profiles where id = new.invited_by), 'Someone')
                          || ' invited you to ' || (select name from groups where id = new.group_id),
-                       'Join to see the group''s meal plans and chat.',
+                       'Join to see the group''s meal plans.',
                        '{"tab": "together"}');
   end if;
   return new;
