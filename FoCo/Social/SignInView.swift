@@ -191,7 +191,6 @@ struct SignInView: View {
             }
         }
         .onBackdrop()
-        .navigationTitle("Sign in")
         .navigationBarTitleDisplayMode(.inline)
         .task(id: sentTo) {
             // Always for the emailed code; for the NetID only when asked (not on a tab, where it would hide the bottom bar).
