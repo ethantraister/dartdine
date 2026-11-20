@@ -44,7 +44,7 @@ struct MeView: View {
                             Avatar(person: me, size: 124)
                                 .padding(.bottom, 6)
                             Text(me.name)
-                                .font(.system(.largeTitle, design: .serif).weight(.bold))
+                                .font(.largeTitle.weight(.bold))
                                 .foregroundStyle(Color.primary)
                                 .multilineTextAlignment(.center)
                             if let year = me.classYear {
@@ -233,7 +233,7 @@ struct EditProfileSheet: View {
                             .multilineTextAlignment(.trailing)
                     }
                     Picker("Class of", selection: $classYear) {
-                        ForEach(2026...2033, id: \.self) { Text(String($0)).tag($0) }
+                        ForEach(ClassYear.choices, id: \.self) { Text(String($0)).tag($0) }
                     }
                 }
             }
@@ -244,7 +244,7 @@ struct EditProfileSheet: View {
             .onAppear {
                 if let me = social.me {
                     name = me.name
-                    classYear = me.classYear ?? 2030
+                    classYear = ClassYear.picked(me.classYear)
                 }
             }
             .toolbar {

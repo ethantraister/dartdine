@@ -27,7 +27,7 @@ struct PersonPicture: View {
             Rectangle().fill(Avatar.tint(for: person).gradient)
             if let letters = Avatar.initials(person.name) {
                 Text(letters)
-                    .font(.system(size: min(size.width, size.height) * 0.4, weight: .semibold, design: .rounded))
+                    .font(.system(size: min(size.width, size.height) * 0.4, weight: .semibold))
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.5)
             } else {
@@ -56,7 +56,7 @@ struct PhotoViewer: View {
                         .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
                     Text(person.displayName)
-                        .font(.system(.title2, design: .serif).weight(.bold))
+                        .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                 }
             }
@@ -120,7 +120,7 @@ struct PersonProfileView: View {
                         .accessibilityHint("Shows it full screen")
                         .padding(.bottom, 8)
                         Text(current.name)
-                            .font(.system(.title, design: .serif).weight(.bold))
+                            .font(.title.weight(.bold))
                             .multilineTextAlignment(.center)
                         Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
                         if let checkin { status(checkin).padding(.top, 4) }

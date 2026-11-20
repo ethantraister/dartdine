@@ -370,18 +370,19 @@ struct FriendsView: View {
             .fullWidthSection()
 
             if query.trimmingCharacters(in: .whitespaces).count >= 2 {
-                Section("People at Dartmouth") {
+                Section {
                     if results.isEmpty {
                         if searching {
                             ProgressView().frame(maxWidth: .infinity)
                         } else {
                             Text("No one by that name has joined yet.").foregroundStyle(.secondary)
-                            InviteByTextButton { Label("Invite them by text", systemImage: "message") }
                         }
                     }
                     ForEach(results) { person in
                         PersonRow(person: person) { relationButton(person) }
                     }
+                } header: {
+                    SectionTitle("People at Dartmouth")
                 }
             } else {
                 if welcome {
@@ -412,41 +413,45 @@ struct FriendsView: View {
                     }
                 }
 
+                // Every row below is laid out the same way: a photo, a name, and a gray line when there's more to say.
                 if !social.incoming.isEmpty {
-                    Section("Friend requests") {
+                    Section {
                         ForEach(social.incoming) { FriendRequestRow(person: $0) }
+                    } header: {
+                        SectionTitle("Friend requests")
                     }
                 }
 
                 if !social.groupInvites.isEmpty {
-                    Section("Group invites") {
+                    Section {
                         ForEach(social.groupInvites) { GroupInviteRow(group: $0) }
+                    } header: {
+                        SectionTitle("Group invites")
                     }
-                }
-
-                // Below friend requests, which are more urgent.
-                Section {
-                    InviteByTextButton { Label("Invite friends by text", systemImage: "message") }
                 }
 
                 if !welcome {
                     Section {
+                        Button { showNewGroup = true } label: {
+                            ListRow(title: "New group") {
+                                Image(systemName: "plus")
+                                    .font(.body.weight(.semibold))
+                                    .foregroundStyle(Color.primary)
+                                    .frame(width: RowSize.avatar, height: RowSize.avatar)
+                                    .background(Color(uiColor: .tertiarySystemFill), in: .circle)
+                            }
+                        }
                         ForEach(social.joinedGroups) { group in
                             NavigationLink {
                                 GroupDetailView(groupId: group.id)
                             } label: {
-                                HStack(spacing: 12) {
-                                    Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: 40)
-                                    VStack(alignment: .leading) {
-                                        Text(group.name).font(.headline)
-                                        Text(memberCount(group.people.count)).font(.caption).foregroundStyle(.secondary)
-                                    }
+                                ListRow(title: group.name, subtitle: memberCount(group.people.count)) {
+                                    Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: RowSize.avatar)
                                 }
                             }
                         }
-                        Button { showNewGroup = true } label: { Label("New group", systemImage: "plus.circle") }
                     } header: {
-                        Text("Groups and teams")
+                        SectionTitle("Groups")
                     }
                 }
 
@@ -454,23 +459,26 @@ struct FriendsView: View {
                     if social.friends.isEmpty {
                         Text("Search for people by name above to add them.").foregroundStyle(.secondary)
                     }
+                    // Close friends say so in gray; making someone one (or not) is on their page.
                     ForEach(social.friends) { person in
-                        PersonRow(person: person) { CloseFriendStar(person: person) }
+                        PersonRow(person: person, subtitle: person.isClose ? "Close friend" : nil) { EmptyView() }
                             .swipeActions {
                                 Button("Remove", role: .destructive) { Task { await social.removeFriend(person) } }
                             }
                     }
                 } header: {
-                    Text("Friends (\(social.friends.count))")
+                    SectionTitle("Friends")
                 }
 
                 if !social.outgoing.isEmpty {
-                    Section("Requests you sent") {
+                    Section {
                         ForEach(social.outgoing) { person in
                             PersonRow(person: person) {
                                 Button("Cancel") { Task { await social.removeFriend(person) } }.glassButton()
                             }
                         }
+                    } header: {
+                        SectionTitle("Requests you sent")
                     }
                 }
 
@@ -541,38 +549,41 @@ private struct FriendRequestRow: View {
     }
 }
 
-/// The star next to a friend: close friend or not.
-private struct CloseFriendStar: View {
-    @Environment(SocialStore.self) private var social
-    let person: Person
+/// How big pictures are in list rows, the same for people and groups.
+enum RowSize {
+    static let avatar: CGFloat = 44
+}
+
+/// The one row layout for people and groups in lists: a round picture, the name, and an optional gray line under it.
+struct ListRow<Picture: View>: View {
+    let title: String
+    var subtitle: String? = nil
+    @ViewBuilder let picture: () -> Picture
 
     var body: some View {
-        let close = social.people.first { $0.id == person.id }?.isClose ?? person.isClose
-        Button { Task { await social.setClose(person, !close) } } label: {
-            Image(systemName: close ? "star.fill" : "star")
-                .font(.title3)
-                .foregroundStyle(close ? Color.orange : Color.secondary)
-                .frame(width: 44, height: 44)
-                .contentShape(.rect)
+        HStack(spacing: 12) {
+            picture()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body).foregroundStyle(Color.primary).lineLimit(1)
+                if let subtitle {
+                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
         }
-        .buttonStyle(.borderless)
-        .accessibilityLabel(close ? "\(person.firstName) is a close friend" : "Make \(person.firstName) a close friend")
-        .sensoryFeedback(.selection, trigger: close)
+        .padding(.vertical, 2)
     }
 }
 
 struct PersonRow<Trailing: View>: View {
     let person: Person
+    var subtitle: String? = nil
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 12) {
             // Their photo and name open their page.
-            HStack(spacing: 12) {
-                Avatar(person: person, size: 40)
-                Text(person.displayName).font(.body).lineLimit(2)
-            }
-            .opensProfile(person)
+            ListRow(title: person.displayName, subtitle: subtitle) { Avatar(person: person, size: RowSize.avatar) }
+                .opensProfile(person)
             Spacer(minLength: 8)
             trailing().fixedSize()
         }

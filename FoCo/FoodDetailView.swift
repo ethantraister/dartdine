@@ -10,7 +10,7 @@ struct FoodDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(item.name).font(.system(.title2, design: .serif).weight(.bold))
+                    Text(item.name).font(.title2.weight(.bold))
                     Label("\(item.station) · \(route.meal.title) \(FoCoCalendar.phrase(route.date))", systemImage: route.meal.symbol)
                         .foregroundStyle(.secondary)
                     if !item.diets.isEmpty {

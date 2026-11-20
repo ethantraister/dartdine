@@ -244,7 +244,7 @@ struct ProfileSetupView: View {
                 TextField("First and last name", text: $name)
                     .textContentType(.name)
                 Picker("Class of", selection: $classYear) {
-                    ForEach(2026...2033, id: \.self) { Text(String($0)).tag($0) }
+                    ForEach(ClassYear.choices, id: \.self) { Text(String($0)).tag($0) }
                 }
             } header: {
                 Text("How friends will see you")
@@ -310,7 +310,7 @@ struct Avatar: View {
             Circle().fill(Self.tint(for: person).gradient)
             if let letters = Self.initials(person.name) {
                 Text(letters)
-                    .font(.system(size: size * 0.4, weight: .semibold, design: .rounded))
+                    .font(.system(size: size * 0.4, weight: .semibold))
                     .foregroundStyle(.white)
                     .minimumScaleFactor(0.5)
             } else {

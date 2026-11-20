@@ -1,5 +1,12 @@
 import Foundation
 
+/// The class years a profile can pick: the four classes on campus.
+enum ClassYear {
+    static let choices = 2027...2030
+    /// A saved year outside the choices (an older profile) shows as the nearest one.
+    static func picked(_ year: Int?) -> Int { min(max(year ?? choices.upperBound, choices.lowerBound), choices.upperBound) }
+}
+
 struct Person: Codable, Identifiable, Hashable {
     let id: UUID
     var name: String

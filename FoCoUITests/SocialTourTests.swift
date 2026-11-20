@@ -119,7 +119,7 @@ final class SocialTourTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         XCTAssertTrue(app.textFields["friendSearch"].exists, "with search by name")
-        XCTAssertFalse(app.staticTexts["Groups and teams"].exists, "groups can wait")
+        XCTAssertFalse(app.staticTexts["Groups"].exists, "groups can wait")
         sleep(1)
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
@@ -252,29 +252,30 @@ final class SocialTourTests: XCTestCase {
         accept.tap()
         sleep(2)
         snap("friend-accepted")
-        let star = app.buttons["Make Maya a close friend"]
+        // One row layout: no star on every row and no invite by text. Close friend is on their page, and the list
+        // says so in gray.
+        XCTAssertFalse(app.buttons["Make Maya a close friend"].exists, "no star on each row")
+        XCTAssertFalse(button("Invite friends by text").exists, "no inviting by text")
+        let maya = text(containing: "Maya R.")
         // Lists only make rows as they scroll into view.
-        for _ in 0..<3 where !(star.exists && star.isHittable) { app.swipeUp(); sleep(1) }
-        XCTAssertTrue(star.waitForExistence(timeout: 3), "a star makes someone a close friend")
-        star.tap()
-        XCTAssertTrue(app.buttons["Maya is a close friend"].waitForExistence(timeout: 3))
-        snap("close-friend")
-        let inviteText = button("Invite friends by text")
-        for _ in 0..<3 where !(inviteText.exists && inviteText.isHittable) { app.swipeDown(); sleep(1) }
-        XCTAssertTrue(inviteText.waitForExistence(timeout: 3), "invite friends by text from Friends")
-        inviteText.tap()
-        sleep(3)
-        snap("invite-by-text")   // the simulator can't send texts, so this is the share sheet with the same message
-        let close = app.buttons["Close"]
-        if close.waitForExistence(timeout: 2) { close.tap() } else { app.swipeDown() }
+        for _ in 0..<3 where !(maya.exists && maya.isHittable) { app.swipeUp(); sleep(1) }
+        maya.tap()
+        let makeClose = app.buttons["Make Maya a close friend"]
+        XCTAssertTrue(makeClose.waitForExistence(timeout: 5), "their page has Close friend")
         sleep(1)
+        makeClose.tap()
+        XCTAssertTrue(app.buttons["Maya is a close friend"].waitForExistence(timeout: 3))
+        app.navigationBars.containing(.button, identifier: "More").firstMatch.buttons["Done"].tap()
+        sleep(1)
+        XCTAssertTrue(app.staticTexts["Close friend"].waitForExistence(timeout: 3), "the list says so in gray")
+        snap("close-friend")
         app.buttons["Done"].tap()
 
         XCTAssertFalse(app.buttons["tab.Chats"].exists, "no Chats tab")
         tab("Me")
         sleep(1)
         snap("me")
-        XCTAssertFalse(button("Invite friends by text").exists, "inviting by text is in Friends and groups")
+        XCTAssertFalse(button("Invite friends by text").exists, "no inviting by text")
         XCTAssertFalse(app.buttons["Who sees when I'm at Foco"].exists, "everyone's check-ins go to all their friends")
         XCTAssertFalse(app.switches["Check me in automatically"].exists, "switches are in Settings, not on Me")
         app.buttons["Notifications"].tap()

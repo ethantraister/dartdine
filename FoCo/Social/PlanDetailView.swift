@@ -51,7 +51,7 @@ struct PlanDetailView: View {
                     .padding(.bottom, 6)
                     VStack(spacing: 4) {
                         Text(plan.title(me: me))
-                            .font(.system(.title2, design: .serif).weight(.bold))
+                            .font(.title2.weight(.bold))
                             .multilineTextAlignment(.center)
                         Text(plan.timeLabel).font(.headline).foregroundStyle(.tint)
                         Text(isHost ? "You're hosting" : "Hosted by \(plan.host.firstName)")

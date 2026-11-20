@@ -108,7 +108,7 @@ struct OnboardingView: View {
 
     private func title(_ t: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(t).font(.system(.largeTitle, design: .serif).weight(.bold)).fixedSize(horizontal: false, vertical: true)
+            Text(t).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
             Text(subtitle).foregroundStyle(.secondary)
         }
     }

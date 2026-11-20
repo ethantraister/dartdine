@@ -101,11 +101,7 @@ struct TogetherView: View {
                 Section {
                     if social.upcoming.isEmpty {
                         if social.loadedTogether {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("No plans yet this week.")
-                                Button("Start one") { showPlan = true }
-                            }
-                            .foregroundStyle(.secondary)
+                            Text("No plans yet this week.").foregroundStyle(.secondary)
                         } else if social.togetherFailed && !social.isOffline {
                             HStack {
                                 Text("Couldn't load plans.").foregroundStyle(.secondary)
@@ -187,7 +183,7 @@ private struct ActionTile: View {
                 .frame(width: 44, height: 44)
                 .background(.white.opacity(0.16), in: .circle)
             Spacer(minLength: 20)
-            Text(title).font(.system(.title3, design: .serif).weight(.bold))
+            Text(title).font(.title3.weight(.bold))
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
@@ -291,17 +287,13 @@ private struct AddFriendsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Add your friends").font(.headline)
-            Text("See when they're at Foco and plan meals together. Find people by name, or text friends who don't have the app yet.")
+            Text("See when they're at Foco and plan meals together.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            HStack(spacing: 10) {
-                Button(action: findFriends) { Text("Find friends").frame(maxWidth: .infinity, minHeight: 36) }
-                    .glassButton(prominent: true)
-                InviteByTextButton { Text("Invite by text").frame(maxWidth: .infinity, minHeight: 36) }
-                    .glassButton()
-            }
-            .font(.subheadline.weight(.semibold))
-            .padding(.top, 4)
+            Button(action: findFriends) { Text("Find friends").frame(maxWidth: .infinity, minHeight: 36) }
+                .glassButton(prominent: true)
+                .font(.subheadline.weight(.semibold))
+                .padding(.top, 4)
         }
         .padding(.vertical, 4)
     }

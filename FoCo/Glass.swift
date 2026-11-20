@@ -115,8 +115,7 @@ extension View {
     }
 }
 
-/// A section's name as a bold title, instead of small gray text. The system font: the serif is kept for page titles
-/// and names, so the page has one voice for its parts.
+/// A section's name as a bold title, instead of small gray text, the same on every page.
 struct SectionTitle: View {
     let text: String
     init(_ text: String) { self.text = text }
