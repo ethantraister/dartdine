@@ -390,18 +390,13 @@ final class SocialStore {
         if let plan { together.plans[i] = plan } else { together.plans.remove(at: i) }
     }
 
-    /// Who sees your check-ins and going soon unless you pick otherwise (automatic check-in always uses this).
-    var defaultShare: ShareWith {
-        get { ShareWith(rawValue: UserDefaults.standard.string(forKey: "shareWith") ?? "") ?? .friends }
-        set { UserDefaults.standard.set(newValue.rawValue, forKey: "shareWith") }
-    }
-
     @discardableResult
-    func checkIn(spot: String?, minutes: Int, auto: Bool = false, share: ShareWith? = nil, joining: UUID? = nil) async -> Bool {
+    /// Checks you in for all your friends to see (that's the point of the app, so there's no choosing who).
+    func checkIn(spot: String?, minutes: Int, auto: Bool = false, joining: UUID? = nil) async -> Bool {
         guard let id = myId else { return false }
         let before = together.checkins
         let expires = Date.now.addingTimeInterval(Double(minutes) * 60)
-        let share = share ?? defaultShare
+        let share = ShareWith.friends
         if let me { setMyCheckin(Checkin(user: me, spot: spot, eta: nil, startedAt: .now, expiresAt: expires, audience: share, joining: joining)) }
         let ok = await run(silent: auto) {
             try await client.insert("checkins", [
@@ -427,10 +422,10 @@ final class SocialStore {
 
     /// "I'll be at Foco around 6:30": friends see it until 20 minutes after you said you'd arrive.
     /// `notify` is "out loud": friends get a notification. `joining` is the friend you tapped I'm coming for.
-    func headOver(at eta: Date, spot: String? = nil, share: ShareWith? = nil, notify: Bool = false, joining: UUID? = nil) async {
+    func headOver(at eta: Date, spot: String? = nil, notify: Bool = false, joining: UUID? = nil) async {
         guard let id = myId else { return }
         let before = together.checkins
-        let share = share ?? defaultShare
+        let share = ShareWith.friends
         if let me {
             setMyCheckin(Checkin(user: me, spot: spot, eta: eta, startedAt: .now, expiresAt: eta.addingTimeInterval(20 * 60),
                                  audience: share, joining: joining))
@@ -643,7 +638,8 @@ final class SocialStore {
         guard let id = myId else { return }
         setRelation(person, nil)
         if !blocked.contains(where: { $0.id == person.id }) { blocked.insert(person, at: 0) }
-        await run { try await client.insert("blocks", ["blocker": id.uuidString, "blocked": person.id.uuidString], upsert: true) }
+        let ok = await run { try await client.insert("blocks", ["blocker": id.uuidString, "blocked": person.id.uuidString], upsert: true) }
+        if ok { toast = Toast(message: "Blocked \(person.firstName). You can unblock them in Settings.") }
         await refreshPeople()
         await refreshTogether()
     }

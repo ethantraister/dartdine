@@ -89,7 +89,7 @@ struct PersonProfileView: View {
     @Environment(\.openURL) private var openURL
     let person: Person
     @State private var viewing = false
-    @State private var blocking = false
+    @State private var showingMore = false
     @State private var editing = false
     @State private var openPlan: UUID?
 
@@ -146,29 +146,31 @@ struct PersonProfileView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 if !isMe {
+                    // Report, remove, and block (the App Store asks for a way to report and block people), as the
+                    // system's list of actions: a toolbar menu here didn't open on iOS 26.5.
                     ToolbarItem(placement: .topBarLeading) {
-                        Menu {
-                            if let report = AppInfo.reportEmail(about: current) {
-                                Button { openURL(report) } label: { Label("Report \(current.firstName)", systemImage: "flag") }
-                            }
-                            if relation == "friend" {
-                                Button { Task { await social.removeFriend(current) } } label: {
-                                    Label("Remove friend", systemImage: "person.badge.minus")
-                                }
-                            }
-                            Button(role: .destructive) { blocking = true } label: {
-                                Label("Block \(current.firstName)", systemImage: "hand.raised")
-                            }
-                        } label: {
-                            Image(systemName: "ellipsis")
-                        }
-                        .accessibilityLabel("More")
+                        Button { showingMore = true } label: { Image(systemName: "ellipsis") }
+                            .accessibilityLabel("More")
                     }
+                }
+            }
+            .confirmationDialog(current.firstName, isPresented: $showingMore, titleVisibility: .hidden) {
+                if let report = AppInfo.reportEmail(about: current) {
+                    Button("Report \(current.firstName)") { openURL(report) }
+                }
+                if relation == "friend" {
+                    Button("Remove friend") { Task { await social.removeFriend(current) } }
+                }
+                // The red Block in this list is the confirmation (as iOS does it); a second "Block Maya?" on top of
+                // the closing list didn't work on iOS 26.5. Their page closes, and a note says where to unblock.
+                Button("Block \(current.firstName)", role: .destructive) {
+                    let person = current
+                    dismiss()
+                    Task { await social.block(person) }
                 }
             }
             .fullScreenCover(isPresented: $viewing) { PhotoViewer(person: current) }
             .sheet(isPresented: $editing) { EditProfileSheet() }
-            .blockAlert(current, isPresented: $blocking)
         }
     }
 

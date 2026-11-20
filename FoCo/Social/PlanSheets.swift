@@ -173,7 +173,6 @@ struct CheckInSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var spot: String?
     @State private var minutes = 45
-    @State private var share = ShareWith.friends
     @State private var closedAlert: Date?
     @Bindable private var presence = PresenceMonitor.shared
 
@@ -198,7 +197,6 @@ struct CheckInSheet: View {
                 } footer: {
                     Text("It disappears on its own after \(minutes) minutes.")
                 }
-                ShareWithPicker(share: $share)
                 Section {
                     Toggle("Check me in automatically", isOn: $presence.enabled)
                 } footer: {
@@ -216,7 +214,6 @@ struct CheckInSheet: View {
             .navigationTitle("I'm at Foco")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                share = social.defaultShare
                 if let mine = social.myCheckin {
                     spot = mine.spot.flatMap { FoCoRoom.all.contains($0) ? $0 : nil }
                 }
@@ -226,7 +223,7 @@ struct CheckInSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Check in") {
                         guard FoCoHours.isOpen(at: .now) else { closedAlert = .now; return }
-                        Task { await social.checkIn(spot: spot, minutes: minutes, share: share) }
+                        Task { await social.checkIn(spot: spot, minutes: minutes) }
                         dismiss()
                     }
                     .bold()
@@ -238,32 +235,8 @@ struct CheckInSheet: View {
     }
 }
 
-/// All friends or close friends, for one going soon or check-in.
-private struct ShareWithPicker: View {
-    @Environment(SocialStore.self) private var social
-    @Binding var share: ShareWith
-
-    var body: some View {
-        Section {
-            Picker("Who sees it", selection: $share) {
-                ForEach(ShareWith.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
-        } header: {
-            Text("Who sees it")
-        } footer: {
-            if share == .close && social.closeFriends.isEmpty {
-                Text("You haven't picked any close friends yet. Tap the star next to a friend in Friends.")
-            } else if share == .close {
-                Text("Only your close friends: \(ListFormatter.localizedString(byJoining: social.closeFriends.map(\.firstName))).")
-            }
-        }
-    }
-}
-
-/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, and which side. Nothing else: who sees it
-/// follows "Who sees when I'm at Foco" in Me, and friends get a notification (their own Notifications settings decide
-/// whether they hear about it).
+/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, and which side. Nothing else: all your friends
+/// see it and get a notification (their own Notifications settings decide whether they hear about it).
 struct HeadingSheet: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
@@ -337,9 +310,8 @@ struct HeadingSheet: View {
                         let when = eta
                         guard FoCoHours.isOpen(at: when) else { closedAlert = when; return }
                         guard when < Date.now.addingTimeInterval(150 * 60) else { tooLate = true; return }
-                        let share = social.myHeading?.audience ?? social.defaultShare
                         Task {
-                            await social.headOver(at: when, spot: spot, share: share, notify: true)
+                            await social.headOver(at: when, spot: spot, notify: true)
                             // So you hear when someone's coming too (asks once; iOS remembers the answer).
                             await Push.registerIfAllowed(ask: true)
                         }
@@ -371,7 +343,6 @@ struct FriendsView: View {
     @State private var results: [Person] = []
     @State private var searching = false
     @State private var showNewGroup = false
-    @State private var blocking: Person?
 
     var body: some View {
         if embedded {
@@ -430,7 +401,7 @@ struct FriendsView: View {
                                     notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
                                 }
                             } label: {
-                                Label("Know when friends head to Foco", systemImage: "bell.badge").labelStyle(.tile(.red))
+                                Label("Know when friends head to Foco", systemImage: "bell.badge").labelStyle(.row)
                             }
                         }
                         AutoCheckinSetting()
@@ -487,7 +458,6 @@ struct FriendsView: View {
                         PersonRow(person: person) { CloseFriendStar(person: person) }
                             .swipeActions {
                                 Button("Remove", role: .destructive) { Task { await social.removeFriend(person) } }
-                                Button("Block") { blocking = person }.tint(.gray)
                             }
                     }
                 } header: {
@@ -504,13 +474,6 @@ struct FriendsView: View {
                     }
                 }
 
-                if !welcome {
-                    Section {
-                        NavigationLink { BlockedPeopleView() } label: {
-                            Label("Blocked people", systemImage: "hand.raised.slash").labelStyle(.tile(.red))
-                        }
-                    }
-                }
             }
         }
         .onBackdrop()
@@ -531,7 +494,6 @@ struct FriendsView: View {
             if welcome { notifications = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus }
         }
         .sheet(isPresented: $showNewGroup) { NewGroupSheet() }
-        .blockAlert(blocking, isPresented: Binding(get: { blocking != nil }, set: { if !$0 { blocking = nil } }))
     }
 
     @ViewBuilder private func relationButton(_ person: Person) -> some View {
@@ -613,56 +575,6 @@ struct PersonRow<Trailing: View>: View {
             .opensProfile(person)
             Spacer(minLength: 8)
             trailing().fixedSize()
-        }
-        .reportOrBlock(person)
-    }
-}
-
-extension View {
-    /// Press and hold anyone else to report or block them. (The App Store asks apps with profiles for both.)
-    func reportOrBlock(_ person: Person) -> some View { modifier(ReportOrBlock(person: person)) }
-}
-
-private struct ReportOrBlock: ViewModifier {
-    @Environment(SocialStore.self) private var social
-    @Environment(\.openURL) private var openURL
-    let person: Person
-    @State private var blocking = false
-
-    func body(content: Content) -> some View {
-        if person.id == social.myId || social.blocked.contains(where: { $0.id == person.id }) {
-            content
-        } else {
-            content
-                .contextMenu {
-                    if let report = AppInfo.reportEmail(about: person) {
-                        Button { openURL(report) } label: { Label("Report \(person.firstName)", systemImage: "flag") }
-                    }
-                    Button(role: .destructive) { blocking = true } label: { Label("Block \(person.firstName)", systemImage: "hand.raised") }
-                }
-                .blockAlert(person, isPresented: $blocking)
-        }
-    }
-}
-
-extension View {
-    /// "Block Maya?" in the middle of the screen, like the other confirmations.
-    func blockAlert(_ person: Person?, isPresented: Binding<Bool>) -> some View {
-        modifier(BlockAlert(person: person, isPresented: isPresented))
-    }
-}
-
-private struct BlockAlert: ViewModifier {
-    @Environment(SocialStore.self) private var social
-    let person: Person?
-    @Binding var isPresented: Bool
-
-    func body(content: Content) -> some View {
-        content.alert("Block \(person?.firstName ?? "")?", isPresented: $isPresented) {
-            Button("Cancel", role: .cancel) {}
-            Button("Block", role: .destructive) { if let person { Task { await social.block(person) } } }
-        } message: {
-            Text("You won't see each other's plans or check-ins, and they'll be removed from your friends. You can unblock them from Friends → Blocked people.")
         }
     }
 }

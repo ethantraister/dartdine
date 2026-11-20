@@ -170,6 +170,8 @@ final class SocialTourTests: XCTestCase {
         for _ in 0..<4 { app.swipeDown() }
         scrollIntoView(coming)
         XCTAssertTrue(coming.waitForExistence(timeout: 5), "a friend heading to Foco can be joined")
+        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '· here '")).firstMatch.exists,
+                       "friends at Foco show which side, not how long they've been there")
         snap("heading-friends")
         coming.tap()
         sleep(2)
@@ -272,16 +274,16 @@ final class SocialTourTests: XCTestCase {
         tab("Me")
         sleep(1)
         snap("me")
+        XCTAssertFalse(button("Invite friends by text").exists, "inviting by text is in Friends and groups")
+        XCTAssertFalse(app.buttons["Who sees when I'm at Foco"].exists, "everyone's check-ins go to all their friends")
+        XCTAssertFalse(app.switches["Check me in automatically"].exists, "switches are in Settings, not on Me")
         app.buttons["Notifications"].tap()
         XCTAssertTrue(text(containing: "Friends going soon").waitForExistence(timeout: 5), "notification settings")
         XCTAssertFalse(app.switches["Messages"].exists, "no message notifications without chats")
         snap("notification-settings")
         back()
-        // Notifications is below the check-in settings: back up to the profile at the top (out from under the bar).
-        app.swipeDown()
-        app.swipeDown()
         sleep(1)
-        app.buttons["Edit"].tap()
+        app.buttons["myProfile"].tap()   // your photo and name open Edit profile
         XCTAssertTrue(app.buttons["Add photo"].waitForExistence(timeout: 3), "no photo yet: initials, and a way to add one")
         snap("edit-profile")
         app.buttons["Add photo"].tap()
@@ -308,12 +310,13 @@ final class SocialTourTests: XCTestCase {
         let leave = app.buttons["Leave"]
         XCTAssertFalse(leave.exists, "not checked in yet")
 
-        // The switch is in Me (with who sees it); Together shows the result.
+        // The switch is in Me → Settings; Together shows the result.
         XCTAssertFalse(app.switches["Check me in automatically"].exists, "not on Together anymore")
         app.buttons["tab.Me"].tap()
+        app.buttons["Settings"].tap()
         let auto = app.switches["Check me in automatically"]
-        for _ in 0..<4 where !auto.isHittable { app.swipeUp() }
-        XCTAssertTrue(app.buttons["Who sees when I'm at Foco"].exists, "who sees it, next to the switch")
+        XCTAssertTrue(auto.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.buttons["Who sees when I'm at Foco"].exists, "everyone's check-ins go to all their friends")
         auto.coordinate(withNormalizedOffset: CGVector(dx: 0.93, dy: 0.5)).tap()
         sleep(1)
         allowAlerts()
@@ -486,7 +489,7 @@ final class SocialTourTests: XCTestCase {
     }
 
     /// The flows App Review and a public release depend on: the review account's password sign-in, reporting and
-    /// blocking (and unblocking) people, changing the profile photo, and deleting the account.
+    /// blocking (and unblocking) people, Settings, changing the profile photo, and deleting the account.
     func testReleaseFlows() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"]
         app.launch()
@@ -521,47 +524,53 @@ final class SocialTourTests: XCTestCase {
         allowAlerts()
         sleep(2)
 
-        // Press and hold anyone to report or block them; unblock from Friends → Blocked people.
+        // Report and block are only in the ⋯ menu on someone's page (the App Store asks for both); unblocking is in
+        // Me → Settings → Blocked people.
         button("Friends").tap()
         let friend = app.staticTexts["Maya R. '28"].exists ? app.staticTexts["Maya R. '28"] : text(containing: "Maya R.")
         for _ in 0..<3 where !(friend.exists && friend.isHittable) { app.swipeUp(); sleep(1) }
         XCTAssertTrue(friend.waitForExistence(timeout: 6), "a friend to report")
+        XCTAssertFalse(app.buttons["Blocked people"].exists, "not in Friends anymore")
         friend.press(forDuration: 1.2)
+        XCTAssertFalse(app.buttons["Block Maya"].waitForExistence(timeout: 2), "no press-and-hold menu")
+        friend.tap()
+        let more = app.buttons["More"]
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "their page has a ⋯ menu")
+        sleep(1)   // their page finishes sliding up before the menu can open
+        more.tap()
         XCTAssertTrue(app.buttons["Report Maya"].waitForExistence(timeout: 3), "report opens an email to us about them")
         snap("report-or-block")
         let block = app.buttons["Block Maya"]
         XCTAssertTrue(block.exists)
         let blocked = "Maya"
-        block.tap()
-        XCTAssertTrue(app.alerts["Block Maya?"].waitForExistence(timeout: 3), "blocking asks first, in the middle of the screen")
-        app.alerts.buttons["Block"].tap()
-        sleep(2)
+        block.tap()   // the red Block in the list is the confirmation
+        XCTAssertTrue(text(containing: "Blocked Maya").waitForExistence(timeout: 5), "a note says it's done, and where to undo it")
+        XCTAssertFalse(app.buttons["More"].exists, "their page closes")
+        sleep(1)
         XCTAssertFalse(friend.exists, "they're gone from your friends")
         snap("blocked")
+        app.buttons["Done"].tap()
+        tab("Me")
+        app.buttons["Settings"].tap()
         let blockedPeople = app.buttons["Blocked people"]
-        for _ in 0..<4 where !(blockedPeople.exists && blockedPeople.isHittable) { app.swipeUp(); sleep(1) }
+        XCTAssertTrue(blockedPeople.waitForExistence(timeout: 3), "blocked people are in Settings")
+        // A way to reach us (and the privacy policy, once it's hosted) is in Settings too.
+        let contact = app.descendants(matching: .any)["Contact us"]   // a button, or (iOS 27) a link
+        XCTAssertTrue(contact.exists, "a way to reach us, in Settings")
+        XCTAssertFalse(app.buttons["About"].exists, "no About page")
+        snap("settings")
         blockedPeople.tap()
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", blocked)).firstMatch.waitForExistence(timeout: 5),
                       "blocked people are listed")
         snap("blocked-people")
         app.buttons["Unblock"].firstMatch.tap()
         XCTAssertTrue(app.staticTexts["You haven't blocked anyone."].waitForExistence(timeout: 5), "and can be unblocked")
-        back()   // Friends
-        app.buttons["Done"].tap()
-        tab("Me")
-        for _ in 0..<3 { app.swipeUp() }
-        sleep(1)
-        // What was in About is at the bottom of Me: a way to reach us (and the privacy policy, once it's hosted).
-        let contact = app.descendants(matching: .any)["Contact us"]   // a button, or (iOS 27) a link
-        XCTAssertTrue(contact.waitForExistence(timeout: 3), "a way to reach us, at the bottom of Me")
-        XCTAssertFalse(app.buttons["About"].exists, "no About page")
-        XCTAssertLessThanOrEqual(contact.frame.maxY, app.descendants(matching: .any)["tabBar"].frame.minY + 1, "the last rows scroll clear of the bottom bar")
-        snap("me-bottom")
+        back()   // Settings
+        back()   // Me
 
-        // A new profile photo replaces the old one. (Back at the top first: Edit sits under the status bar from down here.)
-        for _ in 0..<3 { app.swipeDown() }
+        // A new profile photo replaces the old one: your photo and name at the top of Me open Edit profile.
         sleep(1)
-        app.buttons["Edit"].tap()
+        app.buttons["myProfile"].tap()
         let editPhoto = app.buttons.matching(NSPredicate(format: "label IN {'Add photo', 'Edit photo'}")).firstMatch
         XCTAssertTrue(editPhoto.waitForExistence(timeout: 3))
         editPhoto.tap()
@@ -597,7 +606,9 @@ final class SocialTourTests: XCTestCase {
 
         // Deleting the account signs you out (and removes your photos; the test script checks the folder).
         tab("Me")
+        app.buttons["Settings"].tap()
         let delete = app.buttons["Delete my account"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 3))
         for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
         app.buttons["Sign out"].tap()
         XCTAssertTrue(app.alerts["Sign out?"].waitForExistence(timeout: 3), "sign out asks in the middle of the screen")
@@ -632,7 +643,7 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Invites for you"].exists, "and shows the plans it last loaded")
         snap("offline-together")
         tab("Me")
-        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 3), "your profile is there offline")
+        XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 3), "your profile is there offline")
         snap("offline-me")
         sleep(18)   // the connection comes back
         tab("Together")
@@ -669,7 +680,9 @@ final class SocialTourTests: XCTestCase {
         signUp(netID: "signout.\(Int.random(in: 1000...99999))")
         XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
         tab("Me")
+        app.buttons["Settings"].tap()
         let signOut = app.buttons["Sign out"]
+        XCTAssertTrue(signOut.waitForExistence(timeout: 3))
         for _ in 0..<3 where !signOut.isHittable { app.swipeUp() }
         signOut.tap()
         XCTAssertTrue(app.alerts["Sign out?"].waitForExistence(timeout: 3))

@@ -5,48 +5,23 @@ struct MeView: View {
     @Environment(SocialStore.self) private var social
     @State private var editing = false
     @State private var signingIn = false
-    @State private var confirmDelete = false
-    @State private var confirmSignOut = false
-    @State private var deleting = false
-    @State private var viewingPhoto = false
     @State private var bar = TabBarState.shared
 
+    // Laid out like WhatsApp's own page: you at the top, then a few plain rows that each open a page.
     var body: some View {
         NavigationStack {
             List {
                 account
 
                 Section {
-                    NavigationLink { DietForm() } label: { Label("My diet", systemImage: "carrot.fill").labelStyle(.tile(.orange)) }
+                    NavigationLink { DietForm() } label: { Label("My diet", systemImage: "carrot").labelStyle(.row) }
                     if social.phase == .ready {
-                        NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell.badge").labelStyle(.tile(.red)) }
-                    }
-                } header: {
-                    SectionTitle("Preferences")
-                }
-
-                if social.phase != .signedOut {
-                    Section {
-                        Button("Sign out") { confirmSignOut = true }
-                        Button(role: .destructive) { confirmDelete = true } label: {
-                            HStack { Text("Delete my account"); if deleting { Spacer(); ProgressView() } }
-                        }
-                        .disabled(deleting)
+                        NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell").labelStyle(.row) }
                     }
                 }
 
-                // What was in About: the privacy policy and a way to reach us (Blocked people is in Friends now).
                 Section {
-                } footer: {
-                    VStack(spacing: 6) {
-                        HStack(spacing: 16) {
-                            if let privacy = AppInfo.privacyPolicy { Link("Privacy policy", destination: privacy) }
-                            if let support = AppInfo.supportEmail { Link("Contact us", destination: support) }
-                        }
-                        .font(.footnote.weight(.medium))
-                        Text(AppInfo.versionLine).font(.caption2).foregroundStyle(.tertiary)
-                    }
-                    .frame(maxWidth: .infinity)
+                    NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape").labelStyle(.row) }
                 }
             }
             .onBackdrop()
@@ -54,26 +29,6 @@ struct MeView: View {
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
             .sheet(isPresented: $signingIn) { SignInSheet() }
-            // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
-            // (a long button label makes iOS stack them).
-            .alert("Sign out?", isPresented: $confirmSignOut) {
-                Button("Cancel", role: .cancel) {}
-                Button("Sign out", role: .destructive) { social.signOut() }
-            } message: {
-                Text("You can sign back in with your NetID anytime.")
-            }
-            .alert("Delete your account?", isPresented: $confirmDelete) {
-                Button("Cancel", role: .cancel) {}
-                Button("Delete", role: .destructive) {
-                    Task {
-                        deleting = true
-                        _ = await social.deleteAccount()
-                        deleting = false
-                    }
-                }
-            } message: {
-                Text("Your profile, photos, plans, and friends are removed for good. This can't be undone.")
-            }
         }
         .id(bar.stackID(.me))
     }
@@ -82,35 +37,28 @@ struct MeView: View {
         switch social.phase {
         case .ready:
             if let me = social.me {
-                // You, on the backdrop rather than in a card: big photo, name, and an Edit button.
+                // You, big, on the backdrop. Tap your photo or name to change them.
                 Section {
-                    VStack(spacing: 6) {
-                        // Tap your photo to see it big, the way friends see it.
-                        Button { viewingPhoto = true } label: {
-                            Avatar(person: me, size: 96)
-                                .padding(4)
-                                .background(Circle().fill(Color(uiColor: .systemBackground).opacity(0.6)))
+                    Button { editing = true } label: {
+                        VStack(spacing: 8) {
+                            Avatar(person: me, size: 124)
+                                .padding(.bottom, 6)
+                            Text(me.name)
+                                .font(.system(.largeTitle, design: .serif).weight(.bold))
+                                .foregroundStyle(Color.primary)
+                                .multilineTextAlignment(.center)
+                            if let year = me.classYear {
+                                Text("Class of \(String(year))").font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Your photo")
-                        .accessibilityHint("Shows it full screen")
-                        .padding(.bottom, 6)
-                        .fullScreenCover(isPresented: $viewingPhoto) { PhotoViewer(person: me) }
-                        Text(me.name)
-                            .font(.system(.title, design: .serif).weight(.bold))
-                            .multilineTextAlignment(.center)
-                        Text(me.classYear.map { "Class of \(String($0))" } ?? "")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.8)
-                        Button("Edit profile") { editing = true }
-                            .glassButton()
-                            .controlSize(.regular)
-                            .padding(.top, 8)
-                            .accessibilityLabel("Edit")
+                        .frame(maxWidth: .infinity)
+                        .contentShape(.rect)
                     }
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(me.name)
+                    .accessibilityHint("Edit your name, class year, and photo")
+                    .accessibilityIdentifier("myProfile")
                     .listRowBackground(Color.clear)
                 }
                 .listSectionSpacing(.compact)
@@ -119,17 +67,9 @@ struct MeView: View {
                 NavigationLink {
                     FriendsView(embedded: true)
                 } label: {
-                    Label("Friends and groups", systemImage: "person.2").labelStyle(.tile(.indigo))
+                    Label("Friends and groups", systemImage: "person.2").labelStyle(.row)
                         .badge(social.incoming.count)
                 }
-                InviteByTextButton {
-                    Label("Invite friends by text", systemImage: "message").labelStyle(.tile(.green))
-                }
-            }
-            // Checking in, together: whether it happens on its own, and who sees it.
-            Section {
-                AutoCheckinSetting()
-                ShareWithSetting()
             }
         case .loading:
             Section {
@@ -151,6 +91,81 @@ struct MeView: View {
             } footer: {
                 Text("The menu, alerts, and diet tools work without an account.")
             }
+        }
+    }
+}
+
+/// Everything that isn't used every day: automatic check-in, your profile, blocked people, the privacy policy, a way
+/// to reach us, and signing out.
+struct SettingsView: View {
+    @Environment(SocialStore.self) private var social
+    @Environment(\.dismiss) private var dismiss
+    @State private var editing = false
+    @State private var confirmDelete = false
+    @State private var confirmSignOut = false
+    @State private var deleting = false
+
+    var body: some View {
+        List {
+            if social.phase == .ready {
+                Section {
+                    AutoCheckinSetting()
+                }
+                Section {
+                    Button { editing = true } label: { Label("Edit profile", systemImage: "person.crop.circle").labelStyle(.row) }
+                    NavigationLink { BlockedPeopleView() } label: { Label("Blocked people", systemImage: "hand.raised").labelStyle(.row) }
+                }
+            }
+
+            if AppInfo.privacyPolicy != nil || AppInfo.supportEmail != nil {
+                Section {
+                    if let privacy = AppInfo.privacyPolicy {
+                        Link(destination: privacy) { Label("Privacy policy", systemImage: "lock").labelStyle(.row) }
+                    }
+                    if let support = AppInfo.supportEmail {
+                        Link(destination: support) { Label("Contact us", systemImage: "envelope").labelStyle(.row) }
+                    }
+                }
+            }
+
+            if social.phase != .signedOut {
+                Section {
+                    Button("Sign out") { confirmSignOut = true }
+                    Button(role: .destructive) { confirmDelete = true } label: {
+                        HStack { Text("Delete my account"); if deleting { Spacer(); ProgressView() } }
+                    }
+                    .disabled(deleting)
+                } footer: {
+                    Text(AppInfo.versionLine).frame(maxWidth: .infinity).padding(.top, 12)
+                }
+            } else {
+                Section {} footer: { Text(AppInfo.versionLine).frame(maxWidth: .infinity) }
+            }
+        }
+        .onBackdrop()
+        .navigationTitle("Settings")
+        .navigationBarTitleDisplayMode(.inline)
+        .sheet(isPresented: $editing) { EditProfileSheet() }
+        // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
+        // (a long button label makes iOS stack them).
+        .alert("Sign out?", isPresented: $confirmSignOut) {
+            Button("Cancel", role: .cancel) {}
+            Button("Sign out", role: .destructive) { social.signOut(); dismiss() }
+        } message: {
+            Text("You can sign back in with your NetID anytime.")
+        }
+        .alert("Delete your account?", isPresented: $confirmDelete) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) {
+                Task {
+                    deleting = true
+                    let deleted = await social.deleteAccount()
+                    deleting = false
+                    if deleted { dismiss() }   // back to Me, signed out
+                }
+            }
+        } message: {
+            Text("Your profile, photos, plans, and friends are removed for good. This can't be undone.")
         }
     }
 }
@@ -254,7 +269,7 @@ struct EditProfileSheet: View {
     }
 }
 
-/// Blocked people, the privacy policy, and how to reach us, out of the way of everyday settings.
+/// The people you blocked, in Settings, where you can unblock them.
 struct BlockedPeopleView: View {
     @Environment(SocialStore.self) private var social
     @State private var loaded = false

@@ -227,6 +227,33 @@ private struct FriendsButton: View {
     }
 }
 
+/// The buttons in Together's rows, all one shape and height: "I'm coming" in Dartmouth Green glass with its walking
+/// icon (like the big buttons above), and quieter clear glass for your own Leave and Not going.
+private struct PillButton: View {
+    let title: String
+    var icon: String? = nil
+    var prominent = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                if let icon { Image(systemName: icon).font(.callout.weight(.semibold)) }
+                Text(title)
+            }
+            .font(.callout.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 15)
+            .frame(minHeight: 42)
+            .foregroundStyle(prominent ? Color.white : Color.primary)
+            .glass(in: Capsule(), tint: prominent ? .dartmouthDeep : nil, interactive: true)
+            .contentShape(.capsule)
+        }
+        .buttonStyle(ActionTileStyle())
+        .fixedSize()
+    }
+}
+
 private struct ActionTileStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -337,8 +364,7 @@ private struct MyCheckinRow: View {
                     }
                 }
                 Spacer()
-                Button("Leave") { Task { await social.checkOut() } }
-                    .glassButton()
+                PillButton(title: "Leave") { Task { await social.checkOut() } }
             }
             .accessibilityElement(children: .combine)
             if room == nil {
@@ -362,7 +388,7 @@ struct AutoCheckinSetting: View {
 
     var body: some View {
         Toggle(isOn: $presence.enabled) {
-            Label("Check me in automatically", systemImage: "location").labelStyle(.tile(.blue))
+            Label("Check me in automatically", systemImage: "location").labelStyle(.row)
         }
         if presence.enabled && (presence.isDenied || presence.needsAlways) {
             Button {
@@ -378,20 +404,6 @@ struct AutoCheckinSetting: View {
     }
 }
 
-/// Who sees when you're at Foco: all friends, or close friends only. Automatic check-in uses it too. In Me.
-struct ShareWithSetting: View {
-    @Environment(SocialStore.self) private var social
-    @State private var share = ShareWith.friends
-
-    var body: some View {
-        InlinePicker(selection: $share, options: ShareWith.allCases, title: \.title, name: "Who sees when I'm at Foco") {
-            Label("Who sees when I'm at Foco", systemImage: "person.2.badge.gearshape").labelStyle(.tile(.indigo))
-        }
-        .onAppear { share = social.defaultShare }
-        .onChange(of: share) { social.defaultShare = share }
-    }
-}
-
 private struct FriendHereRow: View {
     @Environment(SocialStore.self) private var social
     let checkin: Checkin
@@ -402,27 +414,24 @@ private struct FriendHereRow: View {
             HStack(spacing: 12) {
                 Avatar(person: checkin.user, size: 44, ring: .dartmouthGreen)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(checkin.user.displayName).font(.headline)
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    Text(checkin.user.displayName).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+                    // Which side, if they said. (Not how long they've been there: that says little.)
+                    if let spot = checkin.spot {
+                        Text(spot).font(.subheadline).foregroundStyle(.secondary)
+                    }
                 }
             }
             .opensProfile(checkin.user)
-            Spacer()
+            Spacer(minLength: 8)
             if social.myCheckin == nil && social.myHeading == nil {
-                Button("I'm coming") {
+                PillButton(title: "I'm coming", icon: "figure.walk", prominent: true) {
                     Task { await social.headOver(at: .now.addingTimeInterval(10 * 60), spot: checkin.spot, joining: checkin.user.id) }
                 }
-                .glassButton(prominent: true)
                 .accessibilityHint("Tells \(checkin.user.firstName) you'll be there in about 10 minutes")
             }
         }
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
-    }
-
-    private var detail: String {
-        let mins = max(1, Int(Date.now.timeIntervalSince(checkin.startedAt) / 60))
-        let here = mins < 60 ? "\(mins) min" : mins % 60 == 0 ? "\(mins / 60) hr" : "\(mins / 60) hr \(mins % 60) min"
-        return [checkin.spot ?? "At Foco", "here \(here)"].joined(separator: " · ")
     }
 }
 
@@ -430,7 +439,8 @@ func arrivalText(_ checkin: Checkin) -> String {
     var parts: [String] = []
     if let eta = checkin.eta {
         let mins = Int(eta.timeIntervalSinceNow / 60)
-        parts.append(mins <= 1 ? "any minute" : "around \(eta.formatted(date: .omitted, time: .shortened)) · in \(mins) min")
+        // How long until they're there, on one line next to the I'm coming button (not the clock time as well).
+        parts.append(mins <= 1 ? "any minute" : "in \(mins) min")
     } else {
         parts.append("soon")
     }
@@ -452,8 +462,7 @@ private struct MyHeadingRow: View {
                     .font(.subheadline).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Not going") { Task { await social.checkOut() } }
-                .glassButton()
+            PillButton(title: "Not going") { Task { await social.checkOut() } }
         }
         .accessibilityElement(children: .combine)
     }
@@ -469,7 +478,7 @@ private struct FriendHeadingRow: View {
             HStack(spacing: 12) {
                 Avatar(person: checkin.user, size: 44, ring: .orange)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(checkin.user.displayName).font(.headline)
+                    Text(checkin.user.displayName).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
                     Text(arrivalText(checkin)).font(.subheadline).foregroundStyle(.secondary)
                     if checkin.joining == social.myId {
                         Text("Joining you").font(.caption.weight(.semibold)).foregroundStyle(.tint)
@@ -477,15 +486,15 @@ private struct FriendHeadingRow: View {
                 }
             }
             .opensProfile(checkin.user)
-            Spacer()
+            Spacer(minLength: 8)
             if social.myCheckin == nil && social.myHeading == nil, let eta = checkin.eta {
-                Button("I'm coming") {
+                PillButton(title: "I'm coming", icon: "figure.walk", prominent: true) {
                     Task { await social.headOver(at: max(eta, .now.addingTimeInterval(60)), spot: checkin.spot, joining: checkin.user.id) }
                 }
-                .glassButton(prominent: true)
                 .accessibilityHint("Tells \(checkin.user.firstName) you're going at the same time")
             }
         }
+        .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
     }
 }

@@ -170,3 +170,21 @@ struct TileLabelStyle: LabelStyle {
 extension LabelStyle where Self == TileLabelStyle {
     static func tile(_ color: Color) -> TileLabelStyle { TileLabelStyle(color: color) }
 }
+
+/// Plain row icons, the way WhatsApp's settings look: an outline symbol in the text's own color, no colored tile.
+struct RowLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        Label {
+            configuration.title.foregroundStyle(Color.primary)
+        } icon: {
+            configuration.icon
+                .font(.system(size: 19, weight: .regular))
+                .foregroundStyle(Color.primary)
+                .frame(width: 30)
+        }
+    }
+}
+
+extension LabelStyle where Self == RowLabelStyle {
+    static var row: RowLabelStyle { RowLabelStyle() }
+}
