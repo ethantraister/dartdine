@@ -459,12 +459,9 @@ struct FriendsView: View {
                     if social.friends.isEmpty {
                         Text("Search for people by name above to add them.").foregroundStyle(.secondary)
                     }
-                    // Close friends say so in gray; making someone one (or not) is on their page.
+                    // Close friends say so in gray. Making someone one, or removing them, is on their page.
                     ForEach(social.friends) { person in
                         PersonRow(person: person, subtitle: person.isClose ? "Close friend" : nil) { EmptyView() }
-                            .swipeActions {
-                                Button("Remove", role: .destructive) { Task { await social.removeFriend(person) } }
-                            }
                     }
                 } header: {
                     SectionTitle("Friends")

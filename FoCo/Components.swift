@@ -202,7 +202,7 @@ enum Suggestions {
 }
 
 /// A choice in a settings list with its current value on the right, on the same line as its name. (A form's own
-/// menu picker moves the value under a name that's too long to share the line, like "Friends walking into Foco".)
+/// menu picker moves the value under a name that's too long to share the line.)
 struct InlinePicker<Value: Hashable, RowLabel: View>: View {
     @Binding var selection: Value
     let options: [Value]

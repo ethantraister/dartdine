@@ -47,9 +47,6 @@ struct MeView: View {
                                 .font(.largeTitle.weight(.bold))
                                 .foregroundStyle(Color.primary)
                                 .multilineTextAlignment(.center)
-                            if let year = me.classYear {
-                                Text("Class of \(String(year))").font(.subheadline).foregroundStyle(.secondary)
-                            }
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(.rect)
@@ -95,12 +92,11 @@ struct MeView: View {
     }
 }
 
-/// Everything that isn't used every day: automatic check-in, your profile, blocked people, the privacy policy, a way
-/// to reach us, and signing out.
+/// Everything that isn't used every day: automatic check-in, blocked people, the privacy policy, a way to reach us,
+/// and signing out. (Your profile is edited from Me: tap your photo or name.)
 struct SettingsView: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
-    @State private var editing = false
     @State private var confirmDelete = false
     @State private var confirmSignOut = false
     @State private var deleting = false
@@ -112,7 +108,6 @@ struct SettingsView: View {
                     AutoCheckinSetting()
                 }
                 Section {
-                    Button { editing = true } label: { Label("Edit profile", systemImage: "person.crop.circle").labelStyle(.row) }
                     NavigationLink { BlockedPeopleView() } label: { Label("Blocked people", systemImage: "hand.raised").labelStyle(.row) }
                 }
             }
@@ -145,7 +140,6 @@ struct SettingsView: View {
         .onBackdrop()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(isPresented: $editing) { EditProfileSheet() }
         // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
         // (a long button label makes iOS stack them).
         .alert("Sign out?", isPresented: $confirmSignOut) {
@@ -323,8 +317,8 @@ struct NotificationSettingsView: View {
                 InlinePicker(selection: $settings.going, options: NotifyScope.allCases, title: \.title, name: "Friends going soon") {
                     Label("Friends going soon", systemImage: "figure.walk").labelStyle(.tile(.dartmouthDeep))
                 }
-                InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends walking into Foco") {
-                    Label("Friends walking into Foco", systemImage: "fork.knife").labelStyle(.tile(.orange))
+                InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends enter Foco") {
+                    Label("Friends enter Foco", systemImage: "fork.knife").labelStyle(.tile(.orange))
                 }
                 Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.tile(.indigo)) }
             } header: {
