@@ -8,7 +8,7 @@ As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the ap
 - Notification taps no longer crash the app (build 10). All testers are on build 10.
 - Privacy fixes live: the privacy helpers aren't callable (migration 013). Migration 015 (old chat messages can't trigger notifications) is live too.
 - 200 server checks and 17 UI tests pass (iOS 26.5 and 27), plus the notification-tap test.
-- Privacy manifest, export compliance (no encryption beyond HTTPS), account deletion in the app, report and block (press and hold a person), community-rules agreement at sign-up.
+- Privacy manifest, export compliance (no encryption beyond HTTPS), account deletion in the app, report and block (the ⋯ on a person's page), community-rules agreement at sign-up.
 
 ## Ethan: before submitting
 
@@ -50,7 +50,7 @@ As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the ap
   > Today's menu by station, with desserts up top. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide foods with the allergens you avoid. Follow your favorite dishes and get an alert when they're served.
   >
   > PRIVATE BY DESIGN
-  > Only Dartmouth students can join. Your location never leaves your phone: friends only see that you're at Foco. Choose whether all friends or just close friends see you. Block or report anyone, and delete your account anytime.
+  > Only Dartmouth students can join. Your location never leaves your phone: friends only see that you're at Foco. Block or report anyone, and delete your account anytime.
   >
   > Menu and allergen information comes from Dartmouth Dining. Labels can be incomplete; with a serious allergy, always confirm at the station.
 
@@ -62,6 +62,6 @@ As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the ap
   >
   > Location ("Always") is only used for optional automatic check-in: when the student walks into '53 Commons (Foco) during a meal, friends see they're there. The location itself never leaves the phone.
   >
-  > Report or block: press and hold any person. Delete account: Me → Delete my account.
+  > Report or block someone: open their page and tap ⋯. Delete account: Me → Settings → Delete my account.
 
 - **Screenshots:** 6.9-inch iPhone, from the simulator with the made-up demo students (I can generate them).
