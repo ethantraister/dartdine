@@ -1173,47 +1173,87 @@ alter function public.first_name(text) set search_path = public;
 alter function public.clock(timestamptz) set search_path = public;
 alter function public.day_clock(timestamptz) set search_path = public;
 
--- The usage numbers for stats.ethantraister.com: counts only, and only the service role can call it.
+-- The usage numbers for stats.ethantraister.com (counts, plus who is using it by name), leaving out the team's
+-- own accounts in stats_hidden. Only the service role can call it.
+-- Accounts the stats leave out. Only the service role can read or change it (row-level security, no policies).
+create table if not exists public.stats_hidden (
+  user_id uuid primary key references public.profiles (id) on delete cascade,
+  why     text not null
+);
+alter table public.stats_hidden enable row level security;
+revoke all on public.stats_hidden from anon, authenticated;
+
+insert into public.stats_hidden (user_id, why)
+select p.id, v.why
+from (values ('63dd7308-526c-48fa-b059-7d83367dab77'::uuid, 'Ethan'),
+             ('df402672-0d6f-43f8-a3a1-830c4f54373f'::uuid, 'Apple App Review account')) v(id, why)
+join public.profiles p on p.id = v.id -- only accounts that exist, so this runs on any copy of the database
+on conflict (user_id) do nothing;
+
 create or replace function public.usage_dashboard() returns jsonb
 language sql stable security definer set search_path = '' as $$
-  with t as (select (now() at time zone 'America/New_York')::date as today)
+  with t as (select (now() at time zone 'America/New_York')::date as today),
+  hidden as (select user_id from public.stats_hidden),
+  students as (select * from public.profiles where id not in (select user_id from hidden)),
+  use_days as (select * from public.usage_days where user_id not in (select user_id from hidden))
   select jsonb_build_object(
     'generated_at', now(),
+    'not_counted', (select coalesce(jsonb_agg(p.name order by p.name), '[]'::jsonb)
+                    from public.profiles p where p.id in (select user_id from hidden)),
 
     -- Sign-ups, people active today / 7 / 30 days, and daily ÷ monthly actives.
     'headline', (
-      with u as (select user_id, day from public.usage_days),
-      since as (select min(day) as d from u),
+      with since as (select min(day) as d from use_days),
       daily as (
-        select g::date as day, (select count(distinct u.user_id) from u where u.day = g::date) as people
+        select g::date as day, (select count(distinct u.user_id) from use_days u where u.day = g::date) as people
         from t, since, generate_series(greatest(t.today - 6, coalesce(since.d, t.today)), t.today, interval '1 day') g
       ),
-      mau as (select count(distinct u.user_id) as n from u, t where u.day > t.today - 30)
+      mau as (select count(distinct u.user_id) as n from use_days u, t where u.day > t.today - 30)
       select jsonb_agg(to_jsonb(q)) from (select
-        (select count(*) from public.profiles) as students,
-        (select count(*) from public.profiles, t where (created_at at time zone 'America/New_York')::date > t.today - 7) as new_7d,
-        (select count(*) from public.profiles, t where (created_at at time zone 'America/New_York')::date between t.today - 13 and t.today - 7) as new_prev_7d,
-        (select count(distinct u.user_id) from u, t where u.day = t.today) as active_today,
-        (select count(distinct u.user_id) from u, t where u.day > t.today - 7) as active_7d,
-        (select count(distinct u.user_id) from u, t where u.day between t.today - 13 and t.today - 7) as active_prev_7d,
+        (select count(*) from students) as students,
+        (select count(*) from students, t where (created_at at time zone 'America/New_York')::date > t.today - 7) as new_7d,
+        (select count(*) from students, t where (created_at at time zone 'America/New_York')::date between t.today - 13 and t.today - 7) as new_prev_7d,
+        (select count(distinct u.user_id) from use_days u, t where u.day = t.today) as active_today,
+        (select count(distinct u.user_id) from use_days u, t where u.day > t.today - 7) as active_7d,
+        (select count(distinct u.user_id) from use_days u, t where u.day between t.today - 13 and t.today - 7) as active_prev_7d,
         (select n from mau) as active_30d,
         (select round(avg(people), 2) from daily) as avg_daily_7d,
         (select round(avg(people) / nullif((select n from mau), 0), 3) from daily) as stickiness,
         (select d from since) as counting_since) q),
 
+    -- Who is using it: one row per student, most recent first.
+    'people', (
+      select jsonb_agg(to_jsonb(q) order by q.last_opened desc nulls last, q.name) from (
+        select s.name, s.class_year,
+               (s.created_at at time zone 'America/New_York')::date as joined,
+               (select max(day) from use_days u where u.user_id = s.id) as last_opened,
+               (select count(distinct day) from use_days u where u.user_id = s.id and u.day > t.today - 7) as days_7,
+               (select count(distinct day) from use_days u where u.user_id = s.id and u.day > t.today - 30) as days_30,
+               (select coalesce(jsonb_agg(f.feature order by f.n desc, f.feature), '[]'::jsonb) from (
+                  select feature, count(*) as n from use_days u
+                  where u.user_id = s.id and u.day > t.today - 7 and feature <> 'open' group by feature) f) as did_7,
+               (select count(*) from public.friendships fr where fr.status = 'accepted' and s.id in (fr.requester, fr.addressee)) as friends
+        from students s, t) q),
+
     -- The last 7 days against the 7 before.
     'weekly', (
       with m as (
-        select 1 as sort, (created_at at time zone 'America/New_York')::date as day, 1 as n from public.profiles
-        union all select 2, day, 1 from public.usage_days where feature = 'open'
-        union all select 3, (created_at at time zone 'America/New_York')::date, 1 from public.plans
+        select 1 as sort, (created_at at time zone 'America/New_York')::date as day, 1 as n from students
+        union all select 2, day, 1 from use_days where feature = 'open'
+        union all select 3, (created_at at time zone 'America/New_York')::date, 1
+          from public.plans where host not in (select user_id from hidden)
         union all select 4, (pm.updated_at at time zone 'America/New_York')::date, 1
-          from public.plan_members pm join public.plans p on p.id = pm.plan_id where pm.user_id <> p.host
-        union all select 5, (created_at at time zone 'America/New_York')::date, 1 from public.friendships where status = 'accepted'
-        union all select 6, day, 1 from public.usage_days where feature in ('checkin', 'auto_checkin')
-        union all select 7, day, 1 from public.usage_days where feature = 'going_soon'
-        union all select 8, (created_at at time zone 'America/New_York')::date, 1 from public.groups
-        union all select 9, (sent_at at time zone 'America/New_York')::date, coalesce(cardinality(recipients), 0)
+          from public.plan_members pm join public.plans p on p.id = pm.plan_id
+          where pm.user_id <> p.host and pm.user_id not in (select user_id from hidden)
+        union all select 5, (created_at at time zone 'America/New_York')::date, 1 from public.friendships
+          where status = 'accepted'
+            and (requester not in (select user_id from hidden) or addressee not in (select user_id from hidden))
+        union all select 6, day, 1 from use_days where feature in ('checkin', 'auto_checkin')
+        union all select 7, day, 1 from use_days where feature = 'going_soon'
+        union all select 8, (created_at at time zone 'America/New_York')::date, 1
+          from public.groups where created_by not in (select user_id from hidden)
+        union all select 9, (sent_at at time zone 'America/New_York')::date,
+                         (select count(*) from unnest(recipients) r where r not in (select user_id from hidden))
           from public.push_queue where sent_at is not null and kind <> 'test'
       ),
       labels as (
@@ -1234,7 +1274,7 @@ language sql stable security definer set search_path = '' as $$
 
     -- New accounts per day and the running total, last 90 days.
     'signups', (
-      with p as (select (created_at at time zone 'America/New_York')::date as day from public.profiles),
+      with p as (select (created_at at time zone 'America/New_York')::date as day from students),
       days as (
         select g::date as day
         from t, generate_series(greatest(coalesce((select min(day) from p), t.today), t.today - 89), t.today, interval '1 day') g
@@ -1248,10 +1288,10 @@ language sql stable security definer set search_path = '' as $$
     'active', (
       with days as (
         select g::date as day
-        from t, generate_series(greatest(coalesce((select min(day) from public.usage_days), t.today), t.today - 29), t.today, interval '1 day') g
+        from t, generate_series(greatest(coalesce((select min(day) from use_days), t.today), t.today - 29), t.today, interval '1 day') g
       )
       select jsonb_agg(jsonb_build_object('day', days.day,
-                                          'people', (select count(distinct u.user_id) from public.usage_days u where u.day = days.day))
+                                          'people', (select count(distinct u.user_id) from use_days u where u.day = days.day))
                        order by days.day)
       from days),
 
@@ -1261,17 +1301,17 @@ language sql stable security definer set search_path = '' as $$
         select f.feature, count(distinct u.user_id) as people, count(u.user_id) as person_days
         from unnest(array['open', 'menu', 'together', 'going_soon', 'join', 'checkin', 'auto_checkin', 'plan', 'rsvp',
                           'alert', 'friend', 'group']) as f(feature)
-        left join public.usage_days u on u.feature = f.feature and u.day > (select today from t) - 7
+        left join use_days u on u.feature = f.feature and u.day > (select today from t) - 7
         group by f.feature) q),
 
-    -- Students grouped by how many accepted friends they have.
+    -- Students grouped by how many accepted friends they have (friends on the team count: they're real friends).
     'friends', (
       with f as (
         select requester as id from public.friendships where status = 'accepted'
         union all
         select addressee from public.friendships where status = 'accepted'
       ),
-      c as (select p.id, count(f.id) as friends from public.profiles p left join f on f.id = p.id group by p.id)
+      c as (select s.id, count(f.id) as friends from students s left join f on f.id = s.id group by s.id)
       select jsonb_agg(jsonb_build_object('bucket', bucket, 'students', students, 'share', share) order by sort) from (
         select b.bucket, b.sort, count(c.id) as students,
                round(count(c.id)::numeric / nullif((select count(*) from c), 0), 3) as share
@@ -1282,12 +1322,12 @@ language sql stable security definer set search_path = '' as $$
 
     -- Of people who first opened the app at least N days ago, how many opened it again exactly N days later.
     'retention', (
-      with firsts as (select user_id, min(day) as first_day from public.usage_days group by user_id),
+      with firsts as (select user_id, min(day) as first_day from use_days group by user_id),
       r as (
         select n.n as day_n,
                count(f.user_id) filter (where f.first_day <= t.today - n.n) as eligible,
                count(f.user_id) filter (where f.first_day <= t.today - n.n and exists (
-                 select 1 from public.usage_days u where u.user_id = f.user_id and u.day = f.first_day + n.n)) as returned
+                 select 1 from use_days u where u.user_id = f.user_id and u.day = f.first_day + n.n)) as returned
         from unnest(array[1, 7, 30]) as n(n)
         cross join t
         left join firsts f on true
@@ -1299,10 +1339,10 @@ language sql stable security definer set search_path = '' as $$
 
     -- People grouped by the week they first opened the app, and the share who came back in each of the next four weeks.
     'cohorts', (
-      with firsts as (select user_id, date_trunc('week', min(day))::date as cohort from public.usage_days group by user_id),
+      with firsts as (select user_id, date_trunc('week', min(day))::date as cohort from use_days group by user_id),
       w as (
         select distinct u.user_id, f.cohort, (date_trunc('week', u.day)::date - f.cohort) / 7 as week
-        from public.usage_days u join firsts f using (user_id)
+        from use_days u join firsts f using (user_id)
       ),
       now_week as (select date_trunc('week', t.today)::date as wk from t),
       q as (
