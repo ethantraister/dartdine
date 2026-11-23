@@ -259,7 +259,7 @@ struct ProfileSetupView: View {
                     }
                 } label: {
                     ZStack {
-                        Text("Join Foco").font(.headline).opacity(working ? 0 : 1)
+                        Text("Join Dart Dine").font(.headline).opacity(working ? 0 : 1)
                         if working { ProgressView() }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)

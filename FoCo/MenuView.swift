@@ -108,7 +108,7 @@ struct MenuView: View {
                         mealPicker.padding(.horizontal, 16 + FullWidthSection.inset)
                         if prefs.hasFilters {
                             filterChip
-                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .frame(maxWidth: .infinity)   // centred under the meal picker
                                 .padding(.horizontal, 16 + FullWidthSection.inset)
                                 .padding(.top, 6)
                         }

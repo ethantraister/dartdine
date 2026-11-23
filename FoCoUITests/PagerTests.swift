@@ -213,7 +213,7 @@ final class PagerTests: XCTestCase {
         name.typeText("Pager Test\n")
         sleep(1)
         app.swipeUp()
-        app.buttons["Join Foco"].tap()
+        app.buttons["Join Dart Dine"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()

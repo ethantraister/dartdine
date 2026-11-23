@@ -169,13 +169,13 @@ enum AppInfo {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "1.0"
         let build = info?["CFBundleVersion"] as? String ?? "1"
-        return "Foco \(version) (\(build))"
+        return "Dart Dine \(version) (\(build))"
     }
 
     /// SUPPORT_EMAIL in Info.plist; shown as "Contact us" (App Store apps with profiles need a published way to reach you).
     static var supportEmail: URL? {
         guard let address = supportAddress else { return nil }
-        return URL(string: "mailto:\(address)?subject=Foco%20app%20\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
+        return URL(string: "mailto:\(address)?subject=Dart%20Dine%20app%20\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
     }
 
     /// PRIVACY_POLICY_URL in Info.plist (the hosted docs/privacy.html); shown as "Privacy policy" once it's set.

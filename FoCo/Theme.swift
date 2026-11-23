@@ -17,8 +17,8 @@ enum Theme {
     }
 }
 
-/// Forest Green banner for the welcome and sign-in screens, with the Dartmouth D-Pine (reversed).
-/// Brand rules: clear space of a quarter of its height, at least 30 px wide, never altered.
+/// Forest Green banner for the welcome and sign-in screens, with Dartmouth Dining's logo (pending their approval:
+/// internal builds only until they say yes).
 struct BrandHeader: View {
     let title: String
     var subtitle: String? = nil
@@ -26,8 +26,8 @@ struct BrandHeader: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Group {
-                if UIImage(named: "DPine") != nil {
-                    Image("DPine").resizable().scaledToFit()   // official white (reversed) mark, shown unaltered
+                if UIImage(named: "DiningLogo") != nil {
+                    Image("DiningLogo").resizable().scaledToFit()   // Dartmouth Dining's logo, shown unaltered
                 } else {
                     Image(systemName: "fork.knife").resizable().scaledToFit().padding(6)
                 }
