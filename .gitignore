@@ -17,3 +17,4 @@ supabase/.branches/
 # Python
 __pycache__/
 *.pyc
+build-preview/
