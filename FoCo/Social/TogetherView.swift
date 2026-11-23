@@ -50,17 +50,6 @@ struct TogetherView: View {
                 // Edge to edge, with room around the glass: a row cut its soft shadow off, which showed as a gray box.
                 .fullWidthSection()
 
-                if !social.invites.isEmpty || !social.groupInvites.isEmpty {
-                    Section {
-                        ForEach(social.groupInvites) { GroupInviteRow(group: $0) }
-                        ForEach(social.invites) { plan in
-                            PlanCard(plan: plan, prominent: true) { openPlan = plan.id }
-                        }
-                    } header: {
-                        SectionTitle("Invites for you")
-                    }
-                }
-
                 Section {
                     if let mine = social.myCheckin {
                         MyCheckinRow(checkin: mine)
@@ -95,6 +84,18 @@ struct TogetherView: View {
                         ForEach(social.friendsHeading) { FriendHeadingRow(checkin: $0) }
                     } header: {
                         SectionTitle("Heading over")
+                    }
+                }
+
+                // Who's at Foco comes first (it's what the app is for), then invites, then what's coming up.
+                if !social.invites.isEmpty || !social.groupInvites.isEmpty {
+                    Section {
+                        ForEach(social.groupInvites) { GroupInviteRow(group: $0) }
+                        ForEach(social.invites) { plan in
+                            PlanCard(plan: plan, prominent: true) { openPlan = plan.id }
+                        }
+                    } header: {
+                        SectionTitle("Invites for you")
                     }
                 }
 
@@ -533,7 +534,9 @@ struct PlanCard: View {
 
             Button(action: open) {
                 HStack(spacing: 8) {
-                    AvatarStack(people: plan.going)
+                    // Who else is going: the host's photo already starts the card (a group plan starts with the group's).
+                    let others = plan.group == nil ? plan.going.filter { $0.id != plan.host.id } : plan.going
+                    if !others.isEmpty { AvatarStack(people: others) }
                     Text(countLine).font(.caption).foregroundStyle(.secondary)
                 }
                 .contentShape(.rect)

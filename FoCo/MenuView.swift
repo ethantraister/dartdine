@@ -106,6 +106,12 @@ struct MenuView: View {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: 16 + FullWidthSection.inset)
                         mealPicker.padding(.horizontal, 16 + FullWidthSection.inset)
+                        if prefs.hasFilters {
+                            filterChip
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(.horizontal, 16 + FullWidthSection.inset)
+                                .padding(.top, 6)
+                        }
                     }
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets())
@@ -155,10 +161,6 @@ struct MenuView: View {
             }
         }
 
-        if prefs.hasFilters {
-            Section { filterBanner }
-        }
-
         content
     }
 
@@ -176,25 +178,26 @@ struct MenuView: View {
         }
     }
 
-    private var filterBanner: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            HStack(spacing: 12) {
-                Image(systemName: prefs.filtersPaused ? "eye" : "line.3.horizontal.decrease.circle.fill")
-                    .foregroundStyle(.tint)
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(prefs.filtersPaused ? "Showing everything" : "Filtered for your diet")
-                        .font(.subheadline.weight(.semibold))
-                    Text(prefs.filterSummary).font(.caption).foregroundStyle(.secondary)
-                }
+    /// The diet filter as one slim chip with the other controls: what it hides, and a tap to show everything
+    /// (tap again to filter).
+    private var filterChip: some View {
+        Button { withAnimation(.snappy) { prefs.filtersPaused.toggle() } } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease").font(.subheadline.weight(.semibold))
+                Text(prefs.filtersPaused ? "Showing everything" : prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
+                    .lineLimit(1)
+                Text(prefs.filtersPaused ? "· Use my diet" : "· Show all").foregroundStyle(.tint)
             }
-            if !typeSize.isAccessibilitySize { Spacer() }
-            Button(prefs.filtersPaused ? "Use my diet" : "Show all") { prefs.filtersPaused.toggle() }
-                .glassButton()
-                .controlSize(typeSize.isAccessibilitySize ? .regular : .small)
-                .fixedSize()
+            .font(.subheadline.weight(.medium))
+            .foregroundStyle(Color.primary)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .glass(in: Capsule(), interactive: true)
+            .contentShape(.capsule)
         }
+        .buttonStyle(.plain)
+        .accessibilityLabel(prefs.filtersPaused ? "Showing everything" : "Filtered for your diet: \(prefs.filterSummary)")
+        .accessibilityHint(prefs.filtersPaused ? "Filters the menu for your diet again" : "Shows every dish")
     }
 
     @ViewBuilder private var content: some View {

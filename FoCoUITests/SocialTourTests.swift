@@ -130,8 +130,13 @@ final class SocialTourTests: XCTestCase {
         snap("together")
 
         // Being added to a group is an invite you accept.
+        // Who's at Foco comes first; invites are below it.
+        let atFoco = app.staticTexts["At Foco now"], invitesTitle = app.staticTexts["Invites for you"]
+        XCTAssertTrue(atFoco.waitForExistence(timeout: 5))
         let join = app.buttons["Join"].firstMatch
+        scrollIntoView(join)
         XCTAssertTrue(join.waitForExistence(timeout: 5), "a group invite waits on Together")
+        XCTAssertLessThan(atFoco.frame.minY, invitesTitle.exists ? invitesTitle.frame.minY : .infinity, "At Foco now is above the invites")
         XCTAssertTrue(text(containing: "invited you").exists, "and says who invited you")
         snap("group-invite")
         join.tap()
@@ -140,6 +145,7 @@ final class SocialTourTests: XCTestCase {
 
         // Answer an invite, then tap the same answer to take it back.
         let invite = app.cells.containing(NSPredicate(format: "label CONTAINS 'Window tables on the light side'")).firstMatch
+        scrollIntoView(invite)
         XCTAssertTrue(invite.waitForExistence(timeout: 5), "a meal invite waits on Together")
         invite.buttons["Going"].tap()
         sleep(2)
@@ -148,7 +154,8 @@ final class SocialTourTests: XCTestCase {
         scrollIntoView(invite)
         invite.buttons["Going"].tap()
         sleep(2)
-        for _ in 0..<4 { app.swipeDown() }
+        scrollIntoView(invite)
+        scrollIntoView(app.staticTexts["Invites for you"])
         XCTAssertTrue(app.staticTexts["Invites for you"].waitForExistence(timeout: 5), "tapping Going again takes it back")
         XCTAssertTrue(invite.exists, "the plan is back with your invites")
         snap("rsvp-taken-back")
@@ -649,6 +656,7 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error pop-up just for being offline")
         let offline = app.staticTexts["No connection. Pull down to try again."]
         XCTAssertTrue(offline.waitForExistence(timeout: 10), "says it's offline instead of spinning")
+        scrollIntoView(app.staticTexts["Invites for you"])
         XCTAssertTrue(app.staticTexts["Invites for you"].exists, "and shows the plans it last loaded")
         snap("offline-together")
         tab("Me")
