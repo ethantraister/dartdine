@@ -19,7 +19,7 @@ struct PlanDetailView: View {
                 ContentUnavailableView {
                     Label("Couldn't load this plan", systemImage: "calendar.badge.exclamationmark")
                 } actions: {
-                    Button("Try again") { Task { await social.refreshTogether() } }.glassButton()
+                    Button("Try again") { Task { await social.refreshTogether() } }.glassButton().controlSize(.large)
                 }
             } else if !social.loadedTogether {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)

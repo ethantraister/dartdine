@@ -29,6 +29,10 @@ enum NutrisliceAPI {
 
     /// Returns every day in the week containing `date`, keyed by "yyyy-MM-dd".
     static func fetchWeek(source: String, date: Date) async throws -> [String: [FoodItem]] {
+        #if DEBUG
+        // UI tests: the menu as it is with no connection.
+        if ProcessInfo.processInfo.arguments.contains("-menuOffline") { throw URLError(.notConnectedToInternet) }
+        #endif
         var request = URLRequest(url: url(source: source, date: date))
         request.timeoutInterval = 20
         let (data, response) = try await URLSession.shared.data(for: request)

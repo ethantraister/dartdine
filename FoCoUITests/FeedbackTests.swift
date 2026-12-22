@@ -207,4 +207,16 @@ final class FeedbackTests: XCTestCase {
         snap("plan-a-meal-wheel")
         XCTAssertEqual(planMinute % 5, 0, "Plan a meal's minutes step by five")
     }
+
+    /// "Button should be bigger to match modern style": Try again when the menu can't load (it was 28 points tall).
+    func testTryAgainButtonIsFullSize() {
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-menuOffline", "YES"]
+        app.launch()
+        let retry = app.buttons["Try again"]
+        XCTAssertTrue(retry.waitForExistence(timeout: 10), "can't load the menu")
+        sleep(1)
+        snap("try-again")
+        print("FEEDBACK tryAgain=\(retry.frame)")
+        XCTAssertGreaterThanOrEqual(retry.frame.height, 44, "at least the usual 44-point button")
+    }
 }

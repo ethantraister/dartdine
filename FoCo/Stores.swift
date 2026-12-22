@@ -15,6 +15,9 @@ final class MenuStore {
     }
 
     private init() {
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-menuOffline") { return }   // UI tests: no saved menus either
+        #endif
         if let data = try? Data(contentsOf: Self.cacheURL),
            let cached = try? JSONDecoder().decode([String: [FoodItem]].self, from: data) {
             menus = cached

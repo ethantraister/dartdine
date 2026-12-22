@@ -61,6 +61,7 @@ private struct ProfileLoadingView: View {
                 } actions: {
                     Button("Try again") { Task { await social.bootstrap() } }
                         .glassButton(prominent: true)
+                        .controlSize(.large)
                 }
             } else {
                 ProgressView()

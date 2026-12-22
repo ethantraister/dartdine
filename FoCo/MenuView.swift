@@ -255,6 +255,7 @@ struct MenuView: View {
                 } actions: {
                     Button("Try again") { Task { await store.load(date: date, meal: meal, force: true) } }
                         .glassButton(prominent: true)
+                        .controlSize(.large)
                 }
             }
         } else {
