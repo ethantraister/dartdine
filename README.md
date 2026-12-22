@@ -31,7 +31,7 @@ See which friends are at Foco, and what's on. Two things, done well: **Together*
 
 | Tab | What it does |
 |---|---|
-| **Menu** | Today's Foco menu by station: each station's main dishes, with "More from <station>" for sides and everyday items (pizza counts as everyday). Desserts get their own section at the top. Plus a line like "Jordan and 2 others are eating dinner" when friends are going |
+| **Menu** | Today's Foco menu by station: each station's main dishes, with "More from <station>" for sides and everyday items (pizza counts as everyday). Desserts get their own section at the top. Who's eating is on Together, not here |
 | **Together** (the big middle button; the app opens here) | Invites for you (meal plans and group invites) · "Going soon" (15 min, 30 min, 1 hour, or a time you pick; which side; quiet or out loud; all friends or close friends) · friends at Foco now and heading over, with "I'm coming" · plans (tap one for who's coming and to text about it; Going / Maybe / Can't, tap again to take it back) · automatic check-in |
 | **Me** | Profile, friends and groups, invite friends by text, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
 

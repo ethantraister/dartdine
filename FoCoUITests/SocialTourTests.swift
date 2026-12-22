@@ -723,7 +723,7 @@ final class SocialTourTests: XCTestCase {
         wait(for: [done], timeout: 5)
     }
 
-    func testSocialAccessibilityAndMenuLine() throws {
+    func testSocialAccessibilityAndQuietMenu() throws {
         signUp(["-meal", "dinner"])
         for name in ["Together", "Me"] {
             tab(name)
@@ -735,14 +735,15 @@ final class SocialTourTests: XCTestCase {
         }
         tab("Menu")
         sleep(3)
+        // Who's eating is on Together, not the menu (TestFlight feedback): no "Jordan and 4 others are eating dinner"
+        // tonight, or tomorrow when the demo team dinner is once tonight's is over.
         func friendsLine() -> Bool { ["Jordan", "Sam", "Maya", "Theo"].contains { button($0).exists } }
-        // Once tonight's dinner is over (and Foco is closed, so no one's there), the demo team dinner is tomorrow's.
-        if !friendsLine() {
-            button("Tomorrow").tap()
-            sleep(2)
-        }
-        snap("menu-friends-line")
-        XCTAssertTrue(friendsLine(), "friends line on Menu")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].exists)
+        snap("menu-no-friends-line")
+        XCTAssertFalse(friendsLine(), "no friends line on tonight's menu")
+        button("Tomorrow").tap()
+        sleep(2)
+        XCTAssertFalse(friendsLine(), "or tomorrow's")
     }
 
     func testSocialDarkMode() {

@@ -6,7 +6,6 @@ struct MenuView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.tabIsActive) private var active
-    @AppStorage("tab") private var tab = AppTab.together.rawValue
     @State private var leftAt: Date?
     @State private var date = FoCoCalendar.startOfDay(.now)
     @State private var meal = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) ?? .current
@@ -20,18 +19,6 @@ struct MenuView: View {
 
     private var allItems: [FoodItem]? { store.items(on: date, meal: meal) }
 
-    /// "Maya and 2 others are eating dinner": friends going to a plan for this meal. (Who's there now is on Together.)
-    private var friendsLine: (people: [Person], text: String)? {
-        guard socialStore.phase == .ready else { return nil }
-        let me = socialStore.myId
-        var people: [Person] = []
-        for plan in socialStore.together.plans where plan.mealKind == meal && FoCoCalendar.cal.isDate(plan.startsAt, inSameDayAs: date) {
-            for p in plan.going where p.id != me && !people.contains(p) { people.append(p) }
-        }
-        guard let first = people.first else { return nil }
-        let who = people.count == 1 ? first.firstName : "\(first.firstName) and \(people.count - 1) other\(people.count == 2 ? "" : "s")"
-        return (people, "\(who) \(people.count == 1 ? "is" : "are") eating \(meal.title.lowercased())")
-    }
     private var visible: [FoodItem] { (allItems ?? []).filter(prefs.allows) }
     private var saladBar: [FoodItem] { meal.includesSaladBar ? store.saladBar(on: date).filter(prefs.allows) : [] }
 
@@ -124,7 +111,7 @@ struct MenuView: View {
             if searching {
                 SearchResults(query: query)
             } else {
-                dayMenu
+                content
             }
         }
         .listStyle(.insetGrouped)
@@ -143,25 +130,6 @@ struct MenuView: View {
                 meal = .current
             }
         }
-    }
-
-    /// The chosen day and meal: friends eating it, the diet filter, and the stations.
-    @ViewBuilder private var dayMenu: some View {
-        if let social = friendsLine {
-            Section {
-                Button { tab = AppTab.together.rawValue } label: {
-                    HStack(spacing: 10) {
-                        AvatarStack(people: social.people, max: 3, size: 26)
-                        Text(social.text).font(.subheadline).foregroundStyle(Color.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
-                    }
-                }
-                .accessibilityHint("Opens Together")
-            }
-        }
-
-        content
     }
 
     @ViewBuilder private var mealPicker: some View {
