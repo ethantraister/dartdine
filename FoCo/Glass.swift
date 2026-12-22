@@ -132,6 +132,8 @@ struct SectionTitle: View {
 /// A tab's first screen has no top bar: the tab bar already says where you are, its buttons (the bell, friends) sit in
 /// the page itself, and the space goes to the page. The name stays for VoiceOver and for back buttons on screens
 /// pushed on top; "page.<name>" finds the page in tests.
+/// The name is a small title, never a large one: on iOS 26.6 a hidden bar still drew a large title over the page when
+/// you pulled it down or scrolled back up. Screens pushed on top that want a large title ask for one.
 private struct UntitledPage: ViewModifier {
     let title: String
 
@@ -139,6 +141,7 @@ private struct UntitledPage: ViewModifier {
         content
             .accessibilityIdentifier("page.\(title)")
             .navigationTitle(title)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
     }
 }

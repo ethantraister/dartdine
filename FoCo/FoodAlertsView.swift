@@ -90,6 +90,7 @@ struct FoodAlertsView: View {
         }
         .onBackdrop()
         .navigationTitle("Food alerts")
+        .navigationBarTitleDisplayMode(.large)
         .task {
             await store.loadUpcoming()
             status = await .current()

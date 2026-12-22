@@ -593,6 +593,7 @@ struct StationDishesView: View {
         }
         .onBackdrop()
         .navigationTitle(route.name)
+        .navigationBarTitleDisplayMode(.large)
     }
 
     private func row(_ item: FoodItem, prominent: Bool) -> some View {

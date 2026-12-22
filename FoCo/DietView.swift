@@ -47,5 +47,6 @@ struct DietForm: View {
             }
             .onBackdrop()
             .navigationTitle("My diet")
+            .navigationBarTitleDisplayMode(.large)
     }
 }
