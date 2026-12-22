@@ -50,6 +50,44 @@ final class FeedbackTests: XCTestCase {
         return CGFloat(Double(left + right) / 2 - Double(w) / 2) * element.frame.width / CGFloat(w)
     }
 
+    /// The first photo in the system photo picker. (iOS 26 puts a one-time note about private access above them.)
+    private func pickFirstPhoto() {
+        let photo = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo'")).firstMatch
+        if photo.waitForExistence(timeout: 3) {
+            photo.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.43)).tap()
+        }
+    }
+
+    /// The test server drops every connection for this long, like losing signal.
+    private func goOffline(seconds: Int) {
+        let done = expectation(description: "test server offline")
+        var request = URLRequest(url: URL(string: "http://localhost:54321/dev/offline?seconds=\(seconds)")!)
+        request.httpMethod = "POST"
+        URLSession.shared.dataTask(with: request) { _, _, _ in done.fulfill() }.resume()
+        wait(for: [done], timeout: 5)
+    }
+
+    /// The middle of your photo at the top of Me (inside the circle), as 70 × 70 RGBA pixels.
+    private func photoOnMe() -> [UInt8] {
+        let top = app.buttons["myProfile"].frame
+        let shot = app.screenshot().image
+        let scale = shot.scale
+        let box = CGRect(x: (top.midX - 35) * scale, y: (top.minY + 62 - 35) * scale, width: 70 * scale, height: 70 * scale)
+        var pixels = [UInt8](repeating: 0, count: 70 * 70 * 4)
+        guard let cropped = shot.cgImage?.cropping(to: box) else { return pixels }
+        let context = CGContext(data: &pixels, width: 70, height: 70, bitsPerComponent: 8, bytesPerRow: 70 * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(cropped, in: CGRect(x: 0, y: 0, width: 70, height: 70))
+        return pixels
+    }
+
+    /// How different two of those are: the average difference per color, 0 (the same) to 255.
+    private func difference(_ a: [UInt8], _ b: [UInt8]) -> Double {
+        zip(a, b).enumerated().reduce(0.0) { $1.offset % 4 == 3 ? $0 : $0 + abs(Double($1.element.0) - Double($1.element.1)) } / Double(a.count / 4 * 3)
+    }
+
     private func signUp(_ extraArgs: [String] = []) {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"] + extraArgs
         app.launch()
@@ -218,5 +256,53 @@ final class FeedbackTests: XCTestCase {
         snap("try-again")
         print("FEEDBACK tryAgain=\(retry.frame)")
         XCTAssertGreaterThanOrEqual(retry.frame.height, 44, "at least the usual 44-point button")
+    }
+
+    /// "The pfp takes time to load sometimes when I go to my profile page": Me showed your initials for a second or
+    /// two first. Your photo should be there the moment Me opens: right after you change it, and after a relaunch even
+    /// with no connection (the server asks phones to check before reusing a photo, which took the second or two).
+    func testYourPhotoShowsAtOnce() {
+        signUp()
+        finishSignUp()
+        tab("Me")
+        XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 5))
+        let initials = photoOnMe()
+        app.buttons["myProfile"].tap()
+        XCTAssertTrue(app.buttons["Add photo"].waitForExistence(timeout: 3))
+        app.buttons["Add photo"].tap()
+        XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 3))
+        app.buttons["Choose photo"].tap()
+        sleep(3)
+        pickFirstPhoto()
+        XCTAssertTrue(app.staticTexts["Move and Scale"].waitForExistence(timeout: 8))
+        app.buttons["Choose"].tap()
+        XCTAssertTrue(app.buttons["Edit photo"].waitForExistence(timeout: 3))
+        app.navigationBars.buttons["Save"].tap()
+        let sheet = app.navigationBars["Edit profile"]
+        expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: sheet)
+        waitForExpectations(timeout: 10)
+        usleep(600_000)   // the sheet slides away
+        let justSaved = photoOnMe()
+        snap("me-just-saved")
+        sleep(3)
+        let photo = photoOnMe()
+        snap("me-photo")
+        print("FEEDBACK photo vs initials=\(difference(photo, initials)) justSaved vs photo=\(difference(justSaved, photo))")
+        XCTAssertGreaterThan(difference(photo, initials), 30, "the photo replaced the initials")
+        XCTAssertLessThan(difference(justSaved, photo), 8, "the new photo shows as soon as it's saved")
+
+        // Opened again with no connection.
+        goOffline(seconds: 25)
+        app.terminate()
+        app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES"]   // same phone and session, no reset
+        app.launch()
+        tab("Me")
+        XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 5))
+        usleep(600_000)   // the page slides in
+        let relaunched = photoOnMe()
+        snap("me-relaunched-offline")
+        print("FEEDBACK relaunched vs photo=\(difference(relaunched, photo))")
+        XCTAssertLessThan(difference(relaunched, photo), 8, "your photo, not your initials, when Me opens")
+        sleep(20)   // the connection comes back before the next test
     }
 }

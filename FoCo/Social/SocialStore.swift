@@ -15,7 +15,12 @@ final class SocialStore {
     private(set) var phase: Phase = .signedOut
     /// Loading your profile failed (usually no connection), so the screen offers Try again.
     private(set) var loadFailed = false
-    private(set) var me: Person? { didSet { saveMe() } }
+    private(set) var me: Person? {
+        didSet {
+            saveMe()
+            if me?.photoPath != oldValue?.photoPath { preloadMyPhoto() }
+        }
+    }
     private(set) var together = Together()
     private(set) var people: [Person] = []
     private(set) var groups: [SocialGroup] = []
@@ -78,6 +83,7 @@ final class SocialStore {
             me = saved
             phase = .ready
             loadSavedTogether()
+            preloadMyPhoto()
         } else {
             phase = .loading
         }
@@ -96,6 +102,13 @@ final class SocialStore {
     private func saveTogether() {
         guard let data = try? JSONEncoder().encode(together) else { return }
         try? data.write(to: Self.togetherCache, options: .atomic)
+    }
+
+    /// Your photo, ready before you open Me or your page, so they show it at once instead of your initials first.
+    private func preloadMyPhoto() {
+        guard let path = me?.photoPath else { return }
+        let url = photoURL(path: path)
+        Task { _ = await ImageCache.shared.load(url, maxPixels: Avatar.pixels(for: 124)) }
     }
 
     private func saveMe() {
@@ -280,6 +293,7 @@ final class SocialStore {
         guard let id = myId, let jpeg = image.squareAvatar() else { throw APIError.server("Couldn't use that photo. Try another one.") }
         let path = "\(id.uuidString.lowercased())/\(kind)-\(UUID().uuidString.lowercased()).jpg"
         try await client.upload(jpeg: jpeg, to: path)
+        await ImageCache.shared.store(jpeg, for: photoURL(path: path), maxPixels: Avatar.pixels(for: 124))
         return path
     }
 

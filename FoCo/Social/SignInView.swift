@@ -294,7 +294,7 @@ struct Avatar: View {
     var body: some View {
         Group {
             if let path = person.photoPath {
-                RemoteImage(url: social.photoURL(path: path), maxPixels: size * 3) { initials }
+                RemoteImage(url: social.photoURL(path: path), maxPixels: Self.pixels(for: size)) { initials }
             } else {
                 initials
             }
@@ -304,6 +304,10 @@ struct Avatar: View {
         .overlay(Circle().stroke(ring ?? .clear, lineWidth: 2.5))
         .accessibilityHidden(true)
     }
+
+    /// How big to decode a photo, in pixels: three times its size, and one size for every big one (on Me, a person's
+    /// page, a group's page) so they share one copy that can be loaded ahead.
+    static func pixels(for size: CGFloat) -> CGFloat { size >= 100 ? 480 : size * 3 }
 
     /// No photo: initials on a color that stays the same for each person.
     private var initials: some View {

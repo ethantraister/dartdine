@@ -293,7 +293,8 @@ class Handler(BaseHTTPRequestHandler):
             f = root / rel
             if not PATH_RE.match(rel) or ".." in rel or not f.is_file():
                 return self.reply(404, {"message": "Object not found"})
-            return self.reply(200, f.read_bytes(), "image/jpeg", {"Cache-Control": "max-age=3600"})
+            # What Supabase Storage sends for these uploads (checked 22 Dec 2026): a phone must ask before reusing one.
+            return self.reply(200, f.read_bytes(), "image/jpeg", {"Cache-Control": "no-cache"})
         claims = self.claims()
         if not claims or claims.get("role") != "authenticated":
             return self.reply(401, {"message": "Unauthorized"})

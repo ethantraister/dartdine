@@ -23,21 +23,39 @@ final class ImageCache {
         if let image = cache.object(forKey: k) { return image }
         if let task = loading[k as String] { return await task.value }
         let task = Task<UIImage?, Never> {
-            guard let (data, response) = try? await URLSession.shared.data(from: url),
-                  (response as? HTTPURLResponse)?.statusCode == 200,
-                  let image = UIImage(data: data) else { return nil }
-            // Decode at the size it's shown, off the main thread, so big photos don't stutter the scroll.
-            let scale = min(1, maxPixels / max(image.size.width, image.size.height))
-            let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
-            return await image.byPreparingThumbnail(ofSize: size) ?? image
+            // The copy on disk is used as it is: a file name is never reused, so it can't be out of date. (The server
+            // asks phones to check with it first, and that wait showed initials for a second or two, or for as long
+            // as there was no connection.)
+            let request = URLRequest(url: url, cachePolicy: .returnCacheDataElseLoad)
+            guard let (data, response) = try? await URLSession.shared.data(for: request),
+                  (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+            return await Self.decode(data, maxPixels: maxPixels)
         }
         loading[k as String] = task
         let image = await task.value
         loading[k as String] = nil
-        if let image {
-            cache.setObject(image, forKey: k, cost: Int(image.size.width * image.size.height * image.scale * image.scale * 4))
-        }
+        if let image { keep(image, k) }
         return image
+    }
+
+    /// A photo this phone just uploaded: kept on disk and ready to show, so it doesn't wait to be downloaded again.
+    func store(_ data: Data, for url: URL, maxPixels: CGFloat) async {
+        if let response = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1", headerFields: ["Content-Type": "image/jpeg"]) {
+            URLCache.shared.storeCachedResponse(CachedURLResponse(response: response, data: data), for: URLRequest(url: url))
+        }
+        if let image = await Self.decode(data, maxPixels: maxPixels) { keep(image, key(url, maxPixels)) }
+    }
+
+    private func keep(_ image: UIImage, _ key: NSString) {
+        cache.setObject(image, forKey: key, cost: Int(image.size.width * image.size.height * image.scale * image.scale * 4))
+    }
+
+    /// Decoded at the size it's shown, off the main thread, so big photos don't stutter the scroll.
+    private static func decode(_ data: Data, maxPixels: CGFloat) async -> UIImage? {
+        guard let image = UIImage(data: data) else { return nil }
+        let scale = min(1, maxPixels / max(image.size.width, image.size.height))
+        let size = CGSize(width: image.size.width * scale, height: image.size.height * scale)
+        return await image.byPreparingThumbnail(ofSize: size) ?? image
     }
 }
 
