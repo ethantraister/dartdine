@@ -140,4 +140,26 @@ final class FeedbackTests: XCTestCase {
         print("FEEDBACK addFriend ink offset=\(offset)")
         XCTAssertLessThan(abs(offset), 3, "the icon and words are centered in the button")
     }
+
+    /// From the screenshot sent with "only increments of five": the picker said 10:45 AM and the line under it
+    /// "Around 12:45 PM." on a phone set to Argentina's time.
+    func testGoingSoonTimeMatchesThePicker() {
+        app.launchEnvironment["TZ"] = "America/Argentina/Rio_Gallegos"
+        signUp()
+        finishSignUp()
+        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Going soon'")).firstMatch
+        XCTAssertTrue(going.waitForExistence(timeout: 5))
+        going.tap()
+        app.buttons["Custom"].tap()
+        sleep(1)
+        let picker = app.datePickers.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        snap("custom-time")
+        let footer = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Around' OR label BEGINSWITH 'Foco is closed at'")).firstMatch
+        XCTAssertTrue(footer.exists)
+        let shown = picker.buttons.firstMatch.value as? String ?? ""
+        print("FEEDBACK picker=\(shown) footer=\(footer.label)")
+        XCTAssertFalse(shown.isEmpty)
+        XCTAssertTrue(footer.label.contains(shown), "the line under the picker says the picked time (\(shown)): \(footer.label)")
+    }
 }

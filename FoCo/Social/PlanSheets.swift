@@ -257,6 +257,9 @@ struct HeadingSheet: View {
         return date
     }
 
+    /// That time on Foco's clock, as the picker shows it (not the phone's, which may be on another time zone).
+    private var etaTime: String { eta.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz)) }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -275,9 +278,7 @@ struct HeadingSheet: View {
                 } header: {
                     Text("I'll be at Foco in")
                 } footer: {
-                    Text(FoCoHours.isOpen(at: eta)
-                         ? "Around \(eta.formatted(date: .omitted, time: .shortened))."
-                         : "Foco is closed at \(eta.formatted(date: .omitted, time: .shortened)).")
+                    Text(FoCoHours.isOpen(at: eta) ? "Around \(etaTime)." : "Foco is closed at \(etaTime).")
                 }
 
                 Section("Which side?") {
