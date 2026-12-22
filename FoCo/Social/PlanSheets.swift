@@ -241,12 +241,18 @@ struct HeadingSheet: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
     @State private var minutes: Int? = 30
-    @State private var customTime = Date.now.addingTimeInterval(45 * 60)
+    @State private var customTime = HeadingSheet.fiveMinuteMark(after: .now.addingTimeInterval(45 * 60))
     @State private var spot: String?
     @State private var closedAlert: Date?
     @State private var tooLate = false
 
     private static let options: [(Int, String)] = [(15, "15 min"), (30, "30 min"), (60, "1 hour")]
+
+    /// The next five-minute mark, like the picker's steps.
+    static func fiveMinuteMark(after date: Date) -> Date {
+        let minute = FoCoCalendar.cal.component(.minute, from: date)
+        return FoCoCalendar.cal.date(byAdding: .minute, value: (5 - minute % 5) % 5, to: date) ?? date
+    }
 
     /// The time you picked, today (or just after midnight for Late Night).
     private var eta: Date {

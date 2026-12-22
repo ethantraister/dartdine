@@ -14,6 +14,8 @@ enum Theme {
     static func apply() {
         // UIKit pieces (alerts, menus) take the window's tint.
         UIWindow.appearance().tintColor = UIColor(named: "AccentColor")
+        // Times are picked in five-minute steps (going soon, planning a meal): no one says "6:37".
+        UIDatePicker.appearance().minuteInterval = 5
     }
 }
 

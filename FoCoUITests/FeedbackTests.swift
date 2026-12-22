@@ -162,4 +162,49 @@ final class FeedbackTests: XCTestCase {
         XCTAssertFalse(shown.isEmpty)
         XCTAssertTrue(footer.label.contains(shown), "the line under the picker says the picked time (\(shown)): \(footer.label)")
     }
+
+    /// The minutes on a time picker's wheel, after spinning it a little.
+    private func spunMinute() -> Int {
+        let minutes = app.pickerWheels.element(boundBy: 1)
+        XCTAssertTrue(minutes.waitForExistence(timeout: 3))
+        minutes.swipeUp()
+        sleep(1)
+        print("FEEDBACK minute wheel=\(minutes.value ?? "nil")")
+        return Int((minutes.value as? String ?? "").prefix { $0.isNumber }) ?? -1
+    }
+
+    /// "Have this be only increments of five for the minutes": Going soon's Custom time, and Plan a meal's time.
+    func testTimesStepByFiveMinutes() {
+        signUp()
+        finishSignUp()
+        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Going soon'")).firstMatch
+        XCTAssertTrue(going.waitForExistence(timeout: 5))
+        going.tap()
+        app.buttons["Custom"].tap()
+        sleep(1)
+        let picker = app.datePickers.firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        let shown = picker.buttons.firstMatch.value as? String ?? ""
+        let shownMinute = Int(shown.split(separator: ":").last?.prefix { $0.isNumber } ?? "") ?? -1
+        XCTAssertEqual(shownMinute % 5, 0, "it starts on a five-minute mark: \(shown)")
+        picker.buttons.firstMatch.tap()
+        sleep(1)
+        let minute = spunMinute()
+        snap("going-soon-wheel")
+        XCTAssertEqual(minute % 5, 0, "Going soon's minutes step by five")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()   // closes the wheel
+        sleep(1)
+        app.buttons["Cancel"].tap()
+        sleep(1)
+
+        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan a meal'")).firstMatch
+        plan.tap()
+        let planPicker = app.datePickers.firstMatch
+        XCTAssertTrue(planPicker.waitForExistence(timeout: 3))
+        planPicker.buttons.firstMatch.tap()
+        sleep(1)
+        let planMinute = spunMinute()
+        snap("plan-a-meal-wheel")
+        XCTAssertEqual(planMinute % 5, 0, "Plan a meal's minutes step by five")
+    }
 }
