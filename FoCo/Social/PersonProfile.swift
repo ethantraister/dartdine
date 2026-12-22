@@ -221,7 +221,9 @@ struct PersonProfileView: View {
                     Button("Cancel request") { Task { await social.removeFriend(current) } }.glassButton()
                 default:
                     Button { Task { await social.addFriend(current) } } label: {
-                        Label("Add friend", systemImage: "person.badge.plus")
+                        // White like its text: in a list row the icon took the accent green, vanished into the button,
+                        // and left the words off center.
+                        Label("Add friend", systemImage: "person.badge.plus").foregroundStyle(.white)
                     }
                     .glassButton(prominent: true)
                 }

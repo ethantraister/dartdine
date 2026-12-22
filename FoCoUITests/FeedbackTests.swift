@@ -29,6 +29,27 @@ final class FeedbackTests: XCTestCase {
         return bar.exists && bar.staticTexts[title].exists && bar.staticTexts[title].isHittable
     }
 
+    /// Across a filled button, how far the middle of its white text and icon (from the leftmost white to the
+    /// rightmost) is from the button's center, in points (positive: right of center). Only the straight middle of the
+    /// capsule counts, not its round ends.
+    private func whiteInkOffset(_ element: XCUIElement) -> CGFloat {
+        guard let cg = element.screenshot().image.cgImage else { return .infinity }
+        let w = cg.width, h = cg.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let context = CGContext(data: &pixels, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+        context.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var left = w, right = -1
+        for y in h / 4..<h * 3 / 4 {
+            for x in h / 2..<(w - h / 2) {
+                let i = (y * w + x) * 4
+                if pixels[i] > 200 && pixels[i + 1] > 200 && pixels[i + 2] > 200 { left = min(left, x); right = max(right, x) }
+            }
+        }
+        guard right >= left else { return .infinity }
+        return CGFloat(Double(left + right) / 2 - Double(w) / 2) * element.frame.width / CGFloat(w)
+    }
+
     private func signUp(_ extraArgs: [String] = []) {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"] + extraArgs
         app.launch()
@@ -99,5 +120,24 @@ final class FeedbackTests: XCTestCase {
         XCTAssertTrue(alerts.waitForExistence(timeout: 5))
         snap("food-alerts")
         XCTAssertGreaterThan(alerts.frame.height, 80, "Food alerts keeps its large title")
+    }
+
+    /// "Add friend is off centered": its icon was green on the green button, so the words sat right of center.
+    func testAddFriendButtonIsCentered() {
+        signUp()
+        let search = app.textFields["friendSearch"]
+        XCTAssertTrue(search.waitForExistence(timeout: 5))
+        search.tap()
+        search.typeText("Theo")
+        let theo = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Theo'")).firstMatch
+        XCTAssertTrue(theo.waitForExistence(timeout: 5), "find Theo by name")
+        theo.tap()
+        let add = app.buttons["Add friend"]
+        XCTAssertTrue(add.waitForExistence(timeout: 5), "Theo's page has Add friend")
+        sleep(1)
+        snap("add-friend")
+        let offset = whiteInkOffset(add)
+        print("FEEDBACK addFriend ink offset=\(offset)")
+        XCTAssertLessThan(abs(offset), 3, "the icon and words are centered in the button")
     }
 }
