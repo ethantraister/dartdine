@@ -59,8 +59,7 @@ final class DesignTourTests: XCTestCase {
         app.buttons["Food alerts"].tap(); sleep(2); snap("food-alerts")
         app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
         tab("Me"); sleep(1); snap("me")
-        app.buttons["Your photo"].tap(); sleep(2); snap("my-photo")
-        app.buttons["Close"].tap(); sleep(1)
+        app.buttons["Settings"].tap(); sleep(1); snap("settings")
     }
 
     /// Wholly in view, between the top bar and the bottom bar: rows of cards slide out past the screen's edges, and
