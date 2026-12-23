@@ -45,7 +45,7 @@ struct FoodRow: View {
             }
             detailLine
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
         }
         .padding(.vertical, prominent ? 4 : 1)
         .accessibilityElement(children: .ignore)
@@ -60,26 +60,25 @@ struct FoodRow: View {
         if let macros = item.macroLine { parts.append(macros) }
         var line = Text(parts.joined(separator: " · "))
         if prefs.filtering && !item.hasAllergenInfo {
-            line = line + Text(" · not labeled").foregroundStyle(.orange)
+            line = line + Text(" · not labeled").fontWeight(.semibold).foregroundStyle(Color.ink)
         }
         return line
     }
 }
 
+/// A dish's diet labels as one quiet line of short codes: "VG · GF".
 struct DietBadges: View {
     let item: FoodItem
     var body: some View {
-        HStack(spacing: 3) {
-            ForEach(item.diets.filter { !($0 == .vegetarian && item.tags.contains("vegan")) }) { diet in
-                Text(diet.short)
-                    .font(.caption2.weight(.bold))
-                    .padding(.horizontal, 5)
-                    .padding(.vertical, 2)
-                    .background(Color.dartmouthGreen.opacity(0.15), in: .capsule)
-                    .foregroundStyle(.tint)
-            }
+        let codes = item.diets.filter { !($0 == .vegetarian && item.tags.contains("vegan")) }.map(\.short)
+        if !codes.isEmpty {
+            Text(codes.joined(separator: " · "))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.inkSoft)
+                .lineLimit(1)
+                .fixedSize()
+                .accessibilityHidden(true)
         }
-        .accessibilityHidden(true)
     }
 }
 
@@ -164,7 +163,7 @@ struct Chip: View {
     let title: String
     let selected: Bool
     var systemImage: String? = nil
-    /// For "hide food that contains": selected means excluded, so it shows a red ✕ and a strikethrough.
+    /// For "hide food that contains": selected means excluded, so it shows an ✕ and a strikethrough.
     var excludes = false
     let action: () -> Void
 
@@ -179,8 +178,9 @@ struct Chip: View {
             .padding(.horizontal, 14)
             .padding(.vertical, 9)
             .frame(minHeight: 44)
-            .foregroundStyle(foreground)
-            .glass(tint: tint, interactive: true)
+            // Picked chips are ink, not green: green is kept for the actions.
+            .foregroundStyle(selected ? Color.page : Color.ink)
+            .solid(in: Capsule(), tint: selected ? Color.ink : nil)
             .contentShape(.capsule)
         }
         .buttonStyle(.plain)
@@ -188,13 +188,38 @@ struct Chip: View {
         .accessibilityValue(excludes && selected ? "Hidden" : "")
         .sensoryFeedback(.selection, trigger: selected)
     }
+}
 
-    private var tint: Color? {
-        guard selected else { return nil }
-        return excludes ? Color.red.opacity(0.85) : .dartmouthDeep
+/// One of a few choices as equal buttons in a row (Dark side · Light side · Upstairs), the picked one in ink.
+/// At the largest text sizes they stack.
+struct ChoiceRow: View {
+    let options: [String]
+    let selected: String?
+    let pick: (String) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))
+        layout {
+            ForEach(options, id: \.self) { option in
+                let on = option == selected
+                Button { pick(option) } label: {
+                    Text(option)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .padding(.horizontal, Space.s)
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .foregroundStyle(on ? Color.page : Color.ink)
+                        .solid(in: Capsule(), tint: on ? Color.ink : nil)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
+            }
+        }
+        .sensoryFeedback(.selection, trigger: selected)
     }
-
-    private var foreground: Color { selected ? .white : .primary }
 }
 
 enum Suggestions {
@@ -233,20 +258,22 @@ struct InlinePicker<Value: Hashable, RowLabel: View>: View {
     }
 }
 
-/// A search field that's part of the page (glass, with Cancel while it's in use), rather than the bar's search, which
+/// A search field that's part of the page (solid, with Cancel while it's in use), rather than the bar's search, which
 /// slid in and out under the title and overlapped it.
-struct GlassSearchField: View {
+struct SearchField: View {
     @Binding var text: String
     var focused: FocusState<Bool>.Binding
     let prompt: String
     /// For finding it in tests.
     let id: String
+    /// Called on Cancel (the menu closes its search then).
+    var onCancel: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 10) {
             HStack(spacing: 7) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.inkSoft)
                     .accessibilityHidden(true)
                 TextField(prompt, text: $text)
                     .focused(focused)
@@ -256,7 +283,7 @@ struct GlassSearchField: View {
                     .accessibilityIdentifier(id)
                 if !text.isEmpty {
                     Button { text = "" } label: {
-                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(Color.inkSoft)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("Clear search")
@@ -264,18 +291,19 @@ struct GlassSearchField: View {
             }
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .glass(in: Capsule())
+            .solid(in: Capsule())
             .contentShape(.capsule)
             .onTapGesture { focused.wrappedValue = true }
 
-            if focused.wrappedValue || !text.isEmpty {
+            if focused.wrappedValue || !text.isEmpty || onCancel != nil {
                 Button("Cancel") {
                     text = ""
                     focused.wrappedValue = false
+                    onCancel?()
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
-        .animation(.snappy(duration: 0.22), value: focused.wrappedValue || !text.isEmpty)
+        .animation(Motion.quick, value: focused.wrappedValue || !text.isEmpty)
     }
 }

@@ -24,7 +24,7 @@ final class SocialTourTests: XCTestCase {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
 
-    /// The app's own bottom bar (Menu, the big Together button, Me).
+    /// The app's own bottom bar (Foco, Menu, Me).
     private func tab(_ name: String) {
         let item = app.buttons["tab.\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) tab")
@@ -85,15 +85,15 @@ final class SocialTourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"]
         app.launch()
 
-        // Signed out, it opens on the menu; Together is where you sign in.
+        // Signed out, it opens on the menu; Foco is where you sign in.
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5), "signed out, the app opens on the menu")
         XCTAssertFalse(app.buttons["tab.Feed"].exists, "there's no feed")
         XCTAssertFalse(app.buttons["See which friends are at Foco"].exists, "no sign-in nudge on the menu")
         snap("signed-out-menu")
-        app.buttons["tab.Together"].tap()
+        app.buttons["tab.Foco"].tap()
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5), "which asks you to sign in")
-        XCTAssertTrue(app.buttons["tab.Together"].isSelected)
+        XCTAssertTrue(app.buttons["tab.Foco"].isSelected)
         snap("signin")
         email.tap()
         email.typeText("uitest.\(Int.random(in: 1000...99999))")
@@ -124,14 +124,14 @@ final class SocialTourTests: XCTestCase {
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
 
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8))
         allowAlerts()
         sleep(3)
         snap("together")
 
         // Who's at Foco and who's heading over, nothing else: no plans or groups, even though the test server
         // gives every new account a meal invite and a group invite.
-        XCTAssertTrue(app.staticTexts["At Foco now"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.waitForExistence(timeout: 5))
         XCTAssertFalse(button("Plan a meal").exists, "no planning meals ahead")
         XCTAssertFalse(app.staticTexts["Invites for you"].exists, "no meal or group invites")
         XCTAssertFalse(app.staticTexts["Coming up"].exists, "no plans coming up")
@@ -163,7 +163,7 @@ final class SocialTourTests: XCTestCase {
         allowAlerts()   // posting is when the app asks about notifications
         sleep(2)
 
-        let byHand = app.buttons["Check in manually"]
+        let byHand = app.buttons["I'm already here"]
         for _ in 0..<3 where !byHand.isHittable { app.swipeUp() }
         byHand.tap()
         if !closedPopupShown() {
@@ -274,7 +274,7 @@ final class SocialTourTests: XCTestCase {
         sleep(2)
         allowAlerts()
         snap("auto-on")
-        app.buttons["tab.Together"].tap()
+        app.buttons["tab.Foco"].tap()
         sleep(1)
 
         XCUIDevice.shared.location = foco
@@ -292,7 +292,7 @@ final class SocialTourTests: XCTestCase {
     private func signUp(_ extraArgs: [String] = [], netID: String = "audit.\(Int.random(in: 1000...99999))") {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"] + extraArgs
         app.launch()
-        tab("Together")
+        tab("Foco")
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         email.tap()
@@ -313,7 +313,7 @@ final class SocialTourTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8))
         allowAlerts()
         sleep(3)
     }
@@ -323,7 +323,7 @@ final class SocialTourTests: XCTestCase {
     func testReleaseFlows() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"]
         app.launch()
-        tab("Together")
+        tab("Foco")
         let netID = app.textFields["NetID"]
         XCTAssertTrue(netID.waitForExistence(timeout: 5))
         netID.tap()
@@ -350,7 +350,7 @@ final class SocialTourTests: XCTestCase {
                 app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
             }
         }
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8), "the review account gets in")
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8), "the review account gets in")
         allowAlerts()
         sleep(2)
 
@@ -460,30 +460,30 @@ final class SocialTourTests: XCTestCase {
     /// Losing signal must never sign you out, and the app opens to what it last loaded.
     func testStaysSignedInOffline() {
         signUp(netID: "shortlived.\(Int.random(in: 1000...99999))")   // tokens that need refreshing before every request
-        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("I'm heading over").waitForExistence(timeout: 5))
         goOffline(seconds: 20)
         app.terminate()
         app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES"]   // same phone and session, no reset
         app.launch()
-        tab("Together")
-        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 8), "opens to Together with no connection")
+        tab("Foco")
+        XCTAssertTrue(button("I'm heading over").waitForExistence(timeout: 8), "opens to Together with no connection")
         XCTAssertFalse(app.textFields["NetID"].exists, "still signed in")
         XCTAssertFalse(app.navigationBars["Set up your profile"].exists, "no profile setup screen")
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error pop-up just for being offline")
         let offline = app.staticTexts["No connection. Pull down to try again."]
         XCTAssertTrue(offline.waitForExistence(timeout: 10), "says it's offline instead of spinning")
-        XCTAssertTrue(app.staticTexts["At Foco now"].exists)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.exists)
         XCTAssertTrue(text(containing: "Sam O.").exists, "and shows who it last saw at Foco")
         snap("offline-together")
         tab("Me")
         XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 3), "your profile is there offline")
         snap("offline-me")
         sleep(18)   // the connection comes back
-        tab("Together")
+        tab("Foco")
         app.swipeDown()
         sleep(3)
         XCTAssertFalse(app.textFields["NetID"].exists, "still signed in once it's back")
-        XCTAssertTrue(button("Going soon").exists)
+        XCTAssertTrue(button("I'm heading over").exists)
         XCTAssertFalse(offline.exists, "the offline note goes away")
         snap("back-online")
     }
@@ -491,27 +491,27 @@ final class SocialTourTests: XCTestCase {
     /// A busy sign-in server (429, too many requests) mustn't sign you out either: the app tries again later.
     func testRateLimitKeepsYouSignedIn() {
         signUp(netID: "shortlived.\(Int.random(in: 1000...99999))")   // tokens that need refreshing before every request
-        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("I'm heading over").waitForExistence(timeout: 5))
         serverSwitch("ratelimit", seconds: 20)
         app.terminate()
         app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES"]   // same phone and session, no reset
         app.launch()
-        tab("Together")
-        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 8), "opens to Together while refreshing is turned away")
+        tab("Foco")
+        XCTAssertTrue(button("I'm heading over").waitForExistence(timeout: 8), "opens to Together while refreshing is turned away")
         XCTAssertFalse(app.textFields["NetID"].exists, "still signed in")
         snap("rate-limited")
         sleep(18)   // the limit lifts
-        tab("Together")
+        tab("Foco")
         app.swipeDown()
         sleep(3)
         XCTAssertFalse(app.textFields["NetID"].exists, "still signed in once it lifts")
-        XCTAssertTrue(button("Going soon").exists)
+        XCTAssertTrue(button("I'm heading over").exists)
     }
 
     /// Signing out sticks, even when the app is closed straight away.
     func testSignOutSticks() {
         signUp(netID: "signout.\(Int.random(in: 1000...99999))")
-        XCTAssertTrue(button("Going soon").waitForExistence(timeout: 5))
+        XCTAssertTrue(button("I'm heading over").waitForExistence(timeout: 5))
         tab("Me")
         app.buttons["Settings"].tap()
         let signOut = app.buttons["Sign out"]
@@ -541,7 +541,7 @@ final class SocialTourTests: XCTestCase {
 
     func testSocialAccessibilityAndQuietMenu() throws {
         signUp(["-meal", "dinner"])
-        for name in ["Together", "Me"] {
+        for name in ["Foco", "Me"] {
             tab(name)
             sleep(3)
             try app.performAccessibilityAudit(for: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait]) { issue in
@@ -557,7 +557,8 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].exists)
         snap("menu-no-friends-line")
         XCTAssertFalse(friendsLine(), "no friends line on tonight's menu")
-        button("Tomorrow").tap()
+        button("Day").tap()
+        app.buttons["Tomorrow"].firstMatch.tap()
         sleep(2)
         XCTAssertFalse(friendsLine(), "or tomorrow's")
     }
@@ -567,7 +568,7 @@ final class SocialTourTests: XCTestCase {
         defer { XCUIDevice.shared.appearance = .light }
         signUp()
         snap("dark-together")
-        button("Going soon").tap()
+        button("I'm heading over").tap()
         sleep(1)
         snap("dark-going-soon")
         app.buttons["Cancel"].tap()

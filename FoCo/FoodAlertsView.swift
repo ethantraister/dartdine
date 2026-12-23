@@ -21,6 +21,7 @@ struct FoodAlertsView: View {
                         Label("Notifications are off. Tap to turn them on in Settings.", systemImage: "bell.slash")
                     }
                 }
+                .listRowBackground(Color.surface)
             }
 
             Section {
@@ -30,12 +31,12 @@ struct FoodAlertsView: View {
                         .submitLabel(.done)
                         .onSubmit { add(draft) }
                     Button("Add") { add(draft) }
-                        .glassButton(prominent: true)
+                        .buttonStyle(.primaryCompact)
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if !prefs.watches.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Following · tap to remove").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Following · tap to remove").font(.caption.weight(.semibold)).foregroundStyle(Color.inkSoft)
                         FlowLayout {
                             ForEach(prefs.watches, id: \.self) { food in
                                 Chip(title: food, selected: true, systemImage: "xmark") { remove(food) }
@@ -48,7 +49,7 @@ struct FoodAlertsView: View {
                 }
                 if !suggestions.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text("Ideas").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                        Text("Ideas").font(.caption.weight(.semibold)).foregroundStyle(Color.inkSoft)
                         FlowLayout {
                             ForEach(suggestions.prefix(8), id: \.self) { food in
                                 Chip(title: food, selected: false, systemImage: "plus") { add(food) }
@@ -62,12 +63,13 @@ struct FoodAlertsView: View {
             } footer: {
                 Text("Alerts come at 8 PM the night before breakfast, 9 AM for lunch, 3 PM for dinner, and 7 PM for late night.")
             }
+            .listRowBackground(Color.surface)
 
             Section {
                 if prefs.alertKeywords.isEmpty {
-                    Text("Add a food above and you'll see every time it's on the menu.").foregroundStyle(.secondary)
+                    Text("Add a food above and you'll see every time it's on the menu.").foregroundStyle(Color.inkSoft)
                 } else if matches.isEmpty {
-                    Text("None of your foods are on the posted menus yet. Dining posts about a week ahead.").foregroundStyle(.secondary)
+                    Text("None of your foods are on the posted menus yet. Dining posts about a week ahead.").foregroundStyle(Color.inkSoft)
                 } else {
                     ForEach(matches) { m in
                         VStack(alignment: .leading, spacing: 3) {
@@ -75,11 +77,11 @@ struct FoodAlertsView: View {
                                 .font(.headline)
                             Text(m.items.map { "\($0.name) at \($0.station)" }.joined(separator: "\n"))
                                 .font(.subheadline)
-                            Text("You follow “\(m.keyword)”").font(.caption).foregroundStyle(.secondary)
+                            Text("You follow “\(m.keyword)”").font(.caption).foregroundStyle(Color.inkSoft)
                         }
                         .accessibilityElement(children: .combine)
                         .swipeActions {
-                            Button("Unfollow", role: .destructive) { withAnimation { prefs.unfollow(m.keyword) } }
+                            Button("Unfollow", role: .destructive) { withAnimation(Motion.quick) { prefs.unfollow(m.keyword) } }
                                 .tint(.red)
                         }
                     }
@@ -87,8 +89,9 @@ struct FoodAlertsView: View {
             } header: {
                 SectionTitle("Coming up in the next 7 days")
             }
+            .listRowBackground(Color.surface)
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle("Food alerts")
         .navigationBarTitleDisplayMode(.large)
         .task {
@@ -102,7 +105,7 @@ struct FoodAlertsView: View {
     }
 
     private func remove(_ food: String) {
-        withAnimation { prefs.unfollow(food) }
+        withAnimation(Motion.quick) { prefs.unfollow(food) }
     }
 
     private func add(_ text: String) {

@@ -19,12 +19,14 @@ struct MeView: View {
                         NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell").labelStyle(.row) }
                     }
                 }
+                .listRowBackground(Color.surface)
 
                 Section {
                     NavigationLink { SettingsView() } label: { Label("Settings", systemImage: "gearshape").labelStyle(.row) }
                 }
+                .listRowBackground(Color.surface)
             }
-            .onBackdrop()
+            .onPage()
             .untitledPage("Me")
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
@@ -37,15 +39,15 @@ struct MeView: View {
         switch social.phase {
         case .ready:
             if let me = social.me {
-                // You, big, on the backdrop. Tap your photo or name to change them.
+                // You, big, on the page. Tap your photo or name to change them.
                 Section {
                     Button { editing = true } label: {
                         VStack(spacing: 8) {
                             Avatar(person: me, size: 124)
                                 .padding(.bottom, 6)
                             Text(me.name)
-                                .font(.largeTitle.weight(.bold))
-                                .foregroundStyle(Color.primary)
+                                .font(.display)
+                                .foregroundStyle(Color.ink)
                                 .multilineTextAlignment(.center)
                         }
                         .frame(maxWidth: .infinity)
@@ -58,6 +60,7 @@ struct MeView: View {
                     .accessibilityIdentifier("myProfile")
                     .listRowBackground(Color.clear)
                 }
+                .listRowBackground(Color.surface)
                 .listSectionSpacing(.compact)
             }
             Section {
@@ -68,6 +71,7 @@ struct MeView: View {
                         .badge(social.incoming.count)
                 }
             }
+            .listRowBackground(Color.surface)
         case .loading:
             Section {
                 if social.loadFailed {
@@ -75,10 +79,11 @@ struct MeView: View {
                 } else {
                     HStack(spacing: 12) {
                         ProgressView()
-                        Text("Loading your profile…").foregroundStyle(.secondary)
+                        Text("Loading your profile…").foregroundStyle(Color.inkSoft)
                     }
                 }
             }
+            .listRowBackground(Color.surface)
         case .needsProfile, .signedOut:
             Section {
                 Button { signingIn = true } label: {
@@ -88,6 +93,7 @@ struct MeView: View {
             } footer: {
                 Text("The menu, alerts, and diet tools work without an account.")
             }
+            .listRowBackground(Color.surface)
         }
     }
 }
@@ -107,9 +113,11 @@ struct SettingsView: View {
                 Section {
                     AutoCheckinSetting()
                 }
+                .listRowBackground(Color.surface)
                 Section {
                     NavigationLink { BlockedPeopleView() } label: { Label("Blocked people", systemImage: "hand.raised").labelStyle(.row) }
                 }
+                .listRowBackground(Color.surface)
             }
 
             if AppInfo.privacyPolicy != nil || AppInfo.supportEmail != nil {
@@ -121,6 +129,7 @@ struct SettingsView: View {
                         Link(destination: support) { Label("Contact us", systemImage: "envelope").labelStyle(.row) }
                     }
                 }
+                .listRowBackground(Color.surface)
             }
 
             if social.phase != .signedOut {
@@ -133,11 +142,12 @@ struct SettingsView: View {
                 } footer: {
                     Text(AppInfo.versionLine).frame(maxWidth: .infinity).padding(.top, 12)
                 }
+                .listRowBackground(Color.surface)
             } else {
                 Section {} footer: { Text(AppInfo.versionLine).frame(maxWidth: .infinity) }
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
@@ -230,8 +240,10 @@ struct EditProfileSheet: View {
                         ForEach(ClassYear.choices, id: \.self) { Text(String($0)).tag($0) }
                     }
                 }
+                .listRowBackground(Color.surface)
             }
             .disabled(saving)
+            .onPage()
             .navigationTitle("Edit profile")
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(saving)
@@ -272,7 +284,7 @@ struct BlockedPeopleView: View {
         List {
             if social.blocked.isEmpty {
                 if loaded {
-                    Text("You haven't blocked anyone.").foregroundStyle(.secondary)
+                    Text("You haven't blocked anyone.").foregroundStyle(Color.inkSoft)
                 } else {
                     ProgressView().frame(maxWidth: .infinity)
                 }
@@ -280,11 +292,11 @@ struct BlockedPeopleView: View {
             ForEach(social.blocked) { person in
                 PersonRow(person: person) {
                     Button("Unblock") { Task { await social.unblock(person) } }
-                        .glassButton()
+                        .buttonStyle(.secondaryAction)
                 }
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle("Blocked people")
         .task {
             await social.refreshBlocked()
@@ -311,22 +323,24 @@ struct NotificationSettingsView: View {
                         Label("Notifications are off for this app. Tap to turn them on in Settings.", systemImage: "bell.slash")
                     }
                 }
+                .listRowBackground(Color.surface)
             }
 
             Section {
                 InlinePicker(selection: $settings.going, options: NotifyScope.allCases, title: \.title, name: "Friends going soon") {
-                    Label("Friends going soon", systemImage: "figure.walk").labelStyle(.tile(.dartmouthDeep))
+                    Label("Friends going soon", systemImage: "figure.walk").labelStyle(.row)
                 }
                 InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends enter Foco") {
-                    Label("Friends enter Foco", systemImage: "fork.knife").labelStyle(.tile(.orange))
+                    Label("Friends enter Foco", systemImage: "fork.knife").labelStyle(.row)
                 }
-                Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.tile(.indigo)) }
+                Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.row) }
             } header: {
                 Text("Friends")
             }
+            .listRowBackground(Color.surface)
 
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle("Notifications")
         .navigationBarTitleDisplayMode(.inline)
         .disabled(!loaded)

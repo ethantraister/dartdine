@@ -1,0 +1,61 @@
+/* Dart Dine's look on the web, the same as the app's: warm white and ink, Dartmouth Green as the one bold color,
+   marigold only for what's live, and SF Pro Rounded (ui-rounded) for the big lines. */
+:root {
+  --page: #F7F5F0; --surface: #FFFFFF; --ink: #16201C; --ink-soft: #5B625E; --hairline: #E2DFD8;
+  --green: #00693E; --green-text: #00693E; --live: #E8A317;
+  --room: #E6ECE8; --room-edge: #16201C;
+  --display: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text: -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #0F1714; --surface: #19241F; --ink: #ECF1EE; --ink-soft: #A0AAA5; --hairline: #2C3833;
+    --green-text: #4CB86A;
+    --room: #18231E; --room-edge: #3D4C45;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 var(--text); -webkit-text-size-adjust: 100%; }
+main { max-width: 680px; margin: 0 auto; padding: 48px 20px 64px; }
+h1, h2 { font-family: var(--display); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+h1 { font-size: 36px; margin: 0 0 6px; }
+h2 { font-size: 20px; margin: 32px 0 6px; }
+a { color: var(--green-text); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+ul { padding-left: 20px; }
+.muted { color: var(--ink-soft); }
+.small { font-size: 15px; }
+.caps { font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+.logo { width: 56px; height: 56px; border-radius: 13px; display: block; }
+.top { display: flex; align-items: center; gap: 12px; margin-bottom: 28px; }
+.top a { color: var(--ink); font-family: var(--display); font-weight: 800; font-size: 19px; }
+.top img { width: 36px; height: 36px; border-radius: 9px; }
+
+.hero h1 { font-size: 44px; margin-top: 20px; }
+.lede { font-size: 20px; color: var(--ink-soft); margin: 0 0 28px; max-width: 32ch; }
+
+
+.button { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 22px; border-radius: 14px;
+  background: var(--green); color: #fff; font-weight: 700; }
+.button:hover { text-decoration: none; filter: brightness(0.92); }
+
+/* Foco as one room with friends as pins, and whoever's on the way at the door (like the app's home screen). */
+.plan { display: grid; gap: 10px; margin: 28px 0 12px; max-width: 420px; }
+.room { border: 2px solid var(--room-edge); border-radius: 18px; padding: 12px; min-height: 112px; background: var(--room); color: var(--ink-soft); }
+.pins { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+.pin { display: flex; flex-direction: column; align-items: center; width: 48px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.pin b { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 13px; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25); }
+.pin i { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #fff; margin-top: -2px; }
+.door { width: 56px; height: 4px; border-radius: 2px; background: var(--room-edge); margin: 0 auto; }
+.coming { justify-self: center; display: inline-flex; align-items: center; gap: 8px; padding: 4px 12px 4px 4px; border-radius: 999px;
+  background: var(--surface); border: 1.5px dashed var(--room-edge); font-size: 14px; font-weight: 600; }
+.coming b { width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; }
+
+.points { list-style: none; padding: 0; margin: 36px 0 0; border-top: 1px solid var(--hairline); }
+.points li { padding: 16px 0; border-bottom: 1px solid var(--hairline); }
+.points strong { display: block; font-family: var(--display); font-weight: 800; font-size: 18px; }
+
+footer { margin-top: 48px; }
+footer a { margin-right: 4px; }

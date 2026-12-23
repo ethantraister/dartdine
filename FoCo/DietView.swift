@@ -25,6 +25,7 @@ struct DietForm: View {
                 } footer: {
                     Text("Vegan food counts as vegetarian.")
                 }
+                .listRowBackground(Color.surface)
 
                 Section {
                     FlowLayout {
@@ -40,12 +41,14 @@ struct DietForm: View {
                 } footer: {
                     Text("Dining doesn't label peanuts or tree nuts.")
                 }
+                .listRowBackground(Color.surface)
 
                 Section {
                     Button("Run setup again") { onboarded = false }
                 }
+                .listRowBackground(Color.surface)
             }
-            .onBackdrop()
+            .onPage()
             .navigationTitle("My diet")
             .navigationBarTitleDisplayMode(.large)
     }

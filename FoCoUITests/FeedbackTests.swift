@@ -91,7 +91,7 @@ final class FeedbackTests: XCTestCase {
     private func signUp(_ extraArgs: [String] = []) {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"] + extraArgs
         app.launch()
-        tab("Together")
+        tab("Foco")
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         email.tap()
@@ -114,7 +114,7 @@ final class FeedbackTests: XCTestCase {
 
     private func finishSignUp() {
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 1) {
             springboard.buttons[label].tap()
@@ -127,7 +127,7 @@ final class FeedbackTests: XCTestCase {
     func testPagesNeverShowABigTitle() {
         signUp(["-meal", "dinner"])
         finishSignUp()
-        for name in ["Menu", "Together", "Me"] {
+        for name in ["Foco", "Menu", "Me"] {
             tab(name)
             sleep(3)
             let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
@@ -185,7 +185,7 @@ final class FeedbackTests: XCTestCase {
         app.launchEnvironment["TZ"] = "America/Argentina/Rio_Gallegos"
         signUp()
         finishSignUp()
-        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Going soon'")).firstMatch
+        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH \"I'm heading over\"")).firstMatch
         XCTAssertTrue(going.waitForExistence(timeout: 5))
         going.tap()
         app.buttons["Custom"].tap()
@@ -215,7 +215,7 @@ final class FeedbackTests: XCTestCase {
     func testTimesStepByFiveMinutes() {
         signUp()
         finishSignUp()
-        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Going soon'")).firstMatch
+        let going = app.buttons.matching(NSPredicate(format: "label BEGINSWITH \"I'm heading over\"")).firstMatch
         XCTAssertTrue(going.waitForExistence(timeout: 5))
         going.tap()
         app.buttons["Custom"].tap()
@@ -307,9 +307,9 @@ final class FeedbackTests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu says what it's hiding")
         sleep(2)
         snap("diet-line")
-        let picker = app.segmentedControls.firstMatch
-        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal picker, not centered")
-        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under it")
+        let picker = app.buttons["Breakfast"]
+        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal tabs, not centered")
+        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under them")
         line.tap()
         let paused = app.buttons["Showing everything"]
         XCTAssertTrue(paused.waitForExistence(timeout: 3), "one tap shows everything")

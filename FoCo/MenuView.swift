@@ -10,6 +10,7 @@ struct MenuView: View {
     @State private var date = FoCoCalendar.startOfDay(.now)
     @State private var meal = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) ?? .current
     @State private var query = ""
+    @State private var searchOpen = false
     @FocusState private var searchFocused: Bool
     @State private var showAlerts = false
     @State private var bar = TabBarState.shared
@@ -62,63 +63,46 @@ struct MenuView: View {
 
     private var menuList: some View {
         List {
-            // Search, day, and meal at the top, floating on the backdrop rather than in a card: they're controls, so
-            // they're glass.
-            // Edge to edge on iOS 26, with room around the glass inside its rows: a row cuts the glass's wide, soft
-            // shadow off at its edges, and it showed as a faint gray box.
+            // The top of the menu, on the page rather than in a card: the meal in big type with its day and hours (tap
+            // for another day), search and the food-alerts bell beside it, then the meals as tabs and the diet line.
+            // While you search, the search field takes the top and the rest steps aside.
             Section {
-                // Search, with the food-alerts bell at the end of its line (it steps aside while you search).
-                HStack(spacing: 10) {
-                    GlassSearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
-                    if !searchFocused && query.isEmpty {
-                        Button { showAlerts = true } label: {
-                            Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
-                                .font(.system(size: 18, weight: .medium))
-                                .frame(width: 44, height: 44)
-                        }
-                        .buttonStyle(.plain)
-                        .foregroundStyle(.tint)
-                        .glass(in: Circle(), interactive: true)
-                        .accessibilityLabel("Food alerts")
-                        .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
-                        .transition(.scale.combined(with: .opacity))
+                if searchOpen {
+                    SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch") {
+                        searchOpen = false
                     }
-                }
-                .animation(.snappy(duration: 0.22), value: searchFocused || !query.isEmpty)
-                .padding(.vertical, 16)
-                .padding(.horizontal, FullWidthSection.inset)
-                .listRowInsets(EdgeInsets())
-                if !searching {
-                    // One row, so the days' shadow fades out over the meal picker instead of stopping at a row's edge.
-                    VStack(spacing: 6) {
-                        DayStrip(selection: $date, inset: 16 + FullWidthSection.inset)
-                        mealPicker.padding(.horizontal, 16 + FullWidthSection.inset)
-                        if prefs.hasFilters {
-                            filterLine.padding(.horizontal, 16 + FullWidthSection.inset)
-                        }
+                    .padding(.vertical, Space.m)
+                    .listRowInsets(EdgeInsets(top: 0, leading: Space.page, bottom: 0, trailing: Space.page))
+                } else {
+                    header
+                        .padding(.top, Space.s)
+                        .listRowInsets(EdgeInsets(top: 0, leading: Space.page, bottom: 0, trailing: Space.page))
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        MealTabs(selection: $meal)
+                        if prefs.hasFilters { filterLine }
                     }
-                    .padding(.bottom, 8)
-                    .listRowInsets(EdgeInsets())
+                    .padding(.bottom, Space.s)
+                    .listRowInsets(EdgeInsets(top: 0, leading: Space.page, bottom: 0, trailing: Space.page))
                 }
             }
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
-            .fullWidthSection()
 
             if searching {
                 SearchResults(query: query)
-            } else {
+            } else if !searchOpen {
                 content
             }
         }
         .listStyle(.insetGrouped)
-        .onBackdrop()
+        .onPage()
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await store.load(date: date, meal: meal, force: true) }
         .task(id: "\(date)\(meal)") { await store.load(date: date, meal: meal) }
         .task(id: searching) { if searching { await store.loadUpcoming() } }
         .sensoryFeedback(.selection, trigger: meal)
         .sensoryFeedback(.selection, trigger: date)
+        .animation(Motion.quick, value: searchOpen)
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { leftAt = .now }
             // Back after a while: show what's on now, not the meal you were looking at this morning.
@@ -129,31 +113,55 @@ struct MenuView: View {
         }
     }
 
-    @ViewBuilder private var mealPicker: some View {
-        if typeSize.isAccessibilitySize {
-            Picker("Meal", selection: $meal) {
-                ForEach(Meal.allCases) { Label($0.title, systemImage: $0.symbol).tag($0) }
-            }
-            .pickerStyle(.menu)
-        } else {
-            Picker("Meal", selection: $meal) {
-                ForEach(Meal.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
+    /// The meal's name and day, with search and the bell beside them.
+    private var header: some View {
+        HStack(alignment: .top, spacing: Space.m) {
+            title
+            Spacer(minLength: 0)
+            headerButtons.padding(.top, 4)
         }
     }
 
-    /// The diet filter as one quiet line under the meal picker, lined up with it: what it hides, and a tap to show
+    private var title: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(meal.title)
+                .font(.display)
+                .foregroundStyle(Color.ink)
+                .accessibilityAddTraits(.isHeader)
+            DayPicker(selection: $date, meal: meal)
+        }
+    }
+
+    private var headerButtons: some View {
+        HStack(spacing: Space.s) {
+            Button {
+                searchOpen = true
+                searchFocused = true
+            } label: {
+                Image(systemName: "magnifyingglass")
+            }
+            .buttonStyle(.iconAction)
+            .accessibilityLabel("Search this week")
+            Button { showAlerts = true } label: {
+                Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+            }
+            .buttonStyle(.iconAction)
+            .accessibilityLabel("Food alerts")
+            .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
+        }
+    }
+
+    /// The diet filter as one quiet line under the meal tabs, lined up with them: what it hides, and a tap to show
     /// everything (tap again to filter). Not a button shape: a floating chip here looked out of place.
     private var filterLine: some View {
-        Button { withAnimation(.snappy) { prefs.filtersPaused.toggle() } } label: {
+        Button { withAnimation(Motion.quick) { prefs.filtersPaused.toggle() } } label: {
             HStack(spacing: 4) {
                 Text(prefs.filtersPaused ? "Showing everything" : prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.inkSoft)
                     .lineLimit(1)
-                Text(prefs.filtersPaused ? "· Use my diet" : "· Show all").foregroundStyle(.tint)
+                Text(prefs.filtersPaused ? "· Use my diet" : "· Show all").foregroundStyle(Color.dartmouthGreen).fontWeight(.semibold)
             }
-            .font(.footnote)
+            .font(.subheadline)
             .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
             .contentShape(.rect)
         }
@@ -171,13 +179,9 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    Label("Desserts \(FoCoCalendar.phrase(date))", systemImage: "birthday.cake.fill")
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(Color.dessert)
-                        .textCase(nil)
-                        .padding(.leading, FullWidthSection.inset)
+                    SectionTitle("Desserts \(FoCoCalendar.phrase(date))")
                 }
-                .fullWidthSection()
+                .listRowBackground(Color.surface)
             }
 
             let withMains = stations.filter { !$0.mains.isEmpty }
@@ -187,8 +191,9 @@ struct MenuView: View {
                         Text("No main dishes fit your diet this meal.")
                         if prefs.filtering { Button("Show everything") { prefs.filtersPaused = true } }
                     }
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.inkSoft)
                 }
+                .listRowBackground(Color.surface)
             }
 
             // Every station slides sideways, like the desserts: its main dishes first, then See all for the rest.
@@ -200,9 +205,9 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle(station.name).padding(.leading, FullWidthSection.inset)
+                    SectionTitle(station.name)
                 }
-                .fullWidthSection()
+                .listRowBackground(Color.surface)
             }
 
             // Stations with only sides and everyday items (bakery, deli…): the first few, then See all.
@@ -214,9 +219,9 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle(station.name).padding(.leading, FullWidthSection.inset)
+                    SectionTitle(station.name)
                 }
-                .fullWidthSection()
+                .listRowBackground(Color.surface)
             }
 
             if !saladBar.isEmpty {
@@ -227,19 +232,20 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle("Salad Bar").padding(.leading, FullWidthSection.inset)
+                    SectionTitle("Salad Bar")
                 } footer: {
-                    Text("Open all day").padding(.leading, FullWidthSection.inset)
+                    Text("Open all day")
                 }
-                .fullWidthSection()
+                .listRowBackground(Color.surface)
             }
         } else if store.isLoading(date, meal) {
             Section {
                 HStack(spacing: 12) {
                     ProgressView()
-                    Text("Loading \(meal.title.lowercased())…").foregroundStyle(.secondary)
+                    Text("Loading \(meal.title.lowercased())…").foregroundStyle(Color.inkSoft)
                 }
             }
+            .listRowBackground(Color.surface)
         } else if let error = store.error(date, meal) {
             Section {
                 ContentUnavailableView {
@@ -248,10 +254,11 @@ struct MenuView: View {
                     Text(error)
                 } actions: {
                     Button("Try again") { Task { await store.load(date: date, meal: meal, force: true) } }
-                        .glassButton(prominent: true)
+                        .buttonStyle(.primaryCompact)
                         .controlSize(.large)
                 }
             }
+            .listRowBackground(Color.surface)
         } else {
             Section {
                 ContentUnavailableView(
@@ -260,6 +267,7 @@ struct MenuView: View {
                     description: Text("Dining hasn't posted a \(meal.title.lowercased()) menu \(FoCoCalendar.phrase(date)). Try another meal or day.")
                 )
             }
+            .listRowBackground(Color.surface)
         }
     }
 
@@ -297,6 +305,7 @@ struct SearchResults: View {
                     .watchSwipe(hit.item.name)
                 }
             }
+            .listRowBackground(Color.surface)
         }
         Section {
             let q = query.trimmingCharacters(in: .whitespaces)
@@ -313,67 +322,92 @@ struct SearchResults: View {
         } footer: {
             Text("Searches the posted menus for the next 7 days.")
         }
+        .listRowBackground(Color.surface)
     }
 }
 
-struct DayStrip: View {
+/// The day under the meal's name, "Today · 4:00–8:30 PM": tap it for the rest of the week.
+struct DayPicker: View {
     @Binding var selection: Date
-    /// Space before the first day (and after the last).
-    var inset: CGFloat = 16
-    @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 54
-    @Namespace private var glassSpace
+    let meal: Meal
     private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: FoCoCalendar.startOfDay(.now)) }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            GlassGroup(spacing: 8) {
-                HStack(spacing: 8) {
-                    ForEach(days, id: \.self) { day in
-                        let selected = FoCoCalendar.cal.isDate(day, inSameDayAs: selection)
-                        Button { withAnimation(.snappy) { selection = day } } label: {
-                            VStack(spacing: 1) {
-                                Text(label(day)).font(.caption.weight(.semibold))
-                                Text(day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).day()))
-                                    .font(.title3.weight(.bold).monospacedDigit())
+        Menu {
+            Picker("Day", selection: Binding(get: { days.first { FoCoCalendar.cal.isDate($0, inSameDayAs: selection) } ?? days[0] },
+                                             set: { day in withAnimation(Motion.quick) { selection = day } })) {
+                ForEach(days, id: \.self) { Text(name($0)).tag($0) }
+            }
+        } label: {
+            // One piece of text, arrow included, so at big sizes it wraps like a sentence.
+            (Text("\(name(selection)) · \(meal.hours) ") + Text(Image(systemName: "chevron.down")).font(.caption.weight(.bold)))
+                .multilineTextAlignment(.leading)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Color.inkSoft)
+                .frame(minHeight: 32)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel("Day")
+        .accessibilityValue(FoCoCalendar.relativeName(selection) + ", " + selection.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).month(.wide).day()))
+    }
+
+    /// "Today", "Tomorrow", then "Sat, Dec 26".
+    private func name(_ day: Date) -> String {
+        let relative = FoCoCalendar.relativeName(day)
+        if relative == "Today" || relative == "Tomorrow" { return relative }
+        return day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).weekday(.abbreviated).month(.abbreviated).day())
+    }
+}
+
+/// Breakfast · Lunch · Dinner · Late Night as text tabs, the picked one in ink with a Dartmouth Green line under it.
+/// On a narrow screen they sit closer together, and if the text is too big even then, they slide sideways.
+struct MealTabs: View {
+    @Binding var selection: Meal
+    @Namespace private var underline
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            tabs(spacing: 22)
+            tabs(spacing: 14)
+            ScrollView(.horizontal, showsIndicators: false) { tabs(spacing: 22) }
+                .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                .noTabBarMargin()
+        }
+        .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 1).accessibilityHidden(true) }
+    }
+
+    private func tabs(spacing: CGFloat) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(Meal.allCases) { meal in
+                let on = meal == selection
+                Button { withAnimation(Motion.quick) { selection = meal } } label: {
+                    Text(meal.title)
+                        .font(.body.weight(on ? .bold : .semibold))
+                        .foregroundStyle(on ? Color.ink : Color.inkSoft)
+                        .fixedSize()
+                        .frame(minHeight: 44)
+                        .overlay(alignment: .bottom) {
+                            if on {
+                                Capsule().fill(Color.dartmouthGreen).frame(height: 3)
+                                    .matchedGeometryEffect(id: "underline", in: underline)
                             }
-                            .frame(minWidth: size, minHeight: size)
-                            .padding(.horizontal, 4)
-                            .foregroundStyle(selected ? Color.white : Color.primary)
-                            .glass(in: .rect(cornerRadius: 18), tint: selected ? .dartmouthDeep : nil, interactive: true)
-                            .glassID(day, in: glassSpace)
-                            .contentShape(.rect(cornerRadius: 18))
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel(FoCoCalendar.relativeName(day) + ", " + day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).month(.wide).day()))
-                        .accessibilityAddTraits(selected ? .isSelected : [])
-                    }
+                        .contentShape(.rect)
                 }
-                .padding(.horizontal, inset)
-                .padding(.vertical, 8)
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(on ? .isSelected : [])
             }
         }
-        // The glass's soft shadow reaches past the strip; clipped, it stopped in a straight line.
-        .scrollClipDisabled()
-        .noTabBarMargin()
-    }
-
-    private func label(_ d: Date) -> String {
-        FoCoCalendar.cal.isDateInToday(d) ? "Today" : d.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).weekday(.abbreviated))
     }
 }
 
-extension Color {
-    /// The dessert highlight: a warm raspberry, so desserts stand out from the green.
-    static let dessert = Color(UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 0.95, green: 0.42, blue: 0.58, alpha: 1)
-        : UIColor(red: 0.70, green: 0.13, blue: 0.34, alpha: 1) })
-}
-
-/// Desserts as big cards you scroll sideways through, at the top of the menu.
+/// Desserts as warm sand tiles you scroll sideways through, at the top of the menu: the one treat on it.
 private struct DessertStrip: View {
     let items: [FoodItem]
     let date: Date
     let meal: Meal
+    /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 148
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
@@ -381,50 +415,31 @@ private struct DessertStrip: View {
                 ForEach(items) { item in
                     NavigationLink(value: FoodRoute(item: item, date: date, meal: meal)) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Spacer(minLength: 0)
                             Text(item.name)
-                                .font(.headline)
-                                .foregroundStyle(.white)
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Color.ink)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
+                            Spacer(minLength: 0)
                             if let cal = item.calories {
-                                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+                                Text("\(Int(cal)) cal").font(.caption).foregroundStyle(Color.inkSoft)
                             }
                         }
-                        .padding(14)
-                        // Every card as tall as the tallest, so long names wrap instead of being cut off.
-                        .frame(width: 156, alignment: .bottomLeading)
-                        .frame(minHeight: 128, maxHeight: .infinity, alignment: .bottomLeading)
-                        .background(DessertCardFill(seed: item.name), in: .rect(cornerRadius: 22))
+                        .padding(Space.m)
+                        // Every tile as tall as the tallest, so long names wrap instead of being cut off.
+                        .frame(width: width, alignment: .topLeading)
+                        .frame(minHeight: 80, maxHeight: .infinity, alignment: .topLeading)
+                        .background(Color.sand, in: .rect(cornerRadius: Radius.control, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.accessibilitySummary)
                     .watchSwipe(item.name)
                 }
             }
-            .padding(.horizontal, 16 + FullWidthSection.inset)
+            .padding(.horizontal, Space.page)
             .fixedSize(horizontal: false, vertical: true)
         }
         .noTabBarMargin()
-    }
-}
-
-/// Each dessert card gets its own warm color (raspberry, berry, caramel, plum…), always the same for the same dessert.
-private struct DessertCardFill: ShapeStyle {
-    let seed: String
-    // Dark enough at both ends for white text.
-    private static let pairs: [(Color, Color)] = [
-        (Color(red: 0.62, green: 0.12, blue: 0.30), Color(red: 0.80, green: 0.27, blue: 0.33)),
-        (Color(red: 0.45, green: 0.13, blue: 0.38), Color(red: 0.66, green: 0.22, blue: 0.45)),
-        (Color(red: 0.52, green: 0.25, blue: 0.08), Color(red: 0.70, green: 0.38, blue: 0.13)),
-        (Color(red: 0.33, green: 0.16, blue: 0.46), Color(red: 0.55, green: 0.27, blue: 0.56)),
-        (Color(red: 0.58, green: 0.16, blue: 0.16), Color(red: 0.76, green: 0.33, blue: 0.24)),
-    ]
-
-    func resolve(in environment: EnvironmentValues) -> LinearGradient {
-        let index = seed.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % Self.pairs.count
-        let (a, b) = Self.pairs[index]
-        return LinearGradient(colors: [b, a], startPoint: .topTrailing, endPoint: .bottomLeading)
     }
 }
 
@@ -438,7 +453,7 @@ struct StationRoute: Hashable {
     var count: Int { mains.count + more.count }
 }
 
-/// A station's dishes as cards you slide through sideways, like the desserts, ending in See all when there's more.
+/// A station's dishes as tiles you slide through sideways, like the desserts, ending in See all when there's more.
 /// Press and hold a card to get an alert when that dish is served (a sideways swipe moves the cards).
 private struct DishStrip: View {
     let items: [FoodItem]
@@ -465,7 +480,7 @@ private struct DishStrip: View {
                     .accessibilityValue("\(seeAll.count) dishes")
                 }
             }
-            .padding(.horizontal, 16 + FullWidthSection.inset)
+            .padding(.horizontal, Space.page)
             // Every card as tall as the tallest, so long names wrap instead of being cut off.
             .fixedSize(horizontal: false, vertical: true)
         }
@@ -473,38 +488,43 @@ private struct DishStrip: View {
     }
 }
 
+/// A dish in a station's row: a compact solid tile with its name, calories and protein, and its diet codes.
 private struct DishCard: View {
     @Environment(Preferences.self) private var prefs
     let item: FoodItem
+    /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 164
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .center, spacing: 4) {
-                DietBadges(item: item)
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                Text(item.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if prefs.isWatching(item.name) {
-                    Image(systemName: "bell.fill").font(.caption).foregroundStyle(.tint)
+                    Image(systemName: "bell.fill").font(.caption).foregroundStyle(Color.dartmouthGreen)
                 }
             }
             Spacer(minLength: 0)
-            Text(item.name)
-                .font(.headline)
-                .foregroundStyle(Color.primary)
-                .multilineTextAlignment(.leading)
-                .lineLimit(4)
-                .fixedSize(horizontal: false, vertical: true)
             if let macros = item.macroLine {
-                Text(macros).font(.caption).foregroundStyle(.secondary)
+                Text(macros).font(.caption).foregroundStyle(Color.inkSoft)
             }
-            if prefs.filtering && !item.hasAllergenInfo {
-                Text("Not labeled").font(.caption.weight(.medium)).foregroundStyle(.orange)
+            HStack(spacing: Space.s) {
+                DietBadges(item: item)
+                if prefs.filtering && !item.hasAllergenInfo {
+                    Text("Not labeled").font(.caption.weight(.semibold)).foregroundStyle(Color.ink)
+                }
             }
         }
-        .padding(14)
-        .frame(width: 168, alignment: .topLeading)
-        .frame(minHeight: 132, maxHeight: .infinity, alignment: .topLeading)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20, style: .continuous))
-        .contentShape(.rect(cornerRadius: 20))
+        .padding(Space.m)
+        .frame(width: width, alignment: .topLeading)
+        .frame(minHeight: 96, maxHeight: .infinity, alignment: .topLeading)
+        .solid(in: .rect(cornerRadius: Radius.control, style: .continuous))
+        .contentShape(.rect(cornerRadius: Radius.control))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.accessibilitySummary)
         .accessibilityValue(prefs.isWatching(item.name) ? "Alert on" : "")
@@ -512,21 +532,27 @@ private struct DishCard: View {
     }
 }
 
-/// The last card in a station's row: opens every dish it has today.
+/// The last tile in a station's row: opens every dish it has today.
 private struct SeeAllCard: View {
     let count: Int
+    @ScaledMetric(relativeTo: .subheadline) private var width: CGFloat = 112
 
     var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: "arrow.right.circle.fill").font(.title2)
-            Text("See all").font(.headline)
-            Text("\(count) dishes").font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 2) {
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                Text("See all")
+                Image(systemName: "arrow.right")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.dartmouthGreen)
+            Text("\(count) dishes").font(.caption).foregroundStyle(Color.inkSoft)
         }
-        .foregroundStyle(.tint)
-        .frame(width: 120)
-        .frame(minHeight: 132, maxHeight: .infinity)
-        .background(Color(uiColor: .secondarySystemGroupedBackground), in: .rect(cornerRadius: 20, style: .continuous))
-        .contentShape(.rect(cornerRadius: 20))
+        .padding(Space.m)
+        .frame(width: width, alignment: .leading)
+        .frame(minHeight: 96, maxHeight: .infinity, alignment: .bottomLeading)
+        .solid(in: .rect(cornerRadius: Radius.control, style: .continuous))
+        .contentShape(.rect(cornerRadius: Radius.control))
     }
 }
 
@@ -543,6 +569,7 @@ struct StationDishesView: View {
                 } header: {
                     SectionTitle("Main dishes")
                 }
+                .listRowBackground(Color.surface)
             }
             if !route.more.isEmpty {
                 Section {
@@ -552,9 +579,10 @@ struct StationDishesView: View {
                 } footer: {
                     Text("Swipe right on any dish to get an alert when it’s served.")
                 }
+                .listRowBackground(Color.surface)
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle(route.name)
         .navigationBarTitleDisplayMode(.large)
     }

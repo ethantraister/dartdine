@@ -69,7 +69,7 @@ struct PhotoViewer: View {
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.headline).frame(width: 44, height: 44)
             }
-            .glassButton()
+            .buttonStyle(.secondaryAction)
             .buttonBorderShape(.circle)
             .padding(.trailing, 16)
             .accessibilityLabel("Close")
@@ -113,17 +113,19 @@ struct PersonProfileView: View {
                         .accessibilityHint("Shows it full screen")
                         .padding(.bottom, 8)
                         Text(current.name)
-                            .font(.title.weight(.bold))
+                            .font(.display)
+                            .foregroundStyle(Color.ink)
                             .multilineTextAlignment(.center)
-                        Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        Text(subtitle).font(.subheadline).foregroundStyle(Color.inkSoft)
                         if let checkin { status(checkin).padding(.top, 4) }
                         actions.padding(.top, 12)
                     }
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 }
+                .listRowBackground(Color.surface)
             }
-            .onBackdrop()
+            .onPage()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -173,17 +175,17 @@ struct PersonProfileView: View {
         return Label {
             Text(heading ? "Heading to Foco · \(arrivalText(checkin))" : "At Foco now · \(checkin.spot ?? "inside")")
         } icon: {
-            Circle().fill(heading ? Color.orange : Color.dartmouthGreen).frame(width: 8, height: 8)
+            Circle().fill(heading ? Color.inkSoft : Color.dartmouthGreen).frame(width: 8, height: 8)
         }
         .font(.subheadline.weight(.medium))
         .padding(.horizontal, 12)
         .padding(.vertical, 6)
-        .glass()
+        .solid(in: Capsule())
     }
 
     @ViewBuilder private var actions: some View {
         if isMe {
-            Button("Edit profile") { editing = true }.glassButton()
+            Button("Edit profile") { editing = true }.buttonStyle(.secondaryAction)
         } else {
             HStack(spacing: 10) {
                 switch relation {
@@ -191,23 +193,23 @@ struct PersonProfileView: View {
                     Button { Task { await social.setClose(current, !current.isClose) } } label: {
                         Label("Close friend", systemImage: current.isClose ? "star.fill" : "star").lineLimit(1)
                     }
-                    .glassButton()
+                    .buttonStyle(.secondaryAction)
                     .accessibilityLabel(current.isClose ? "\(current.firstName) is a close friend" : "Make \(current.firstName) a close friend")
                     if let checkin, social.myCheckin == nil && social.myHeading == nil {
-                        Button("I'm coming") { Task { await joinUp(checkin) } }.glassButton(prominent: true)
+                        Button("I'm coming") { Task { await joinUp(checkin) } }.buttonStyle(.primaryCompact)
                     }
                 case "incoming":
-                    Button("Accept") { Task { await social.accept(current) } }.glassButton(prominent: true)
-                    Button("Decline") { Task { await social.removeFriend(current) } }.glassButton()
+                    Button("Accept") { Task { await social.accept(current) } }.buttonStyle(.primaryCompact)
+                    Button("Decline") { Task { await social.removeFriend(current) } }.buttonStyle(.secondaryAction)
                 case "outgoing":
-                    Button("Cancel request") { Task { await social.removeFriend(current) } }.glassButton()
+                    Button("Cancel request") { Task { await social.removeFriend(current) } }.buttonStyle(.secondaryAction)
                 default:
                     Button { Task { await social.addFriend(current) } } label: {
                         // White like its text: in a list row the icon took the accent green, vanished into the button,
                         // and left the words off center.
                         Label("Add friend", systemImage: "person.badge.plus").foregroundStyle(.white)
                     }
-                    .glassButton(prominent: true)
+                    .buttonStyle(.primaryCompact)
                 }
             }
             .controlSize(.large)

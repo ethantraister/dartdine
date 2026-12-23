@@ -79,13 +79,11 @@ struct ContentView: View {
         }
         .overlay(alignment: .top) {
             // The tabs' first screens have no top bar, so nothing softened what scrolls up under the clock and battery:
-            // a frosted band there, fading out just below them.
+            // the page color there, fading out just below them.
             GeometryReader { geo in
-                Rectangle()
-                    .fill(.ultraThinMaterial)
-                    .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.55),
-                                                 .init(color: .clear, location: 1)],
-                                         startPoint: .top, endPoint: .bottom))
+                LinearGradient(stops: [.init(color: Color.page, location: 0), .init(color: Color.page, location: 0.55),
+                                       .init(color: Color.page.opacity(0), location: 1)],
+                               startPoint: .top, endPoint: .bottom)
                     .frame(height: geo.safeAreaInsets.top + 14)
                     .ignoresSafeArea(edges: .top)
             }
@@ -101,9 +99,9 @@ struct ContentView: View {
                     if bar.visible {
                         let wash: (middle: Double, bottom: Double) = Self.glassBar ? (0.3, 0.55) : (0.7, 0.9)
                         // Only as tall as the bar's own space, so rows above the bar aren't washed out.
-                        LinearGradient(stops: [.init(color: Color(uiColor: .systemGroupedBackground).opacity(0), location: 0),
-                                               .init(color: Color(uiColor: .systemGroupedBackground).opacity(wash.middle), location: 0.5),
-                                               .init(color: Color(uiColor: .systemGroupedBackground).opacity(wash.bottom), location: 1)],
+                        LinearGradient(stops: [.init(color: Color.page.opacity(0), location: 0),
+                                               .init(color: Color.page.opacity(wash.middle), location: 0.5),
+                                               .init(color: Color.page.opacity(wash.bottom), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
                             .frame(height: TabBarState.height + bottom + 8)
                             .allowsHitTesting(false)
@@ -130,8 +128,8 @@ struct ContentView: View {
                 .ignoresSafeArea(edges: .bottom)
             }
         }
-        .animation(.snappy(duration: 0.2), value: bar.visible)
-        .animation(.snappy, value: social.toast?.id)
+        .animation(Motion.quick, value: bar.visible)
+        .animation(Motion.quick, value: social.toast?.id)
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in bar.keyboardUp = true }
         .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in bar.keyboardUp = false }
         .fullScreenCover(isPresented: Binding(get: { !onboarded }, set: { onboarded = !$0 })) {

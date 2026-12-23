@@ -11,7 +11,7 @@ struct OnboardingView: View {
         VStack(spacing: 0) {
             HStack {
                 if step > 0 {
-                    Button("Back") { withAnimation { step -= 1 } }
+                    Button("Back") { withAnimation(Motion.quick) { step -= 1 } }
                 }
                 Spacer()
                 if step < steps - 1 {
@@ -29,8 +29,8 @@ struct OnboardingView: View {
                     default: favorites
                     }
                 }
-                .padding(.horizontal, 24)
-                .padding(.top, 12)
+                .padding(.horizontal, Space.page)
+                .padding(.top, Space.m)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
             }
@@ -39,7 +39,7 @@ struct OnboardingView: View {
                 HStack(spacing: 6) {
                     ForEach(0..<steps, id: \.self) { i in
                         Capsule()
-                            .fill(i == step ? Color.dartmouthDeep : Color.secondary.opacity(0.3))
+                            .fill(i == step ? Color.dartmouthDeep : Color.hairline)
                             .frame(width: i == step ? 22 : 8, height: 8)
                     }
                 }
@@ -47,17 +47,15 @@ struct OnboardingView: View {
                 .accessibilityLabel("Step \(step + 1) of \(steps)")
 
                 Button {
-                    if step < steps - 1 { withAnimation { step += 1 } } else { finish() }
+                    if step < steps - 1 { withAnimation(Motion.quick) { step += 1 } } else { finish() }
                 } label: {
                     Text(step == steps - 1 ? "Start eating" : "Continue")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity, minHeight: 50)
                 }
-                .glassButton(prominent: true)
+                .buttonStyle(.primaryAction)
             }
-            .padding(24)
+            .padding(Space.page)
         }
-        .background { Backdrop() }
+        .background { Color.page.ignoresSafeArea() }
         .interactiveDismissDisabled()
     }
 
@@ -65,7 +63,7 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 20) {
             BrandHeader(title: "Dart Dine", subtitle: "What's on at '53 Commons, and who you're eating with.")
             Text("Tell us what you eat and the dishes you like. We'll filter the menu and let you know when your favorites are on.")
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.inkSoft)
         }
     }
 
@@ -89,7 +87,7 @@ struct OnboardingView: View {
                 }
             }
             Text("Dining doesn't label peanuts or tree nuts. With a serious allergy, always confirm at the station.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Color.inkSoft)
         }
     }
 
@@ -102,14 +100,14 @@ struct OnboardingView: View {
                 }
             }
             Text("You can follow any food later: tap the bell on the menu, or press and hold a dish.")
-                .font(.footnote).foregroundStyle(.secondary)
+                .font(.footnote).foregroundStyle(Color.inkSoft)
         }
     }
 
     private func title(_ t: String, _ subtitle: String) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(t).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
-            Text(subtitle).foregroundStyle(.secondary)
+            Text(t).font(.display).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+            Text(subtitle).foregroundStyle(Color.inkSoft)
         }
     }
 

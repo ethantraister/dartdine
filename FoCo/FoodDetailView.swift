@@ -10,18 +10,22 @@ struct FoodDetailView: View {
         List {
             Section {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(item.name).font(.title2.weight(.bold))
+                    Text(item.name).font(.display).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
                     Label("\(item.station) · \(route.meal.title) \(FoCoCalendar.phrase(route.date))", systemImage: route.meal.symbol)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.inkSoft)
                     if !item.diets.isEmpty {
                         Text(item.diets.map(\.title).joined(separator: " · "))
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.tint)
+                            .foregroundStyle(Color.ink)
                     }
                 }
                 .padding(.vertical, 4)
                 .accessibilityElement(children: .combine)
+                // On the page itself, lined up with the back button, like a title.
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: Space.s, trailing: 0))
+                .listRowBackground(Color.clear)
             }
+            .listRowBackground(Color.surface)
 
             Section {
                 Toggle(isOn: Binding(get: { prefs.isWatching(item.name) }, set: { on in
@@ -36,10 +40,11 @@ struct FoodDetailView: View {
                 }
                 .sensoryFeedback(.success, trigger: prefs.isWatching(item.name))
             }
+            .listRowBackground(Color.surface)
 
             Section("Nutrition") {
                 if item.calories == nil {
-                    Text("Dining hasn't posted nutrition for this item.").foregroundStyle(.secondary)
+                    Text("Dining hasn't posted nutrition for this item.").foregroundStyle(Color.inkSoft)
                 } else {
                     Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 12) {
                         GridRow { stat("Calories", item.calories, ""); stat("Protein", item.protein, "g") }
@@ -50,17 +55,18 @@ struct FoodDetailView: View {
                     .padding(.vertical, 4)
                     if item.nutritionLooksWrong {
                         Label("These numbers can't all be right: the protein alone adds up to more calories than the total. Dining's data has an error.", systemImage: "exclamationmark.triangle")
-                            .font(.footnote).foregroundStyle(.orange)
+                            .font(.footnote.weight(.semibold)).foregroundStyle(Color.ink)
                     }
                     if let serving = item.serving {
-                        Text("Per \(serving) serving").font(.footnote).foregroundStyle(.secondary)
+                        Text("Per \(serving) serving").font(.footnote).foregroundStyle(Color.inkSoft)
                     }
                 }
             }
+            .listRowBackground(Color.surface)
 
             Section {
                 if !item.hasAllergenInfo {
-                    Label("Dining didn't label this item", systemImage: "questionmark.circle").foregroundStyle(.orange)
+                    Label("Dining didn't label this item", systemImage: "questionmark.circle").font(.body.weight(.semibold)).foregroundStyle(Color.ink)
                 } else if item.allergens.isEmpty {
                     Text("None of the 11 tracked allergens")
                 } else {
@@ -72,20 +78,22 @@ struct FoodDetailView: View {
             } footer: {
                 Text("Labels come from Dartmouth Dining. Peanuts and tree nuts aren't labeled. With a serious allergy, confirm at the station.")
             }
+            .listRowBackground(Color.surface)
 
             if let ingredients = item.ingredients {
                 Section("Ingredients") {
-                    Text(ingredients).font(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(ingredients).font(.footnote).foregroundStyle(Color.inkSoft).textSelection(.enabled)
                 }
+                .listRowBackground(Color.surface)
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationBarTitleDisplayMode(.inline)
     }
 
     private func stat(_ label: String, _ value: Double?, _ unit: String, decimals: Int = 0) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.caption).foregroundStyle(Color.inkSoft)
             Text(value.map { String(format: "%.\(decimals)f", $0) + unit } ?? "—").font(.title3.weight(.semibold))
         }
         .accessibilityElement(children: .combine)

@@ -60,7 +60,7 @@ private struct ProfileLoadingView: View {
                     Text("Check your connection and try again.")
                 } actions: {
                     Button("Try again") { Task { await social.bootstrap() } }
-                        .glassButton(prominent: true)
+                        .buttonStyle(.primaryCompact)
                         .controlSize(.large)
                 }
             } else {
@@ -141,6 +141,7 @@ struct SignInView: View {
                             Button("Use a different NetID") { self.sentTo = nil; code = "" }
                         }
                     }
+                    .listRowBackground(Color.surface)
                 } else {
                     Section {
                         HStack(spacing: 2) {
@@ -153,7 +154,7 @@ struct SignInView: View {
                                 .focused($focused)
                                 .onSubmit { if validEmail && !isReviewAccount { Task { await sendCode(to: normalized) } } }
                             if !email.contains("@") {
-                                Text("@dartmouth.edu").foregroundStyle(.secondary)
+                                Text("@dartmouth.edu").foregroundStyle(Color.inkSoft)
                             }
                         }
                         if isReviewAccount {
@@ -169,29 +170,40 @@ struct SignInView: View {
                                 } label: {
                                     if working { ProgressView() } else { Text("Sign in") }
                                 }
-                                .glassButton(prominent: true)
+                                .buttonStyle(.primaryCompact)
                                 .disabled(password.isEmpty || working)
                             }
                             .id("reviewSignIn")
-                        } else {
-                            Button {
-                                Task { await sendCode(to: normalized) }
-                            } label: {
-                                HStack { Text("Email me a code"); if working { Spacer(); ProgressView() } }
-                            }
-                            .disabled(!validEmail || working)
                         }
                     } header: {
                         Text("Your NetID")
+                    }
+                    .listRowBackground(Color.surface)
+                    if !isReviewAccount {
+                        // The screen's one action, as a full button under the field rather than a row in its card.
+                        Section {
+                            Button {
+                                Task { await sendCode(to: normalized) }
+                            } label: {
+                                HStack(spacing: Space.s) {
+                                    Text("Email me a code")
+                                    if working { ProgressView().tint(.white) }
+                                }
+                            }
+                            .buttonStyle(.primaryAction)
+                            .disabled(!validEmail || working)
+                            .listRowInsets(EdgeInsets())
+                        }
+                        .listRowBackground(Color.clear)
                     }
                 }
             }
             // The password (with its Sign in button) appears under the NetID, where the keyboard would cover it.
             .onChange(of: isReviewAccount) { _, review in
-                if review { withAnimation { proxy.scrollTo("reviewSignIn", anchor: .bottom) } }
+                if review { withAnimation(Motion.quick) { proxy.scrollTo("reviewSignIn", anchor: .bottom) } }
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationBarTitleDisplayMode(.inline)
         .task(id: sentTo) {
             // Always for the emailed code; for the NetID only when asked (not on a tab, where it would hide the bottom bar).
@@ -250,6 +262,7 @@ struct ProfileSetupView: View {
             } header: {
                 Text("How friends will see you")
             }
+            .listRowBackground(Color.surface)
 
             Section {
                 Button {
@@ -265,7 +278,7 @@ struct ProfileSetupView: View {
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .glassButton(prominent: true)
+                .buttonStyle(.primaryCompact)
                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || working)
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
@@ -278,9 +291,10 @@ struct ProfileSetupView: View {
                 .font(.footnote)
                 .padding(.top, 8)
             }
+            .listRowBackground(Color.surface)
         }
         .scrollDismissesKeyboard(.interactively)
-        .onBackdrop()
+        .onPage()
         .navigationTitle("Set up your profile")
     }
 }
@@ -347,6 +361,6 @@ struct DemoBanner: View {
     var body: some View {
         Label("Local test server: these people and check-ins are made up so you can try things out.", systemImage: "testtube.2")
             .font(.footnote)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(Color.inkSoft)
     }
 }

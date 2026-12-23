@@ -11,7 +11,7 @@ final class TabBarState {
     var keyboardUp = false
     var visible: Bool { !keyboardUp }
 
-    /// While the pages are being swiped: where they are (0 = Menu … 4 = Me, in between mid-swipe). Only the bar
+    /// While the pages are being swiped: where they are (0 = Foco … 2 = Me, in between mid-swipe). Only the bar
     /// reads it, so swiping redraws the bar and not the pages.
     var swipe: CGFloat?
 
@@ -32,11 +32,10 @@ final class TabBarState {
 }
 
 /// The bottom bar before iOS 26 (from iOS 26 it's the system's own, `SystemTabBar`, for its Liquid Glass lens):
-/// one floating capsule with the three tabs. Together sits in the middle as a
-/// Dartmouth Green button (like Venmo's Pay/Request). The soft highlight behind the selected tab follows your
+/// one floating capsule with the three tabs, Foco · Menu · Me. The soft highlight behind the selected tab follows your
 /// finger while you swipe between pages, and you can slide a finger along the bar itself, like the system's bar:
 /// a lens lifts out of the bar and follows your finger, bending and magnifying the tabs under it like a drop of water
-/// (LiquidLens.metal), and letting go opens the tab under it. The bar's glass responds to the touch, like the system's.
+/// (LiquidLens.metal), and letting go opens the tab under it.
 struct FoCoTabBar: View {
     @Binding var selection: Int
     let togetherBadge: Int
@@ -55,9 +54,7 @@ struct FoCoTabBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            item(.menu, "Menu", "fork.knife", "fork.knife")
-            together
-            item(.me, "Me", "person.crop.circle", "person.crop.circle.fill")
+            ForEach(AppTab.allCases, id: \.self) { item($0, badge: $0 == .together ? togetherBadge : 0) }
         }
         .background { highlight }
         // What's under the lens bends and magnifies; its rim is drawn over the bar (`lensRim`).
@@ -71,7 +68,7 @@ struct FoCoTabBar: View {
         .frame(height: TabBarState.height)
         // Three tabs hug the middle, like the system's bar, instead of stretching edge to edge.
         .frame(maxWidth: 300)
-        .glass(in: Capsule(), interactive: true)
+        .solid(in: Capsule())
         // Over the bar, not inside it: the bar's glass would cut it off at its own edges.
         .overlay { lensRim.padding(.horizontal, 6) }
         .padding(.horizontal, 14)
@@ -81,8 +78,7 @@ struct FoCoTabBar: View {
         .accessibilityIdentifier("tabBar")
     }
 
-    /// The soft pill behind the selected tab, like the system bar's. It fades on its way into Together, whose green
-    /// button stands out on its own, and steps back while the lens is up.
+    /// The soft pill behind the selected tab, like the system bar's. It steps back while the lens is up.
     private var highlight: some View {
         GeometryReader { geo in
             let slot = geo.size.width / CGFloat(AppTab.allCases.count)
@@ -93,7 +89,7 @@ struct FoCoTabBar: View {
                 .fill(Color.primary.opacity(0.07))
                 .frame(width: slot)
                 .offset(x: x)
-                .opacity(sliding ? 0 : min(1, abs(at - CGFloat(AppTab.together.rawValue))))
+                .opacity(sliding ? 0 : 1)
                 .animation(sliding ? .interactiveSpring(response: 0.22, dampingFraction: 0.82) : bar.swipe == nil ? .snappy(duration: 0.28) : nil,
                            value: x)
                 .animation(.snappy(duration: 0.2), value: sliding)
@@ -153,59 +149,27 @@ struct FoCoTabBar: View {
     /// The tab under the lens while a finger slides along the bar: it turns green, like the system's.
     private func lensed(_ tab: AppTab) -> Bool { fingerX != nil && hovered == tab.rawValue }
 
-    private func item(_ tab: AppTab, _ title: String, _ icon: String, _ selectedIcon: String, badge: Int = 0) -> some View {
+    private func item(_ tab: AppTab, badge: Int = 0) -> some View {
         let selected = selection == tab.rawValue
         let lensed = lensed(tab)
         return Button { tapped(tab) } label: {
             VStack(spacing: 2) {
-                Image(systemName: selected ? selectedIcon : icon)
+                Image(systemName: selected ? tab.selectedIcon : tab.icon)
                     .font(.system(size: 19, weight: selected ? .semibold : .regular))
                     .frame(height: 24)
                     .overlay(alignment: .topTrailing) { CountBadge(count: badge).offset(x: 12, y: -6) }
-                Text(title).font(.system(size: 10.5, weight: selected ? .semibold : .medium)).lineLimit(1).fixedSize()
+                Text(tab.title).font(.system(size: 10.5, weight: selected ? .semibold : .medium)).lineLimit(1).fixedSize()
             }
-            // Dartmouth Green from the asset itself: `Color.accentColor` showed iOS blue here.
-            .foregroundStyle(selected || lensed ? Color.dartmouthGreen : Color.primary.opacity(0.88))
+            .foregroundStyle(selected || lensed ? Color.dartmouthGreen : Color.ink.opacity(0.88))
             .animation(.snappy(duration: 0.2), value: lensed)
             .frame(maxWidth: .infinity)
             .frame(height: TabBarState.height - 12)
             .contentShape(.capsule)
         }
         .buttonStyle(TabButtonStyle())
-        .accessibilityLabel(title)
-        .accessibilityIdentifier("tab.\(title)")
+        .accessibilityLabel(tab.title)
+        .accessibilityIdentifier("tab.\(tab.title)")
         .accessibilityValue(badge > 0 ? "\(badge) new" : "")
-        .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    private var together: some View {
-        let selected = selection == AppTab.together.rawValue
-        return Button { tapped(.together) } label: {
-            VStack(spacing: 2) {
-                Image(systemName: "person.2.fill")
-                    .font(.system(size: 19, weight: .semibold))
-                    .frame(height: 24)
-                Text("Together").font(.system(size: 10.5, weight: .bold)).lineLimit(1).fixedSize()
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity)
-            .frame(height: TabBarState.height - 12)
-            .background {
-                // Solid, not a second layer of glass: glass on glass turns muddy. The gradient and the fine edge give
-                // it the same sheen as the bar around it.
-                Capsule()
-                    .fill(Color.dartmouthDeep.gradient)
-                    .overlay(Capsule().strokeBorder(.white.opacity(0.22), lineWidth: 0.5))
-                    .shadow(color: Color.dartmouthDeep.opacity(0.35), radius: 6, y: 2)
-                    .padding(.horizontal, 1)
-            }
-            .overlay(alignment: .topTrailing) { CountBadge(count: togetherBadge).offset(x: 2, y: -5) }
-            .contentShape(.capsule)
-        }
-        .buttonStyle(TabButtonStyle())
-        .accessibilityLabel("Together")
-        .accessibilityIdentifier("tab.Together")
-        .accessibilityValue(togetherBadge > 0 ? "\(togetherBadge) new" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: selected)
     }
@@ -287,7 +251,7 @@ struct CountBadge: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 5)
                 .frame(minWidth: 18, minHeight: 18)
-                .background(Color(red: 0.84, green: 0.13, blue: 0.12), in: .capsule)   // a deeper red, so white numbers stay readable on glass
+                .background(Color(red: 0.84, green: 0.13, blue: 0.12), in: .capsule)   // a deeper red, so white numbers stay readable
                 .accessibilityHidden(true)
         }
     }

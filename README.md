@@ -3,8 +3,8 @@
 **An iPhone app for Dartmouth students: see which friends are eating at Foco ('53 Commons), meet up, and check what's on the menu.** Native SwiftUI on a Supabase (PostgreSQL) backend, built and shipped through TestFlight by one person in fall 2026.
 
 <p>
-<img src="docs/screenshots/1-together.jpg" width="230" alt="Together tab">
-<img src="docs/screenshots/3-going-soon.jpg" width="230" alt="Going soon">
+<img src="docs/screenshots/1-together.jpg" width="230" alt="Foco tab">
+<img src="docs/screenshots/3-going-soon.jpg" width="230" alt="Heading over">
 <img src="docs/screenshots/5-menu.jpg" width="230" alt="Menu">
 </p>
 
@@ -25,23 +25,25 @@ Stack: Swift / SwiftUI (no third-party packages) · Supabase: PostgreSQL, PostgR
 
 ## Details (for developers)
 
-See which friends are at Foco, and what's on. Two things, done well: **Together** (who's there, and who's going soon and to which side) and the **Menu** (what's on, desserts, diet filters, alerts for favorite foods). Everything else is settings. See `docs/strategy.md` for why.
+See which friends are at Foco, and what's on. Two things, done well: **Foco** (who's there, and who's heading over and to which side) and the **Menu** (what's on, desserts, diet filters, alerts for favorite foods). Everything else is settings. See `docs/strategy.md` for why.
+
+**Design.** Everything visual comes from `FoCo/Theme.swift`: the colors (warm white page, ink, Dartmouth Green as the one bold color, marigold only for what's live), SF Pro Rounded Heavy for a screen's one big line, spacing, shapes, motion, and the shared buttons (`.primaryAction`, `.secondaryAction`, `.quietAction`, `.iconAction`). Screens never set their own colors or sizes. The home screen's picture is Foco as one room with friends as pins, and whoever's heading over waiting at the door. It isn't split by side: automatic check-in can't tell the dark side from the light side. Three moments get a spring and a haptic: your pin dropping in when you check in, posting that you're heading over, a friend walking in.
 
 ## Tabs
 
 | Tab | What it does |
 |---|---|
-| **Menu** | Today's Foco menu by station: each station's main dishes, with "More from <station>" for sides and everyday items (pizza counts as everyday). Desserts get their own section at the top. Who's eating is on Together, not here |
-| **Together** (the big middle button; the app opens here) | "Going soon" (15 min, 30 min, 1 hour, or a time you pick; which side) · friends at Foco now and heading over, with "I'm coming" · check in by hand · automatic check-in |
+| **Foco** (first tab; the app opens here when signed in) | The meal that's on and until when · Foco as one room with friends as pins, and who's heading over at the door · the same people as rows, with "I'm coming" · "I'm heading over" (15 min, 30 min, 1 hour, or a time you pick; which side) · "I'm already here" (check in by hand) when automatic check-in isn't on |
+| **Menu** | The meal in big type with its day and hours (tap for another day), search and the food-alerts bell beside it, then Breakfast · Lunch · Dinner · Late Night as tabs. Desserts first, then each station's main dishes in a row you slide, ending in See all for its sides and everyday items (pizza counts as everyday). Who's eating is on Foco, not here |
 | **Me** | Profile, friends, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
 
 Food alerts (follow a food, see when it's on next) open from the bell on the menu, or by swiping right on a dish. There's no in-app chat: conversations stay in the group chats people already have. Press and hold anyone's name to report (an email to `SUPPORT_EMAIL`) or block them. Signing up ends on "Add your friends" (skippable), since seeing friends at Foco is the point.
 
 Swipe sideways anywhere on a tab's first screen to move to the tab beside it, in the bar's order (like Instagram). On a screen pushed on top (a dish, My diet), a sideways swipe goes back instead, and a row that slides open (Unfollow, Alert me) opens rather than changing tabs.
 
-The Menu (and food alerts) work without an account. Together asks you to sign in with your NetID: the app emails a 6-digit code to NetID@dartmouth.edu (no password). Losing signal never signs you out; the app opens to what it last loaded.
+The Menu (and food alerts) work without an account. The Foco tab asks you to sign in with your NetID: the app emails a 6-digit code to NetID@dartmouth.edu (no password). Losing signal never signs you out; the app opens to what it last loaded.
 
-Foco is open 7:30 AM–8:30 PM and 9:30 PM–1:30 AM. Going soon and checking in by hand turn away times when it's closed, with a popup saying when it opens.
+Foco is open 7:30 AM–8:30 PM and 9:30 PM–1:30 AM. Heading over and checking in by hand turn away times when it's closed, with a popup saying when it opens.
 
 **Invite friends by text** (Friends, the Me tab, or the Together tab when you have no friends yet) opens Messages with an invite already written. Put the App Store or TestFlight link in `APP_STORE_URL` in `Info.plist` once there is one, and the invite includes it.
 
@@ -59,7 +61,7 @@ Then open `FoCo.xcodeproj` in Xcode and press ▶ with an iPhone simulator selec
 
 ## Automatic check-in
 
-Off until you turn it on (Together tab or Me tab). iOS watches a 70 m circle around '53 Commons; when you enter during a dining period, the app takes one precise reading (within 60 m of the building) and checks you in for up to 2 hours. Leaving the circle checks you out. Tapping Leave while still inside stops it from re-checking you in until you walk out. Friends see only "at Foco" and the room, never coordinates. Needs Location set to "Always" to work with the app closed.
+Off until you turn it on (Me → Settings, or the last step of signing up). iOS watches a 70 m circle around '53 Commons; when you enter during a dining period, the app takes one precise reading (within 60 m of the building) and checks you in for up to 2 hours. Leaving the circle checks you out. Tapping Leave while still inside stops it from re-checking you in until you walk out. Friends see only "at Foco" and the room, never coordinates. Needs Location set to "Always" to work with the app closed.
 
 Dining periods (from Dartmouth Dining): breakfast 7:30–11, lunch 11–4, dinner 4–8:30, late night 9:30 PM–1:30 AM.
 

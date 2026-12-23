@@ -38,7 +38,7 @@ final class DesignTourTests: XCTestCase {
         }
         app.swipeDown(); app.swipeDown(); sleep(1)
 
-        tapButton("Going soon")
+        tapButton("I'm heading over")
         sleep(1); snap("going-soon")
         app.buttons["Cancel"].firstMatch.tap(); sleep(1)
 
@@ -83,7 +83,7 @@ final class DesignTourTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(2)
         snap("signed-out-menu")
-        tab("Together")
+        tab("Foco")
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         snap("sign-in")
@@ -108,7 +108,7 @@ final class DesignTourTests: XCTestCase {
         sleep(1)
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 2) {
             springboard.buttons[label].tap()

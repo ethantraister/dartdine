@@ -116,11 +116,13 @@ final class TourTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         tab("Menu")
-        // The search field is part of the page, under its title.
+        // Search is beside the meal's name, at the top; its field opens in place of the top.
         let search = app.textFields["menuSearch"]
         app.swipeDown()
         app.swipeDown()
-        XCTAssertTrue(search.waitForExistence(timeout: 3), "search under the title")
+        XCTAssertTrue(app.buttons["Search this week"].waitForExistence(timeout: 3), "search beside the title")
+        app.buttons["Search this week"].tap()
+        XCTAssertTrue(search.waitForExistence(timeout: 3), "the search field")
         search.tap()
         search.typeText("chicken")
         sleep(3)
@@ -130,7 +132,8 @@ final class TourTests: XCTestCase {
         XCTAssertFalse(app.buttons["tab.Menu"].exists, "the bottom bar steps aside for the keyboard")
         app.buttons["Cancel"].tap()
         sleep(1)
-        XCTAssertEqual(search.value as? String ?? "", "Search this week — steak, sushi…", "Cancel clears the search")
+        XCTAssertFalse(search.exists, "Cancel closes the search")
+        XCTAssertTrue(app.buttons["Breakfast"].exists, "and the meals are back")
         XCTAssertTrue(app.buttons["tab.Menu"].waitForExistence(timeout: 3), "and the bar comes back")
     }
 

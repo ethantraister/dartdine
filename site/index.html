@@ -3,30 +3,39 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <link rel="icon" href="/icon-180.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="stylesheet" href="/style.css">
 <title>Dart Dine</title>
 <meta name="description" content="See what's on at Foco and which friends are eating there.">
-<style>
-  :root { --text: #1d1d1f; --muted: #5c5c60; --green: #00693e; --bg: #ffffff; }
-  @media (prefers-color-scheme: dark) { :root { --text: #f2f2f2; --muted: #a8a8ad; --green: #3fb37f; --bg: #111214; } }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-  main { max-width: 680px; margin: 0 auto; padding: 72px 20px 64px; text-align: center; }
-  img { width: 120px; height: 120px; }
-  h1 { font-size: 40px; margin: 20px 0 6px; }
-  .lede { font-size: 20px; margin: 0 auto 28px; max-width: 30ch; }
-  .muted { color: var(--muted); }
-  a { color: var(--green); }
-  footer { margin-top: 56px; }
-</style>
 </head>
 <body>
-<main>
-<img src="/icon-360.png" alt="">
+<main class="hero">
+<img class="logo" src="/icon-360.png" alt="">
 <h1>Dart Dine</h1>
 <p class="lede">See what's on at Foco and which friends are eating there.</p>
-<p class="muted">Coming soon to the App Store, for Dartmouth students.</p>
-<footer class="muted"><a href="/support">Help</a> · <a href="/privacy">Privacy</a> · <a href="mailto:support@dartdine.com">support@dartdine.com</a></footer>
+
+<div class="plan" role="img" aria-label="Foco as one room: Maya, Sam and Jordan inside, and Priya on the way in 4 minutes">
+  <div class="room"><span class="caps">Inside</span>
+    <div class="pins">
+      <span class="pin"><b style="background:#2A7A8C">MR</b><i></i>Maya</span>
+      <span class="pin"><b style="background:#B3542F">SO</b><i></i>Sam</span>
+      <span class="pin"><b style="background:#54509E">JK</b><i></i>Jordan</span>
+    </div>
+  </div>
+  <div class="door"></div>
+  <div class="coming"><b style="background:#8C4579">PS</b>Priya · 4 min</div>
+</div>
+
+<ul class="points">
+  <li><strong>Who's at Foco</strong><span class="muted">See which friends are there right now, and say you're heading over.</span></li>
+  <li><strong>What's on</strong><span class="muted">Every meal's menu, filtered for your diet, with an alert when a food you love is served.</span></li>
+</ul>
+
+<p class="muted" style="margin-top:28px">Coming soon to the App Store, for Dartmouth students.</p>
+
+<footer class="muted small"><a href="/support">Help</a> · <a href="/privacy">Privacy</a> · <a href="mailto:support@dartdine.com">support@dartdine.com</a></footer>
 </main>
 </body>
 </html>

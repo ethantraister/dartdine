@@ -17,13 +17,10 @@ struct CheckInSheet: View {
         NavigationStack {
             Form {
                 Section("Which side?") {
-                    FlowLayout {
-                        ForEach(FoCoRoom.all, id: \.self) { room in
-                            Chip(title: room, selected: spot == room) { spot = spot == room ? nil : room }
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    ChoiceRow(options: FoCoRoom.all, selected: spot) { room in spot = spot == room ? nil : room }
+                        .padding(.vertical, 4)
                 }
+                .listRowBackground(Color.surface)
                 Section {
                     Picker("Duration", selection: $minutes) {
                         ForEach([30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
@@ -34,11 +31,13 @@ struct CheckInSheet: View {
                 } footer: {
                     Text("It disappears on its own after \(minutes) minutes.")
                 }
+                .listRowBackground(Color.surface)
                 Section {
                     Toggle("Check me in automatically", isOn: $presence.enabled)
                 } footer: {
                     Text("When you walk into Foco during a meal, your friends see you're there, and you're checked out when you leave. Uses your location only near Foco.")
                 }
+                .listRowBackground(Color.surface)
                 if social.myCheckin != nil {
                     Section {
                         Button("I left Foco", role: .destructive) {
@@ -46,8 +45,10 @@ struct CheckInSheet: View {
                             dismiss()
                         }
                     }
+                    .listRowBackground(Color.surface)
                 }
             }
+            .onPage()
             .navigationTitle("I'm at Foco")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
@@ -123,15 +124,13 @@ struct HeadingSheet: View {
                 } footer: {
                     Text(FoCoHours.isOpen(at: eta) ? "Around \(etaTime)." : "Foco is closed at \(etaTime).")
                 }
+                .listRowBackground(Color.surface)
 
                 Section("Which side?") {
-                    FlowLayout {
-                        ForEach(FoCoRoom.all, id: \.self) { room in
-                            Chip(title: room, selected: spot == room) { spot = spot == room ? nil : room }
-                        }
-                    }
-                    .padding(.vertical, 4)
+                    ChoiceRow(options: FoCoRoom.all, selected: spot) { room in spot = spot == room ? nil : room }
+                        .padding(.vertical, 4)
                 }
+                .listRowBackground(Color.surface)
 
                 if social.myHeading != nil {
                     Section {
@@ -140,9 +139,11 @@ struct HeadingSheet: View {
                             dismiss()
                         }
                     }
+                    .listRowBackground(Color.surface)
                 }
             }
-            .navigationTitle("Going soon")
+            .onPage()
+            .navigationTitle("Heading over")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 if let mine = social.myHeading { spot = mine.spot }
@@ -204,14 +205,13 @@ struct FriendsView: View {
     private var content: some View {
         List {
             Section {
-                GlassSearchField(text: $query, focused: $searchFocused, prompt: "Find people by name", id: "friendSearch")
+                SearchField(text: $query, focused: $searchFocused, prompt: "Find people by name", id: "friendSearch")
                     .padding(.vertical, 12)
-                    .padding(.horizontal, FullWidthSection.inset)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             }
-            .fullWidthSection()
+            .listRowBackground(Color.surface)
 
             if query.trimmingCharacters(in: .whitespaces).count >= 2 {
                 Section {
@@ -219,7 +219,7 @@ struct FriendsView: View {
                         if searching {
                             ProgressView().frame(maxWidth: .infinity)
                         } else {
-                            Text("No one by that name has joined yet.").foregroundStyle(.secondary)
+                            Text("No one by that name has joined yet.").foregroundStyle(Color.inkSoft)
                         }
                     }
                     ForEach(results) { person in
@@ -228,14 +228,16 @@ struct FriendsView: View {
                 } header: {
                     SectionTitle("People at Dartmouth")
                 }
+                .listRowBackground(Color.surface)
             } else {
                 if welcome {
                     Section {
                         Text("Add the people you eat with. You'll see when they're at Foco, and they'll see you.")
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.inkSoft)
                             .listRowBackground(Color.clear)
                     }
+                    .listRowBackground(Color.surface)
                     // The two switches that make Together work without effort: hearing from friends, and showing up
                     // when you walk in. Both stay off unless you choose them.
                     Section {
@@ -255,6 +257,7 @@ struct FriendsView: View {
                              ? "Notifications are only what friends do: going soon and joining you. Automatic check-in shows friends you're at Foco when you walk in during a meal, nothing else. Change either in Me."
                              : "Shows friends you're at Foco when you walk in during a meal, nothing else. Change it anytime in Me.")
                     }
+                    .listRowBackground(Color.surface)
                 }
 
                 // Every row below is laid out the same way: a photo, a name, and a gray line when there's more to say.
@@ -264,11 +267,12 @@ struct FriendsView: View {
                     } header: {
                         SectionTitle("Friend requests")
                     }
+                    .listRowBackground(Color.surface)
                 }
 
                 Section {
                     if social.friends.isEmpty {
-                        Text("Search for people by name above to add them.").foregroundStyle(.secondary)
+                        Text("Search for people by name above to add them.").foregroundStyle(Color.inkSoft)
                     }
                     // Close friends say so in gray. Making someone one, or removing them, is on their page.
                     ForEach(social.friends) { person in
@@ -277,22 +281,24 @@ struct FriendsView: View {
                 } header: {
                     SectionTitle("Friends")
                 }
+                .listRowBackground(Color.surface)
 
                 if !social.outgoing.isEmpty {
                     Section {
                         ForEach(social.outgoing) { person in
                             PersonRow(person: person) {
-                                Button("Cancel") { Task { await social.removeFriend(person) } }.glassButton()
+                                Button("Cancel") { Task { await social.removeFriend(person) } }.buttonStyle(.secondaryAction)
                             }
                         }
                     } header: {
                         SectionTitle("Requests you sent")
                     }
+                    .listRowBackground(Color.surface)
                 }
 
             }
         }
-        .onBackdrop()
+        .onPage()
         .navigationTitle(welcome ? "Add your friends" : "Friends")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.immediately)
@@ -314,10 +320,10 @@ struct FriendsView: View {
     @ViewBuilder private func relationButton(_ person: Person) -> some View {
         let relation = social.people.first { $0.id == person.id }?.relation ?? person.relation ?? "none"
         switch relation {
-        case "friend": Label("Friends", systemImage: "checkmark").font(.subheadline).foregroundStyle(.secondary)
-        case "outgoing": Text("Requested").font(.subheadline).foregroundStyle(.secondary)
-        case "incoming": Button("Accept") { Task { await social.accept(person) } }.glassButton(prominent: true)
-        default: Button("Add") { Task { await social.addFriend(person) } }.glassButton(prominent: true)
+        case "friend": Label("Friends", systemImage: "checkmark").font(.subheadline).foregroundStyle(Color.inkSoft)
+        case "outgoing": Text("Requested").font(.subheadline).foregroundStyle(Color.inkSoft)
+        case "incoming": Button("Accept") { Task { await social.accept(person) } }.buttonStyle(.primaryCompact)
+        default: Button("Add") { Task { await social.addFriend(person) } }.buttonStyle(.primaryCompact)
         }
     }
 }
@@ -333,7 +339,7 @@ private struct FriendRequestRow: View {
                 Avatar(person: person, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.displayName).font(.headline).lineLimit(1)
-                    Text("Wants to be friends").font(.subheadline).foregroundStyle(.secondary)
+                    Text("Wants to be friends").font(.subheadline).foregroundStyle(Color.inkSoft)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -342,12 +348,12 @@ private struct FriendRequestRow: View {
                 Button { Task { await social.accept(person) } } label: {
                     Text("Accept").frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .glassButton(prominent: true)
+                .buttonStyle(.primaryCompact)
                 .accessibilityLabel("Accept \(person.firstName)")
                 Button { Task { await social.removeFriend(person) } } label: {
                     Text("Decline").frame(maxWidth: .infinity, minHeight: 34)
                 }
-                .glassButton()
+                .buttonStyle(.secondaryAction)
                 .accessibilityLabel("Decline \(person.firstName)")
             }
             .font(.subheadline.weight(.semibold))
@@ -371,9 +377,9 @@ struct ListRow<Picture: View>: View {
         HStack(spacing: 12) {
             picture()
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body).foregroundStyle(Color.primary).lineLimit(1)
+                Text(title).font(.body).foregroundStyle(Color.ink).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                    Text(subtitle).font(.subheadline).foregroundStyle(Color.inkSoft).lineLimit(1)
                 }
             }
         }

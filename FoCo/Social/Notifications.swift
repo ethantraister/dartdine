@@ -3,8 +3,27 @@ import UIKit
 import UserNotifications
 
 /// The tabs, in the order they sit along the bottom.
+/// The three tabs, in the bar's order. Home is `together` (who's at Foco), named Foco in the bar.
 enum AppTab: Int, CaseIterable {
-    case menu = 0, together, me
+    case together = 0, menu, me
+
+    var title: String {
+        switch self {
+        case .together: "Foco"
+        case .menu: "Menu"
+        case .me: "Me"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .together: "mappin.and.ellipse"
+        case .menu: "fork.knife"
+        case .me: "person.crop.circle"
+        }
+    }
+
+    var selectedIcon: String { self == .me ? "person.crop.circle.fill" : icon }
 }
 
 /// Push notifications from friends: asks once, then hands this phone's token to the server on every launch.

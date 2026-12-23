@@ -133,7 +133,7 @@ private struct PhotoOptionsSheet<Preview: View>: View {
                 Button { dismiss() } label: {
                     Image(systemName: "xmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.primary)
+                        .foregroundStyle(Color.ink)
                         .frame(width: 40, height: 40)
                         .background(Color(.tertiarySystemFill), in: .circle)
                 }
@@ -161,7 +161,7 @@ private struct PhotoOptionsSheet<Preview: View>: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.height(height)])
-        .presentationBackground(Color(.systemGroupedBackground))
+        .presentationBackground(Color.page)
     }
 
     private func row(_ title: String, icon: String, tint: Color = .primary, action: @escaping () -> Void) -> some View {
@@ -299,7 +299,7 @@ struct PhotoCropView: View {
                     })
         )
         .onTapGesture(count: 2) {
-            withAnimation(.snappy) {
+            withAnimation(Motion.quick) {
                 zoom = zoom > 1.01 ? 1 : 2.5
                 offset = clamped(offset, shownSize(zoom))
             }

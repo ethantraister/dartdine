@@ -14,7 +14,7 @@ final class StressTests: XCTestCase {
 
     func testFastSwipesAndTaps() {
         signUp()
-        let tabs = ["Menu", "Together", "Me"]
+        let tabs = ["Foco", "Menu", "Me"]
 
         // Quick flicks both ways, with no pause between them.
         for round in 0..<12 {
@@ -38,7 +38,7 @@ final class StressTests: XCTestCase {
         alive("after taps mid-swipe")
 
         // Scroll a list and swipe sideways while it's still moving.
-        for name in ["Together", "Menu", "Me"] {
+        for name in ["Foco", "Menu", "Me"] {
             app.buttons["tab.\(name)"].tap()
             app.swipeUp(velocity: .fast)
             flick(left: true, y: 0.5)
@@ -117,7 +117,7 @@ final class StressTests: XCTestCase {
     private func alive(_ step: String) {
         snap(step)
         XCTAssertEqual(app.state, .runningForeground, "the app is still running \(step)")
-        XCTAssertTrue(app.buttons["tab.Together"].waitForExistence(timeout: 5), "the bar is back \(step)")
+        XCTAssertTrue(app.buttons["tab.Foco"].waitForExistence(timeout: 5), "the bar is back \(step)")
     }
 
     private var shot = 0
@@ -130,7 +130,7 @@ final class StressTests: XCTestCase {
     }
 
     private func signUp() {
-        app.buttons["tab.Together"].tap()   // signed out, the app opens on the menu
+        app.buttons["tab.Foco"].tap()   // signed out, the app opens on the menu
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         email.tap()
@@ -151,7 +151,7 @@ final class StressTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["page.Together"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.descendants(matching: .any)["page.Foco"].waitForExistence(timeout: 8))
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         for label in ["Allow", "Allow While Using App"] where springboard.buttons[label].waitForExistence(timeout: 2) {
             springboard.buttons[label].tap()
