@@ -94,10 +94,7 @@ struct MenuView: View {
                         DayStrip(selection: $date, inset: 16 + FullWidthSection.inset)
                         mealPicker.padding(.horizontal, 16 + FullWidthSection.inset)
                         if prefs.hasFilters {
-                            filterChip
-                                .frame(maxWidth: .infinity)   // centred under the meal picker
-                                .padding(.horizontal, 16 + FullWidthSection.inset)
-                                .padding(.top, 6)
+                            filterLine.padding(.horizontal, 16 + FullWidthSection.inset)
                         }
                     }
                     .padding(.bottom, 8)
@@ -146,22 +143,19 @@ struct MenuView: View {
         }
     }
 
-    /// The diet filter as one slim chip with the other controls: what it hides, and a tap to show everything
-    /// (tap again to filter).
-    private var filterChip: some View {
+    /// The diet filter as one quiet line under the meal picker, lined up with it: what it hides, and a tap to show
+    /// everything (tap again to filter). Not a button shape: a floating chip here looked out of place.
+    private var filterLine: some View {
         Button { withAnimation(.snappy) { prefs.filtersPaused.toggle() } } label: {
-            HStack(spacing: 6) {
-                Image(systemName: "line.3.horizontal.decrease").font(.subheadline.weight(.semibold))
+            HStack(spacing: 4) {
                 Text(prefs.filtersPaused ? "Showing everything" : prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                 Text(prefs.filtersPaused ? "· Use my diet" : "· Show all").foregroundStyle(.tint)
             }
-            .font(.subheadline.weight(.medium))
-            .foregroundStyle(Color.primary)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 36)
-            .glass(in: Capsule(), interactive: true)
-            .contentShape(.capsule)
+            .font(.footnote)
+            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(prefs.filtersPaused ? "Showing everything" : "Filtered for your diet: \(prefs.filterSummary)")

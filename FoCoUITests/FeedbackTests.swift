@@ -305,4 +305,30 @@ final class FeedbackTests: XCTestCase {
         XCTAssertLessThan(difference(relaunched, photo), 8, "your photo, not your initials, when Me opens")
         sleep(20)   // the connection comes back before the next test
     }
+
+    /// "The diet options button looks a little ugly and out of place": the floating chip under the meal picker is a
+    /// quiet line now, lined up with the picker, that still shows everything with one tap.
+    func testDietLineUnderTheMealPicker() {
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
+        app.launch()
+        tab("Me")
+        app.buttons["My diet"].tap()
+        XCTAssertTrue(app.navigationBars["My diet"].waitForExistence(timeout: 5))
+        app.buttons["Vegetarian"].tap()
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        tab("Menu")
+        let line = app.buttons["Filtered for your diet: Vegetarian only"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu says what it's hiding")
+        sleep(2)
+        snap("diet-line")
+        let picker = app.segmentedControls.firstMatch
+        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal picker, not centered")
+        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under it")
+        line.tap()
+        let paused = app.buttons["Showing everything"]
+        XCTAssertTrue(paused.waitForExistence(timeout: 3), "one tap shows everything")
+        snap("diet-line-paused")
+        paused.tap()
+        XCTAssertTrue(line.waitForExistence(timeout: 3), "and another filters again")
+    }
 }

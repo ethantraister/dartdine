@@ -176,7 +176,7 @@ final class Preferences {
 
     var filterSummary: String {
         var parts: [String] = []
-        if !require.isEmpty { parts.append(Diet.allCases.filter { require.contains($0.rawValue) }.map(\.title).joined(separator: ", ")) }
+        if !require.isEmpty { parts.append(Diet.allCases.filter { require.contains($0.rawValue) }.map(\.title).joined(separator: ", ") + " only") }
         if !avoid.isEmpty { parts.append("no " + Allergen.allCases.filter { avoid.contains($0.rawValue) }.map { $0.title.lowercased() }.joined(separator: ", ")) }
         return parts.joined(separator: " · ")
     }
