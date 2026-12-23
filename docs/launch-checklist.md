@@ -24,7 +24,7 @@ As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the ap
 3. **Email that can handle launch day.**
    - Gmail sends a few hundred emails a day at most, and Supabase's default email rate limit is low (Authentication → Rate Limits; raise it).
    - Better: a domain plus a sending service (Resend, Postmark, Amazon SES), set as Supabase's SMTP.
-   - Rename the sender to "Foco" either way.
+   - Rename the sender to "Dart Dine" either way.
 4. **Supabase Pro** before launch: the free plan has no backups and pauses after a week without use.
 5. **App Review account.** Supabase → Authentication → Users → Add user: `focoreview@dartmouth.edu`, a password, "Auto Confirm User" on. Sign in once on a phone (NetID `focoreview`) to make its profile, then friend it from your account and post a plan so reviewers don't see an empty app.
 6. **Invite link.** App Store Connect → App Information → Apple ID (a number). Send it to me; invites then link to `https://apps.apple.com/app/id<number>`, which works as soon as the app is live.

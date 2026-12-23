@@ -1,4 +1,4 @@
-# Foco
+# Dart Dine
 
 **An iPhone app for Dartmouth students: see which friends are eating at Foco ('53 Commons), plan meals together, and check what's on the menu.** Native SwiftUI on a Supabase (PostgreSQL) backend, built and shipped through TestFlight by one person in fall 2026.
 

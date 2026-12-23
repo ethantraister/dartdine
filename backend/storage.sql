@@ -1,4 +1,4 @@
--- FoCo Social — photo storage (Supabase only; run after schema.sql).
+-- Dart Dine — photo storage (Supabase only; run after schema.sql).
 -- Photos are public to read (so image URLs work in the feed) but each person
 -- can only write inside their own folder: meal-photos/<their user id>/...
 

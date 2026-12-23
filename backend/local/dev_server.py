@@ -1,4 +1,4 @@
-"""Local stand-in for Supabase, so FoCo Social runs and can be tested without an account.
+"""Local stand-in for Supabase, so Dart Dine runs and can be tested without an account.
 
 Starts an embedded Postgres + PostgREST and serves the same URL paths the app uses
 against real Supabase:  /auth/v1/*  (email codes),  /rest/v1/*  (database),
@@ -350,7 +350,7 @@ def main():
 
     signal.signal(signal.SIGINT, shutdown)
     signal.signal(signal.SIGTERM, shutdown)
-    print(f"FoCo Social local server on http://localhost:{PORT}")
+    print(f"Dart Dine local server on http://localhost:{PORT}")
     print(f"anon key: {ANON_KEY}")
     print(f"service key (local only): {SERVICE_KEY}", flush=True)
     server.serve_forever()

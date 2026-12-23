@@ -1,4 +1,4 @@
--- FoCo Social — database schema for Supabase (Postgres 15+).
+-- Dart Dine — database schema for Supabase (Postgres 15+).
 -- Run once in the Supabase SQL editor, then run storage.sql.
 -- Every table has row-level security: the app talks to the database directly,
 -- so these policies are the only thing standing between users and each other's data.

@@ -1,4 +1,4 @@
-# FoCo Social: where to take it
+# Dart Dine: where to take it
 
 Research and decisions, October 2026. Sources are linked at the end of each section.
 
@@ -6,7 +6,7 @@ Research and decisions, October 2026. Sources are linked at the end of each sect
 
 **See which friends are at FoCo, and what's on.**
 
-Dartmouth students already do this by hand: before a meal they text friends "foco? light or dark?" (the Dartmouth Folklore Archive records the habit across every class year). Eating together is how students socialize. In Sodexo's survey, 87% of college students named it the most typical way they see friends, and half worry about feeling lonely. FoCo Social turns that text into one tap, and turns the menu everyone checks anyway into the reason to open it.
+Dartmouth students already do this by hand: before a meal they text friends "foco? light or dark?" (the Dartmouth Folklore Archive records the habit across every class year). Eating together is how students socialize. In Sodexo's survey, 87% of college students named it the most typical way they see friends, and half worry about feeling lonely. Dart Dine turns that text into one tap, and turns the menu everyone checks anyway into the reason to open it.
 
 - [Folklore archive: Dark Side/Light Side](https://journeys.dartmouth.edu/folklorearchive/?p=18272)
 - [Sodexo Student Lifestyle Survey 2022](https://us.sodexo.com/newsroom/2022/gen-z-college-students-lonely)
@@ -79,13 +79,13 @@ Benchmarks from a16z for early social apps (run `usage_by_day` and `usage_weekly
 | Day 1 / 7 / 30 retention | 50 / 35 / 20% | 60 / 40 / 25% | 70 / 50 / 30% |
 | Week 1 / 4 (if weekly) | 40 / 20% | 55 / 30% | 75 / 50% |
 
-A meal app has three natural prompts a day, so it should aim at the daily numbers. The retention curve should flatten between days 7 and 14. Also run Sean Ellis's survey after two weeks of real use ("How would you feel if you could no longer use FoCo Social?"); 40% "very disappointed" is the bar, and Superhuman's lesson is to look at the segment that uses the core most (here: people who use Together, not just the menu). About 40 answers is enough to see the direction. ([a16z benchmarks](https://a16z.com/do-you-have-lightning-in-a-bottle-how-to-benchmark-your-social-app/), [Superhuman's PMF engine](https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit))
+A meal app has three natural prompts a day, so it should aim at the daily numbers. The retention curve should flatten between days 7 and 14. Also run Sean Ellis's survey after two weeks of real use ("How would you feel if you could no longer use Dart Dine?"); 40% "very disappointed" is the bar, and Superhuman's lesson is to look at the segment that uses the core most (here: people who use Together, not just the menu). About 40 answers is enough to see the direction. ([a16z benchmarks](https://a16z.com/do-you-have-lightning-in-a-bottle-how-to-benchmark-your-social-app/), [Superhuman's PMF engine](https://review.firstround.com/how-superhuman-built-an-engine-to-find-product-market-fit))
 
 **Watch per feature** (from `usage_by_day`): if plans barely get used while going soon thrives, plans are the next thing to cut or fold into going soon. If the menu carries the app and Together doesn't, the social side needs a denser launch, not more features.
 
 ## How to launch it
 
-Lenny Rachitsky's review of how the biggest consumer apps got their first 1,000 users found seven strategies; most companies used one, and none used more than three. For FoCo Social, two fit:
+Lenny Rachitsky's review of how the biggest consumer apps got their first 1,000 users found seven strategies; most companies used one, and none used more than three. For Dart Dine, two fit:
 
 1. **In person, where the users are.** Table tents at FoCo with a QR code to the TestFlight or App Store link ("See which friends are here →"). Tinder started at USC houses; DoorDash with flyers at Stanford.
 2. **One organizer at a time.** A team captain, a floor, a club, or a house adds their group and posts the next team dinner; everyone in it joins in one go (Partiful's campus pattern). Start with a few teams (dark side) and a few floors, not the whole school.
