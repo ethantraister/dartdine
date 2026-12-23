@@ -42,19 +42,9 @@ final class DesignTourTests: XCTestCase {
         sleep(1); snap("going-soon")
         app.buttons["Cancel"].firstMatch.tap(); sleep(1)
 
-        tapButton("Plan a meal")
-        sleep(1); snap("plan-composer")
-        app.buttons["Cancel"].firstMatch.tap(); sleep(1)
-
         tapButton("Friends")
         sleep(1); snap("friends")
         app.buttons["Done"].firstMatch.tap(); sleep(1)
-
-        let plan = app.staticTexts["Dinner with Priya"].firstMatch
-        if plan.waitForExistence(timeout: 3) {
-            plan.tap(); sleep(2); snap("plan-detail")
-            app.navigationBars.buttons.element(boundBy: 0).tap(); sleep(1)
-        }
 
         tab("Menu"); sleep(3); snap("menu")
         app.swipeUp(); sleep(1); snap("menu-scrolled")

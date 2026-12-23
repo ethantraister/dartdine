@@ -15,10 +15,6 @@ struct ProfilePictureEditor: View {
     /// True when the saved photo should be removed.
     @Binding var removeSaved: Bool
     let savedPath: String?
-    /// Whose initials color to show: you by default, or a group.
-    var ownerId: UUID? = nil
-    /// "profile picture" or "group photo", for the options sheet's title.
-    var noun = "profile picture"
     @State private var showOptions = false
     /// What was picked in the options sheet; it opens once that sheet has gone away.
     @State private var next: PhotoSource?
@@ -39,9 +35,9 @@ struct ProfilePictureEditor: View {
                     .overlay { if loading { ProgressView().controlSize(.large).tint(.white) } }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(noun.prefix(1).uppercased() + noun.dropFirst())
+            .accessibilityLabel("Profile picture")
             .accessibilityValue(hasPhoto ? "Photo" : "Initials")
-            .accessibilityHint("Change the \(noun)")
+            .accessibilityHint("Change the profile picture")
 
             Button(hasPhoto ? "Edit photo" : "Add photo") { showOptions = true }
                 .font(.headline)
@@ -55,7 +51,7 @@ struct ProfilePictureEditor: View {
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
         .sheet(isPresented: $showOptions, onDismiss: openNext) {
-            PhotoOptionsSheet(preview: preview(size: 44), title: hasPhoto ? "Edit \(noun)" : "Add \(noun)", hasPhoto: hasPhoto,
+            PhotoOptionsSheet(preview: preview(size: 44), title: hasPhoto ? "Edit profile picture" : "Add profile picture", hasPhoto: hasPhoto,
                               canTakePhoto: UIImagePickerController.isSourceTypeAvailable(.camera)) { source in
                 next = source
                 showOptions = false
@@ -90,7 +86,7 @@ struct ProfilePictureEditor: View {
             if let newPhoto {
                 Image(uiImage: newPhoto).resizable().scaledToFill()
             } else {
-                Avatar(person: Person(id: ownerId ?? social.myId ?? Self.placeholderId, name: name, emoji: "",
+                Avatar(person: Person(id: social.myId ?? Self.placeholderId, name: name, emoji: "",
                                       photoPath: showsSaved ? savedPath : nil), size: size)
             }
         }
@@ -361,7 +357,7 @@ private struct CropMask: Shape {
     }
 }
 
-/// The camera, for profile and group photos.
+/// The camera, for profile photos.
 struct CameraPicker: UIViewControllerRepresentable {
     @Binding var image: UIImage?
     /// Start on the selfie camera (profile photos).

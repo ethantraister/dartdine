@@ -305,8 +305,8 @@ struct Avatar: View {
         .accessibilityHidden(true)
     }
 
-    /// How big to decode a photo, in pixels: three times its size, and one size for every big one (on Me, a person's
-    /// page, a group's page) so they share one copy that can be loaded ahead.
+    /// How big to decode a photo, in pixels: three times its size, and one size for every big one (on Me and a person's
+    /// page) so they share one copy that can be loaded ahead.
     static func pixels(for size: CGFloat) -> CGFloat { size >= 100 ? 480 : size * 3 }
 
     /// No photo: initials on a color that stays the same for each person.
@@ -343,36 +343,9 @@ struct Avatar: View {
     }
 }
 
-extension Avatar {
-    /// A group's picture: its photo, or its initials.
-    init(groupId: UUID, name: String, photoPath: String?, size: CGFloat = 40) {
-        self.init(person: Person(id: groupId, name: name, emoji: "", photoPath: photoPath), size: size)
-    }
-}
-
-struct AvatarStack: View {
-    let people: [Person]
-    var max = 5
-    var size: CGFloat = 28
-
-    var body: some View {
-        HStack(spacing: -size * 0.3) {
-            ForEach(people.prefix(max)) { Avatar(person: $0, size: size).background(Circle().fill(Color(uiColor: .systemBackground))) }
-            if people.count > max {
-                Text("+\(people.count - max)")
-                    .font(.caption2.bold())
-                    .frame(width: size, height: size)
-                    .background(Color.secondary.opacity(0.2), in: .circle)
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel(ListFormatter.localizedString(byJoining: people.map(\.name)))
-    }
-}
-
 struct DemoBanner: View {
     var body: some View {
-        Label("Local test server: these people, plans, and check-ins are made up so you can try things out.", systemImage: "testtube.2")
+        Label("Local test server: these people and check-ins are made up so you can try things out.", systemImage: "testtube.2")
             .font(.footnote)
             .foregroundStyle(.secondary)
     }

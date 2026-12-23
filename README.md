@@ -1,6 +1,6 @@
 # Dart Dine
 
-**An iPhone app for Dartmouth students: see which friends are eating at Foco ('53 Commons), plan meals together, and check what's on the menu.** Native SwiftUI on a Supabase (PostgreSQL) backend, built and shipped through TestFlight by one person in fall 2026.
+**An iPhone app for Dartmouth students: see which friends are eating at Foco ('53 Commons), meet up, and check what's on the menu.** Native SwiftUI on a Supabase (PostgreSQL) backend, built and shipped through TestFlight by one person in fall 2026.
 
 <p>
 <img src="docs/screenshots/1-together.jpg" width="230" alt="Together tab">
@@ -25,23 +25,23 @@ Stack: Swift / SwiftUI (no third-party packages) · Supabase: PostgreSQL, PostgR
 
 ## Details (for developers)
 
-See which friends are at Foco, and what's on. Two things, done well: **Together** (who's there, who's going soon and to which side, plans for later) and the **Menu** (what's on, desserts, diet filters, alerts for favorite foods). Everything else is settings. See `docs/strategy.md` for why.
+See which friends are at Foco, and what's on. Two things, done well: **Together** (who's there, and who's going soon and to which side) and the **Menu** (what's on, desserts, diet filters, alerts for favorite foods). Everything else is settings. See `docs/strategy.md` for why.
 
 ## Tabs
 
 | Tab | What it does |
 |---|---|
 | **Menu** | Today's Foco menu by station: each station's main dishes, with "More from <station>" for sides and everyday items (pizza counts as everyday). Desserts get their own section at the top. Who's eating is on Together, not here |
-| **Together** (the big middle button; the app opens here) | Invites for you (meal plans and group invites) · "Going soon" (15 min, 30 min, 1 hour, or a time you pick; which side; quiet or out loud; all friends or close friends) · friends at Foco now and heading over, with "I'm coming" · plans (tap one for who's coming and to text about it; Going / Maybe / Can't, tap again to take it back) · automatic check-in |
-| **Me** | Profile, friends and groups, invite friends by text, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
+| **Together** (the big middle button; the app opens here) | "Going soon" (15 min, 30 min, 1 hour, or a time you pick; which side) · friends at Foco now and heading over, with "I'm coming" · check in by hand · automatic check-in |
+| **Me** | Profile, friends, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
 
 Food alerts (follow a food, see when it's on next) open from the bell on the menu, or by swiping right on a dish. There's no in-app chat: conversations stay in the group chats people already have. Press and hold anyone's name to report (an email to `SUPPORT_EMAIL`) or block them. Signing up ends on "Add your friends" (skippable), since seeing friends at Foco is the point.
 
-Swipe sideways anywhere on a tab's first screen to move to the tab beside it, in the bar's order (like Instagram). On a screen pushed on top (a dish, a plan), a sideways swipe goes back instead, and a row that slides open (Remove, Unfollow, Alert me) opens rather than changing tabs.
+Swipe sideways anywhere on a tab's first screen to move to the tab beside it, in the bar's order (like Instagram). On a screen pushed on top (a dish, My diet), a sideways swipe goes back instead, and a row that slides open (Unfollow, Alert me) opens rather than changing tabs.
 
 The Menu (and food alerts) work without an account. Together asks you to sign in with your NetID: the app emails a 6-digit code to NetID@dartmouth.edu (no password). Losing signal never signs you out; the app opens to what it last loaded.
 
-Foco is open 7:30 AM–8:30 PM and 9:30 PM–1:30 AM. Plans, going soon, and checking in by hand turn away times when it's closed, with a popup saying when it opens. A plan's meal (breakfast, lunch, dinner, late night) follows from its time.
+Foco is open 7:30 AM–8:30 PM and 9:30 PM–1:30 AM. Going soon and checking in by hand turn away times when it's closed, with a popup saying when it opens.
 
 **Invite friends by text** (Friends, the Me tab, or the Together tab when you have no friends yet) opens Messages with an invite already written. Put the App Store or TestFlight link in `APP_STORE_URL` in `Info.plist` once there is one, and the invite includes it.
 
@@ -73,7 +73,7 @@ The app no longer offers food requests: it promised they reach Dartmouth Dining,
 
 ## Push notifications
 
-Friends' going soon (only when they choose Notify friends), getting to Foco (close friends by default), someone joining you, meal invites and changes, group invites and team meals, and messages. Each person picks what they get in Me → Notifications. The "Still a maybe?" reminder 30 minutes before a plan is local to the phone, with Going / Can't make it buttons on the notification.
+Friends' going soon, getting to Foco (close friends by default), and someone joining you. Each person picks what they get in Me → Notifications. (Plans and groups were taken out of the app in the redesign; the server can still send their notifications for older versions, so the app switches those two off for each person once.)
 
 How it works: database triggers (migration `010`) put each notification in `push_queue` and call the `push` Edge Function (`supabase/functions/push/`), which sends it through Apple and forgets phones that deleted the app. The app registers its push token with `register_device()` after sign-in and removes it on sign-out. Builds installed from Xcode use Apple's sandbox; TestFlight and App Store builds use production.
 
@@ -125,7 +125,7 @@ The chat tables (`messages`, `chat_reads`, `message_reports`) are still in the d
 # API + privacy rules (200 checks): run while the server is up
 ~/FoCoSocial-devtools/venv/bin/python backend/local/test_api.py <server log file>
 
-# UI tests: tours of every screen, plan editing and closed hours, swiping between tabs (and back from pushed screens),
+# UI tests: tours of every screen, closed hours, swiping between tabs (and back from pushed screens),
 # a stress run of fast swipes and taps, accessibility audit, large text, dark mode, photo upload, staying signed in offline
 ~/FoCoSocial-devtools/runtests.sh ~/FoCoSocial /tmp/shots   # uses -useLocalServer, so the live Info.plist keys are ignored
 ```

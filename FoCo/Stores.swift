@@ -145,7 +145,7 @@ final class Preferences {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetForUITests") {
             // Not "tab": the app picks the tab at every launch (FoCoApp.init), before this store is first used.
-            for key in [Self.defaultsKey, "onboarded", "hiddenPlans", "goingLoud", "shareWith", "maybeReminders", "deviceToken"] {
+            for key in [Self.defaultsKey, "onboarded", "goingLoud", "shareWith", "deviceToken"] {
                 UserDefaults.standard.removeObject(forKey: key)
             }
         }

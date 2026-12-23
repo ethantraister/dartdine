@@ -2,13 +2,9 @@ import SwiftUI
 
 struct TogetherView: View {
     @Environment(SocialStore.self) private var social
-    @State private var router = AppRouter.shared
-    @State private var showPlan = false
     @State private var showCheckIn = false
     @State private var showHeading = false
-    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var showFriends = false
-    @State private var openPlan: UUID?
     @State private var closedAlert: Date?
     @Environment(\.tabIsActive) private var active
     @State private var bar = TabBarState.shared
@@ -21,18 +17,11 @@ struct TogetherView: View {
                 }
 
                 Section {
-                    // Checking in is automatic, so the two things you do by hand lead the screen.
-                    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
-                    layout {
-                            Button { showHeading = true } label: {
-                                ActionTile(title: social.myHeading == nil ? "Going soon" : "Change time", icon: "figure.walk")
-                            }
-                            .accessibilityLabel(social.myHeading == nil ? "Going soon" : "Change time")
-                            Button { showPlan = true } label: {
-                                ActionTile(title: "Plan a meal", icon: "calendar.badge.plus")
-                            }
-                            .accessibilityLabel("Plan a meal")
+                    // Checking in is automatic, so the one thing you do by hand leads the screen.
+                    Button { showHeading = true } label: {
+                        ActionTile(title: social.myHeading == nil ? "Going soon" : "Change time", icon: "figure.walk")
                     }
+                    .accessibilityLabel(social.myHeading == nil ? "Going soon" : "Change time")
                     .buttonStyle(ActionTileStyle())
                     .padding(.horizontal, FullWidthSection.inset)
                     .padding(.top, 8)
@@ -87,49 +76,6 @@ struct TogetherView: View {
                     }
                 }
 
-                // Who's at Foco comes first (it's what the app is for), then invites, then what's coming up.
-                if !social.invites.isEmpty || !social.groupInvites.isEmpty {
-                    Section {
-                        ForEach(social.groupInvites) { GroupInviteRow(group: $0) }
-                        ForEach(social.invites) { plan in
-                            PlanCard(plan: plan, prominent: true) { openPlan = plan.id }
-                        }
-                    } header: {
-                        SectionTitle("Invites for you")
-                    }
-                }
-
-                Section {
-                    if social.upcoming.isEmpty {
-                        if social.loadedTogether {
-                            Text("No plans yet this week.").foregroundStyle(.secondary)
-                        } else if social.togetherFailed && !social.isOffline {
-                            HStack {
-                                Text("Couldn't load plans.").foregroundStyle(.secondary)
-                                Spacer()
-                                Button("Try again") { Task { await social.refreshTogether() } }
-                            }
-                        } else if !social.isOffline {
-                            HStack { Spacer(); ProgressView(); Spacer() }
-                        }
-                    } else {
-                        ForEach(social.upcoming) { plan in
-                            PlanCard(plan: plan, prominent: false) { openPlan = plan.id }
-                                .swipeActions {
-                                    if plan.host.id == social.myId {
-                                        Button("Cancel plan", role: .destructive) { Task { await social.cancel(plan) } }
-                                            .tint(.red)
-                                    } else {
-                                        Button("Remove", role: .destructive) { Task { await social.hide(plan) } }
-                                            .tint(.red)
-                                    }
-                                }
-                        }
-                    }
-                } header: {
-                    SectionTitle("Coming up")
-                }
-
                 if social.loadedPeople && social.friends.isEmpty && social.incoming.isEmpty {
                     Section { AddFriendsCard(findFriends: { showFriends = true }) }
                 }
@@ -140,13 +86,12 @@ struct TogetherView: View {
             }
             .onBackdrop()
             .untitledPage("Together")
-            .navigationDestination(item: $openPlan) { PlanDetailView(planId: $0) }
             .tabRoot()
             .refreshable { await social.refreshAll() }
             .task(id: active) {
                 guard active else { return }
                 social.noteUse(.together)
-                // Asked when it means something (adding friends, posting going soon or a plan), not on arrival.
+                // Asked when it means something (adding friends, posting going soon), not on arrival.
                 await Push.registerIfAllowed(ask: false)
                 // Who's here refreshes every 30 s. During a meal, automatic check-in also takes a location reading then,
                 // since iOS can take minutes to report walking in while the app is open.
@@ -156,19 +101,12 @@ struct TogetherView: View {
                     try? await Task.sleep(for: .seconds(30))
                 }
             }
-            .onChange(of: router.pendingPlan, initial: true) {
-                guard let plan = router.pendingPlan else { return }
-                router.pendingPlan = nil
-                openPlan = plan
-            }
-            .sheet(isPresented: $showPlan) { PlanComposer() }
             .sheet(isPresented: $showCheckIn) { CheckInSheet() }
             .sheet(isPresented: $showHeading) { HeadingSheet() }
             .sheet(isPresented: $showFriends) { FriendsView() }
             .closedAlert($closedAlert)
         }
         .id(bar.stackID(.together))
-        .onChange(of: bar.stackID(.together)) { openPlan = nil }
     }
 }
 
@@ -288,7 +226,7 @@ private struct AddFriendsCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Add your friends").font(.headline)
-            Text("See when they're at Foco and plan meals together.")
+            Text("See when they're at Foco, and they'll see you.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Button(action: findFriends) { Text("Find friends").frame(maxWidth: .infinity, minHeight: 36) }
@@ -297,43 +235,6 @@ private struct AddFriendsCard: View {
                 .padding(.top, 4)
         }
         .padding(.vertical, 4)
-    }
-}
-
-/// "Priya invited you to Rocket Team": join or decline, right on Together.
-struct GroupInviteRow: View {
-    @Environment(SocialStore.self) private var social
-    let group: SocialGroup
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
-                Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(group.name).font(.headline)
-                    Text(line).font(.subheadline).foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            HStack(spacing: 10) {
-                Button { Task { await social.acceptInvite(to: group) } } label: {
-                    Text("Join").frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .glassButton(prominent: true)
-                Button { Task { await social.declineInvite(to: group) } } label: {
-                    Text("Decline").frame(maxWidth: .infinity, minHeight: 34)
-                }
-                .glassButton()
-            }
-            .font(.subheadline.weight(.semibold))
-        }
-        .padding(.vertical, 4)
-    }
-
-    private var line: String {
-        let who = group.inviter(of: social.myId)?.firstName ?? "Someone"
-        let count = group.people.count
-        return "\(who) invited you · \(count) member\(count == 1 ? "" : "s")"
     }
 }
 
@@ -492,191 +393,14 @@ private struct FriendHeadingRow: View {
     }
 }
 
-struct PlanCard: View {
-    @Environment(SocialStore.self) private var social
-    let plan: Plan
-    let prominent: Bool
-    /// Opens the plan's page: who's coming and (for the host) editing.
-    let open: () -> Void
-
-    private var isHost: Bool { plan.host.id == social.myId }
-    private var myStatus: RSVP? { plan.status(of: social.myId) }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button(action: open) {
-                HStack(alignment: .top, spacing: 12) {
-                    if let group = plan.group {
-                        Avatar(groupId: group.id, name: group.name, photoPath: group.photoPath, size: 44)
-                    } else {
-                        Avatar(person: plan.host, size: 44)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(plan.title(me: social.myId)).font(.headline).foregroundStyle(Color.primary)
-                        Text(plan.timeLabel)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                        .padding(.top, 4)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Shows who's coming")
-
-            if let note = plan.note, !note.isEmpty {
-                Text("“\(note)”").font(.subheadline)
-            }
-
-            Button(action: open) {
-                HStack(spacing: 8) {
-                    // Who else is going: the host's photo already starts the card (a group plan starts with the group's).
-                    let others = plan.group == nil ? plan.going.filter { $0.id != plan.host.id } : plan.going
-                    if !others.isEmpty { AvatarStack(people: others) }
-                    Text(countLine).font(.caption).foregroundStyle(.secondary)
-                }
-                .contentShape(.rect)
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(countLine)
-            .accessibilityHint("Shows who's coming")
-
-            if !isHost {
-                RSVPRow(plan: plan, status: myStatus)
-            }
-        }
-        .padding(.vertical, prominent ? 6 : 2)
-    }
-
-    private var countLine: String {
-        var parts = ["\(plan.going.count) going"]
-        let invited = plan.invitedOnly.count + plan.maybe.count
-        if invited > 0 { parts.append("\(invited) invited") }
-        return parts.joined(separator: " · ")
-    }
-}
-
-/// Going, or not: one button. Tapping it again takes it back. (There's no Maybe or Can't.)
-struct RSVPRow: View {
-    @Environment(SocialStore.self) private var social
-    let plan: Plan
-    let status: RSVP?
-
-    var body: some View {
-        RSVPButton(status: .going, selected: status == .going) {
-            Task { await social.respond(plan, .going) }
-        }
-    }
-}
-
-struct FriendPicker: View {
-    let friends: [Person]
-    @Binding var selection: Set<UUID>
-    var excluded: Set<UUID> = []
-
-    var body: some View {
-        if friends.isEmpty {
-            Text("Add friends first from the Friends button on the Together tab.").foregroundStyle(.secondary)
-        }
-        ForEach(friends.filter { !excluded.contains($0.id) }) { friend in
-            Button {
-                if selection.contains(friend.id) { selection.remove(friend.id) } else { selection.insert(friend.id) }
-            } label: {
-                HStack(spacing: 12) {
-                    Avatar(person: friend, size: 34)
-                    Text(friend.displayName).foregroundStyle(Color.primary)
-                    if friend.isClose {
-                        Image(systemName: "star.fill").font(.caption).foregroundStyle(.orange).accessibilityLabel("Close friend")
-                    }
-                    Spacer()
-                    Image(systemName: selection.contains(friend.id) ? "checkmark.circle.fill" : "circle")
-                        .font(.title3)
-                        .foregroundStyle(selection.contains(friend.id) ? Color.dartmouthGreen : .secondary)
-                }
-            }
-            .accessibilityAddTraits(selection.contains(friend.id) ? .isSelected : [])
-        }
-    }
-}
-
-struct InviteFriendsSheet: View {
-    @Environment(SocialStore.self) private var social
-    @Environment(\.dismiss) private var dismiss
-    let plan: Plan
-    @State private var selection: Set<UUID> = []
-
-    var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    FriendPicker(friends: social.recentFriends, selection: $selection, excluded: Set(plan.members.map(\.user.id)))
-                } footer: {
-                    Text("Friends you've eaten with or invited lately are at the top.")
-                }
-            }
-            .navigationTitle("Invite friends")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Invite \(selection.isEmpty ? "" : "\(selection.count)")") {
-                        Task {
-                            await social.invite(Array(selection), to: plan)
-                            dismiss()
-                        }
-                    }
-                    .disabled(selection.isEmpty)
-                }
-            }
-        }
-    }
-}
-
-private struct RSVPButton: View {
-    let status: RSVP
-    let selected: Bool
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 4) {
-                if selected { Image(systemName: "checkmark").font(.caption.weight(.bold)) }
-                Text(status.title)
-            }
-            .font(.subheadline.weight(.semibold))
-            .frame(maxWidth: .infinity, minHeight: 40)
-            .foregroundStyle(selected ? Color.white : Color.primary)
-            .glass(tint: selected ? .dartmouthDeep : nil, interactive: true)
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(status.title)
-        .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityHint(selected ? "Tap again to take back your answer" : "")
-        .sensoryFeedback(.selection, trigger: selected)
-    }
-}
-
-/// "Plan cancelled · Undo" and other short notes, shown for a few seconds at the bottom of the screen.
+/// "Blocked Maya…" and other short notes, shown for a few seconds at the bottom of the screen.
 struct ToastBar: View {
-    @Environment(SocialStore.self) private var social
     let toast: SocialStore.Toast
 
     var body: some View {
         HStack(spacing: 12) {
             Text(toast.message).font(.subheadline.weight(.medium))
             Spacer(minLength: 0)
-            if let title = toast.actionTitle, let action = toast.action {
-                Button(title) {
-                    social.toast = nil
-                    Task { await action() }
-                }
-                .font(.subheadline.weight(.semibold))
-            }
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 14)

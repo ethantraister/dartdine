@@ -19,31 +19,19 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         let request = response.notification.request
-        let category = request.content.categoryIdentifier
         let identifier = request.identifier
-        let action = response.actionIdentifier
-        let route = request.content.userInfo["route"] as? [String: Any]
-        let plan = (route?["plan"] as? String).flatMap(UUID.init(uuidString:))
+        let fromFriend = request.content.userInfo["route"] != nil
 
         Task { @MainActor in
-            // "Going" / "Can't make it" on a Maybe reminder: answer without opening the app.
-            if category == MaybeReminders.category, let status = RSVP(rawValue: action), let plan {
-                await Self.answer(plan, status)
-            } else if let route {
-                AppRouter.shared.open(route)
+            // Friends' notifications all land on Together (an older version's plan or group invite too: there's
+            // nothing else to open for it).
+            if fromFriend {
+                UserDefaults.standard.set(AppTab.together.rawValue, forKey: "tab")
             } else if let tab = Self.tab(for: identifier) {
                 UserDefaults.standard.set(tab.rawValue, forKey: "tab")
             }
             completionHandler()   // on the main thread
         }
-    }
-
-    @MainActor
-    private static func answer(_ planId: UUID, _ status: RSVP) async {
-        let social = SocialStore.shared
-        if !social.together.plans.contains(where: { $0.id == planId }) { await social.refreshTogether() }
-        guard let plan = social.together.plans.first(where: { $0.id == planId }) else { return }
-        await social.respond(plan, status, toggle: false)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,

@@ -64,7 +64,7 @@ struct MeView: View {
                 NavigationLink {
                     FriendsView(embedded: true)
                 } label: {
-                    Label("Friends and groups", systemImage: "person.2").labelStyle(.row)
+                    Label("Friends", systemImage: "person.2").labelStyle(.row)
                         .badge(social.incoming.count)
                 }
             }
@@ -159,7 +159,7 @@ struct SettingsView: View {
                 }
             }
         } message: {
-            Text("Your profile, photos, plans, and friends are removed for good. This can't be undone.")
+            Text("Your profile, photos, and friends are removed for good. This can't be undone.")
         }
     }
 }
@@ -323,13 +323,6 @@ struct NotificationSettingsView: View {
                 Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.tile(.indigo)) }
             } header: {
                 Text("Friends")
-            }
-
-            Section {
-                Toggle(isOn: $settings.plans) { Label("Meal invites and changes", systemImage: "calendar").labelStyle(.tile(.red)) }
-                Toggle(isOn: $settings.groups) { Label("Group invites and team meals", systemImage: "flag").labelStyle(.tile(.teal)) }
-            } header: {
-                Text("Plans and groups")
             }
 
         }

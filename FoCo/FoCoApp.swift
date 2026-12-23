@@ -110,7 +110,7 @@ struct ContentView: View {
                             .transition(.opacity)
                     }
                     VStack(spacing: 8) {
-                        // "Plan cancelled · Undo" and other notes, just above the bottom bar on every tab.
+                        // "Blocked Maya…" and other short notes, just above the bottom bar on every tab.
                         if let toast = social.toast { ToastBar(toast: toast).padding(.bottom, bar.visible ? 0 : 64) }
                         if bar.visible {
                             // iOS 26: the system's own bar, with its Liquid Glass lens. Before, ours.

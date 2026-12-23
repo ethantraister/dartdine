@@ -60,19 +60,19 @@ final class StressTests: XCTestCase {
         }
         alive("after push, edge-swipe back, swipe")
 
-        // The same with a plan's page on Together.
-        app.buttons["tab.Together"].tap()
+        // The same with a screen pushed on Me.
+        app.buttons["tab.Me"].tap()
         for _ in 0..<3 {
-            let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Lunch with' OR label BEGINSWITH 'Dinner with'")).firstMatch
-            guard plan.waitForExistence(timeout: 5), plan.isHittable else { break }
-            plan.tap()
+            let diet = app.buttons["My diet"]
+            guard diet.waitForExistence(timeout: 5), diet.isHittable else { break }
+            diet.tap()
             sleep(1)
             swipeBack()
             flick(left: true, y: 0.5)
             flick(left: false, y: 0.5)
-            app.buttons["tab.Together"].tap()
+            app.buttons["tab.Me"].tap()
         }
-        alive("after plans")
+        alive("after pushed screens on Me")
 
         // Every tab in turn, quickly, a few times over.
         for _ in 0..<3 { for name in tabs.shuffled() { app.buttons["tab.\(name)"].tap() } }

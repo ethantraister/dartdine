@@ -113,26 +113,6 @@ final class PagerTests: XCTestCase {
     /// Rows that slide open to show a button still do: swiping on the row opens it instead of changing tabs.
     func testRowSwipeActionsStillWork() {
         signUp()
-        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Water Polo'")).firstMatch
-        // Lists only make rows as they scroll into view, and the team dinner is under "Coming up".
-        for _ in 0..<6 where !(plan.exists && plan.isHittable) { app.swipeUp(); sleep(1) }
-        XCTAssertTrue(plan.waitForExistence(timeout: 5), "the demo team dinner")
-        // Clear of the bottom bar, so the swipe starts on the row.
-        let bar = app.descendants(matching: .any)["tabBar"]
-        for _ in 0..<4 where plan.frame.maxY > bar.frame.minY - 12 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)))
-            sleep(1)
-        }
-        plan.swipeLeft()
-        sleep(1)
-        snap("after-plan-swipe")
-        XCTAssertTrue(app.buttons["Remove"].waitForExistence(timeout: 3), "the plan row slid open")
-        snap("plan-row-open")
-        XCTAssertTrue(selected("Together"))
-        app.staticTexts["Coming up"].tap()   // a tap elsewhere
-        sleep(1)
-
         app.buttons["tab.Menu"].tap()
         XCTAssertTrue(waitSelected("Menu"))
         // A row of dish cards slides on its own instead of changing tabs.

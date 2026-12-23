@@ -119,7 +119,7 @@ final class SocialTourTests: XCTestCase {
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         XCTAssertTrue(app.textFields["friendSearch"].exists, "with search by name")
-        XCTAssertFalse(app.staticTexts["Groups"].exists, "groups can wait")
+        XCTAssertFalse(app.staticTexts["Groups"].exists, "no groups")
         sleep(1)
         snap("add-friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
@@ -129,48 +129,13 @@ final class SocialTourTests: XCTestCase {
         sleep(3)
         snap("together")
 
-        // Being added to a group is an invite you accept.
-        // Who's at Foco comes first; invites are below it.
-        let atFoco = app.staticTexts["At Foco now"], invitesTitle = app.staticTexts["Invites for you"]
-        XCTAssertTrue(atFoco.waitForExistence(timeout: 5))
-        let join = app.buttons["Join"].firstMatch
-        scrollIntoView(join)
-        XCTAssertTrue(join.waitForExistence(timeout: 5), "a group invite waits on Together")
-        XCTAssertLessThan(atFoco.frame.minY, invitesTitle.exists ? invitesTitle.frame.minY : .infinity, "At Foco now is above the invites")
-        XCTAssertTrue(text(containing: "invited you").exists, "and says who invited you")
-        snap("group-invite")
-        join.tap()
-        sleep(2)
-        XCTAssertFalse(app.buttons["Join"].exists, "joined")
-
-        // Answer an invite, then tap the same answer to take it back.
-        let invite = app.cells.containing(NSPredicate(format: "label CONTAINS 'Window tables on the light side'")).firstMatch
-        scrollIntoView(invite)
-        XCTAssertTrue(invite.waitForExistence(timeout: 5), "a meal invite waits on Together")
-        invite.buttons["Going"].tap()
-        sleep(2)
-        snap("invite-accepted")
-        XCTAssertFalse(app.staticTexts["Invites for you"].exists, "answered invites leave Invites for you")
-        scrollIntoView(invite)
-        invite.buttons["Going"].tap()
-        sleep(2)
-        scrollIntoView(invite)
-        scrollIntoView(app.staticTexts["Invites for you"])
-        XCTAssertTrue(app.staticTexts["Invites for you"].waitForExistence(timeout: 5), "tapping Going again takes it back")
-        XCTAssertTrue(invite.exists, "the plan is back with your invites")
-        snap("rsvp-taken-back")
-        invite.buttons["Going"].tap()
-        sleep(2)
-
-        // A plan's page: who's coming (from different friend groups).
-        scrollIntoView(invite)
-        button("Dinner with Priya").tap()
-        XCTAssertTrue(app.navigationBars["Dinner"].waitForExistence(timeout: 5), "tapping a plan opens it")
-        XCTAssertTrue(text(containing: "Going (").exists, "lists who's going")
-        XCTAssertFalse(app.buttons["Plan chat"].exists, "no chat: plans are talked about in people's own group chats")
-        snap("plan-detail")
-        XCTAssertFalse(app.buttons["Text about this plan"].exists, "no texting a plan from here")
-        back()
+        // Who's at Foco and who's heading over, nothing else: no plans or groups, even though the test server
+        // gives every new account a meal invite and a group invite.
+        XCTAssertTrue(app.staticTexts["At Foco now"].waitForExistence(timeout: 5))
+        XCTAssertFalse(button("Plan a meal").exists, "no planning meals ahead")
+        XCTAssertFalse(app.staticTexts["Invites for you"].exists, "no meal or group invites")
+        XCTAssertFalse(app.staticTexts["Coming up"].exists, "no plans coming up")
+        XCTAssertFalse(app.buttons["Join"].exists, "no group to join")
 
         // Joining a friend who's heading over.
         let coming = app.buttons["I'm coming"].firstMatch
@@ -216,42 +181,10 @@ final class SocialTourTests: XCTestCase {
         for _ in 0..<3 { app.swipeDown() }
         sleep(1)
 
-        button("Plan a meal").tap()
-        sleep(1)
-        button("Tomorrow").tap()
-        XCTAssertTrue(app.staticTexts["Meal: Dinner"].waitForExistence(timeout: 3), "the meal follows from the time")
-        XCTAssertFalse(app.buttons["Just people I pick"].exists, "all your friends, or a group")
-        let note = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Note'")).firstMatch
-        if note.exists { note.tap(); note.typeText("Window tables") }
-        snap("plan-composer")
-        app.buttons["Post"].tap()
-        allowAlerts()
-        sleep(2)
-        app.swipeUp()
-        sleep(1)
-        snap("together-with-plan")
-
-        // Swiping your own plan cancels it right away, with Undo instead of a second "are you sure?".
-        let mine = app.cells.containing(NSPredicate(format: "label BEGINSWITH 'Your '")).firstMatch
-        for _ in 0..<3 where !mine.exists { app.swipeUp() }
-        if mine.exists {
-            scrollIntoView(mine)
-            mine.swipeLeft()
-            app.buttons["Cancel plan"].tap()
-            XCTAssertTrue(app.staticTexts["Plan cancelled"].waitForExistence(timeout: 5), "undo bar appears")
-            XCTAssertFalse(app.sheets.firstMatch.exists, "no confirmation dialog")
-            snap("plan-cancelled-undo")
-            app.buttons["Undo"].tap()
-            sleep(3)
-            XCTAssertTrue(mine.waitForExistence(timeout: 5), "Undo brings the plan back")
-        } else {
-            XCTFail("your own plan shows in Coming up")
-        }
-        for _ in 0..<4 { app.swipeDown() }
-
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch.tap()
         sleep(2)
         snap("friends")
+        XCTAssertFalse(button("New group").exists, "no groups on Friends")
         let accept = button("Accept")
         XCTAssertTrue(accept.waitForExistence(timeout: 3), "friend request with Accept")
         XCTAssertTrue(button("Decline").exists, "and Decline next to it")
@@ -287,6 +220,7 @@ final class SocialTourTests: XCTestCase {
         tab("Me")
         sleep(1)
         snap("me")
+        XCTAssertTrue(app.buttons["Friends"].exists, "Friends, not Friends and groups")
         XCTAssertFalse(text(containing: "Class of").exists, "Me is just your photo and name")
         XCTAssertFalse(button("Invite friends by text").exists, "no inviting by text")
         XCTAssertFalse(app.buttons["Who sees when I'm at Foco"].exists, "everyone's check-ins go to all their friends")
@@ -295,6 +229,8 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(text(containing: "Friends going soon").waitForExistence(timeout: 5), "notification settings")
         XCTAssertTrue(text(containing: "Friends enter Foco").exists, "arrivals, in plain words")
         XCTAssertFalse(app.switches["Messages"].exists, "no message notifications without chats")
+        XCTAssertFalse(app.switches["Meal invites and changes"].exists, "no plan notifications")
+        XCTAssertFalse(app.switches["Group invites and team meals"].exists, "no group notifications")
         snap("notification-settings")
         back()
         sleep(1)
@@ -352,127 +288,6 @@ final class SocialTourTests: XCTestCase {
         snap("auto-left")
     }
 
-
-    /// Plan days ahead (and get turned away at a closed time), and build a club group with someone who isn't a friend.
-    func testPlanAheadAndGroups() {
-        signUp()
-
-        var cal = Calendar(identifier: .gregorian)
-        cal.timeZone = TimeZone(identifier: "America/New_York")!
-        let f = DateFormatter()
-        f.timeZone = cal.timeZone
-        f.dateFormat = "EEEE"
-        let weekday = f.string(from: cal.date(byAdding: .day, value: 3, to: .now)!)
-
-        button("Plan a meal").tap()
-        sleep(1)
-        button(weekday).tap()
-        XCTAssertTrue(app.staticTexts["Meal: Dinner"].waitForExistence(timeout: 3), "6 PM is dinner, picked for you")
-        XCTAssertFalse(app.segmentedControls.firstMatch.exists, "no meal picker to get wrong")
-        // 9 PM: between dinner and Late Night, Foco is closed.
-        app.datePickers.firstMatch.tap()
-        let hour = app.pickerWheels.element(boundBy: 0)
-        if hour.waitForExistence(timeout: 3) {
-            hour.adjust(toPickerWheelValue: "9")
-            app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            XCTAssertTrue(app.staticTexts["Foco is closed then"].waitForExistence(timeout: 3), "a closed time says so")
-            app.buttons["Post"].tap()
-            XCTAssertTrue(closedPopupShown(), "and Post explains it in a popup")
-            app.datePickers.firstMatch.tap()
-            hour.adjust(toPickerWheelValue: "6")
-            app.navigationBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        } else {
-            XCTFail("time wheel")
-        }
-        snap("plan-ahead")
-        app.buttons["Post"].tap()
-        allowAlerts()
-        sleep(2)
-        let planned = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", weekday)).firstMatch
-        for _ in 0..<4 where !planned.exists { app.swipeUp() }
-        XCTAssertTrue(planned.exists, "plan \(weekday) shows up")
-        snap("plan-ahead-listed")
-
-        // The host can change it later.
-        button("Your dinner").tap()
-        XCTAssertTrue(app.buttons["Change time or note"].waitForExistence(timeout: 5), "the host can edit a plan")
-        app.buttons["Change time or note"].tap()
-        XCTAssertTrue(app.navigationBars["Edit plan"].waitForExistence(timeout: 3))
-        let note = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'Note'")).firstMatch
-        note.tap()
-        note.typeText("Upstairs")
-        snap("edit-plan")
-        app.buttons["Save"].tap()
-        XCTAssertTrue(text(containing: "Upstairs").waitForExistence(timeout: 5), "the change shows")
-        back()
-
-        // Swiping away someone else's plan hides it (and RSVPs "can't make it").
-        let teamDinner = app.cells.containing(NSPredicate(format: "label CONTAINS 'Team dinner after practice'")).firstMatch
-        for _ in 0..<4 where !teamDinner.exists { app.swipeUp() }
-        XCTAssertTrue(teamDinner.exists, "demo team dinner is in Coming up")
-        scrollIntoView(teamDinner)
-        snap("team-dinner")
-        teamDinner.swipeLeft()
-        app.buttons["Remove"].tap()
-        sleep(2)
-        XCTAssertFalse(teamDinner.exists, "swiped-away plan is gone")
-        snap("plan-removed")
-        for _ in 0..<4 { app.swipeDown() }
-
-        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Friends'")).firstMatch.tap()
-        sleep(1)
-        button("New group").tap()
-        sleep(1)
-        let name = app.textFields.matching(NSPredicate(format: "placeholderValue BEGINSWITH 'e.g.'")).firstMatch
-        name.tap()
-        name.typeText("Ultimate")
-        XCTAssertTrue(app.buttons["Add photo"].exists, "a group can have a photo; until then, its initials")
-        XCTAssertTrue(app.staticTexts["Your friends, most recent first"].exists, "friends are there to add without searching")
-        let search = app.textFields["Search by name"]
-        search.tap()
-        search.typeText("Theo")
-        let theo = button("Theo")
-        XCTAssertTrue(theo.waitForExistence(timeout: 5), "find a non-friend by search")
-        theo.tap()
-        snap("group-search")
-        app.buttons["Create"].tap()
-        sleep(2)
-        app.buttons.containing(NSPredicate(format: "label CONTAINS 'Ultimate'")).firstMatch.tap()
-        sleep(2)
-        let addFriend = app.buttons["Add Theo as a friend"]
-        XCTAssertTrue(addFriend.waitForExistence(timeout: 5), "Theo accepted the invite, and as a non-friend has Add friend")
-        XCTAssertTrue(app.buttons["Delete group"].exists, "the creator owns the group")
-        XCTAssertFalse(app.buttons["Group chat"].exists, "no group chat: teams already have theirs")
-        XCTAssertTrue(app.buttons["Add photo"].exists, "and can give it a photo")
-        app.buttons["Add photo"].tap()
-        XCTAssertTrue(app.staticTexts["Add group photo"].waitForExistence(timeout: 3), "the options sheet is about the group")
-        app.buttons["Choose photo"].tap()
-        sleep(3)
-        pickFirstPhoto()
-        XCTAssertTrue(app.staticTexts["Move and Scale"].waitForExistence(timeout: 8))
-        app.buttons["Choose"].tap()
-        XCTAssertTrue(app.buttons["Edit photo"].waitForExistence(timeout: 8), "the group photo saves right away")
-        sleep(2)
-        snap("group-photo")
-        XCTAssertFalse(app.buttons["Leave group"].exists, "the owner can't just leave")
-        snap("group-detail")
-        addFriend.tap()
-        sleep(2)
-        XCTAssertFalse(addFriend.exists, "friend request sent")
-        app.buttons["Options for Theo"].tap()
-        XCTAssertTrue(app.buttons["Make owner"].waitForExistence(timeout: 3), "owner can transfer")
-        XCTAssertTrue(app.buttons["Remove from group"].exists, "owner can remove people")
-        snap("group-owner-menu")
-        app.buttons["Make owner"].tap()
-        sleep(1)
-        app.buttons["Make owner"].firstMatch.tap()   // confirm
-        sleep(2)
-        XCTAssertTrue(app.buttons["Leave group"].waitForExistence(timeout: 5), "after handing it off you're a regular member")
-        XCTAssertFalse(app.buttons["Delete group"].exists)
-        snap("group-transferred")
-        back()
-        app.buttons["Done"].tap()
-    }
 
     private func signUp(_ extraArgs: [String] = [], netID: String = "audit.\(Int.random(in: 1000...99999))") {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES"] + extraArgs
@@ -657,8 +472,8 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error pop-up just for being offline")
         let offline = app.staticTexts["No connection. Pull down to try again."]
         XCTAssertTrue(offline.waitForExistence(timeout: 10), "says it's offline instead of spinning")
-        scrollIntoView(app.staticTexts["Invites for you"])
-        XCTAssertTrue(app.staticTexts["Invites for you"].exists, "and shows the plans it last loaded")
+        XCTAssertTrue(app.staticTexts["At Foco now"].exists)
+        XCTAssertTrue(text(containing: "Sam O.").exists, "and shows who it last saw at Foco")
         snap("offline-together")
         tab("Me")
         XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 3), "your profile is there offline")
@@ -737,7 +552,7 @@ final class SocialTourTests: XCTestCase {
         tab("Menu")
         sleep(3)
         // Who's eating is on Together, not the menu (TestFlight feedback): no "Jordan and 4 others are eating dinner"
-        // tonight, or tomorrow when the demo team dinner is once tonight's is over.
+        // tonight, or tomorrow.
         func friendsLine() -> Bool { ["Jordan", "Sam", "Maya", "Theo"].contains { button($0).exists } }
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].exists)
         snap("menu-no-friends-line")
@@ -757,14 +572,6 @@ final class SocialTourTests: XCTestCase {
         snap("dark-going-soon")
         app.buttons["Cancel"].tap()
         sleep(1)
-        let plan = button("Dinner with Priya")
-        if plan.waitForExistence(timeout: 3) {
-            scrollIntoView(plan)
-            plan.tap()
-            sleep(2)
-            snap("dark-plan")
-            back()
-        }
         tab("Menu")
         sleep(4)
         snap("dark-menu")

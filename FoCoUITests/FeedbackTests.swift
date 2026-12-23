@@ -211,7 +211,7 @@ final class FeedbackTests: XCTestCase {
         return Int((minutes.value as? String ?? "").prefix { $0.isNumber }) ?? -1
     }
 
-    /// "Have this be only increments of five for the minutes": Going soon's Custom time, and Plan a meal's time.
+    /// "Have this be only increments of five for the minutes": Going soon's Custom time.
     func testTimesStepByFiveMinutes() {
         signUp()
         finishSignUp()
@@ -230,20 +230,6 @@ final class FeedbackTests: XCTestCase {
         let minute = spunMinute()
         snap("going-soon-wheel")
         XCTAssertEqual(minute % 5, 0, "Going soon's minutes step by five")
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9)).tap()   // closes the wheel
-        sleep(1)
-        app.buttons["Cancel"].tap()
-        sleep(1)
-
-        let plan = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Plan a meal'")).firstMatch
-        plan.tap()
-        let planPicker = app.datePickers.firstMatch
-        XCTAssertTrue(planPicker.waitForExistence(timeout: 3))
-        planPicker.buttons.firstMatch.tap()
-        sleep(1)
-        let planMinute = spunMinute()
-        snap("plan-a-meal-wheel")
-        XCTAssertEqual(planMinute % 5, 0, "Plan a meal's minutes step by five")
     }
 
     /// "Button should be bigger to match modern style": Try again when the menu can't load (it was 28 points tall).

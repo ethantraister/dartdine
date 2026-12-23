@@ -82,7 +82,7 @@ struct PhotoViewer: View {
 }
 
 /// Someone's page, opened by tapping their photo or name (like Instagram): their photo big (tap it to see it full
-/// screen), where they are right now, being friends, and the plans you're both in. Yours has Edit profile.
+/// screen), where they are right now, and being friends. Yours has Edit profile.
 struct PersonProfileView: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
@@ -91,19 +91,12 @@ struct PersonProfileView: View {
     @State private var viewing = false
     @State private var showingMore = false
     @State private var editing = false
-    @State private var openPlan: UUID?
 
     private var isMe: Bool { person.id == social.myId }
     /// The freshest copy, so a new photo or an accepted request shows up here right away.
     private var current: Person { isMe ? (social.me ?? person) : (social.people.first { $0.id == person.id } ?? person) }
     private var relation: String { current.relation ?? "none" }
     private var checkin: Checkin? { social.together.checkins.first { $0.user.id == person.id } }
-    private var plansTogether: [Plan] {
-        guard !isMe else { return [] }
-        return social.upcoming.filter { plan in
-            plan.host.id == person.id || (plan.going + plan.maybe).contains { $0.id == person.id }
-        }
-    }
 
     var body: some View {
         NavigationStack {
@@ -129,20 +122,9 @@ struct PersonProfileView: View {
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
                 }
-
-                if !plansTogether.isEmpty {
-                    Section {
-                        ForEach(plansTogether) { plan in
-                            PlanCard(plan: plan, prominent: false) { openPlan = plan.id }
-                        }
-                    } header: {
-                        SectionTitle("Plans together")
-                    }
-                }
             }
             .onBackdrop()
             .navigationBarTitleDisplayMode(.inline)
-            .navigationDestination(item: $openPlan) { PlanDetailView(planId: $0) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
                 if !isMe {
@@ -255,6 +237,6 @@ private struct OpensProfile: ViewModifier {
 }
 
 extension View {
-    /// Tap to open this person's page (their photo big, being friends, plans together).
+    /// Tap to open this person's page (their photo big, where they are, being friends).
     func opensProfile(_ person: Person) -> some View { modifier(OpensProfile(person: person)) }
 }

@@ -23,7 +23,6 @@ final class SocialStore {
     }
     private(set) var together = Together()
     private(set) var people: [Person] = []
-    private(set) var groups: [SocialGroup] = []
     private(set) var blocked: [Person] = []
     private(set) var loadedTogether = false
     /// Loading Together failed with nothing saved to show, so its screens offer Try again instead of spinning.
@@ -31,20 +30,16 @@ final class SocialStore {
     private(set) var loadedPeople = false
     /// The last request couldn't reach the server. Screens say so instead of spinning.
     private(set) var isOffline = false
-    /// Other people's plans you swiped away; kept on this phone only.
-    private(set) var hiddenPlans: Set<UUID> = Set((UserDefaults.standard.stringArray(forKey: "hiddenPlans") ?? []).compactMap(UUID.init))
     /// Just made a profile: signing up ends on "Add your friends", since seeing friends at Foco is the point.
     var showWelcome = false
     /// This phone's push token, once iOS hands it over.
     private var deviceToken: String? = UserDefaults.standard.string(forKey: "deviceToken")
     var errorMessage: String?
 
-    /// A short note at the bottom of the screen, like "Plan cancelled · Undo", instead of asking "are you sure?" first.
+    /// A short note at the bottom of the screen, like "Blocked Maya. You can unblock them in Settings."
     struct Toast: Identifiable {
         let id = UUID()
         let message: String
-        var actionTitle: String? = nil
-        var action: (() async -> Void)? = nil
     }
     /// Several tabs can show the toast at once, so it times out here rather than in a view, where a hidden tab
     /// tearing down its copy would cut it short for the screen you're looking at.
@@ -53,7 +48,7 @@ final class SocialStore {
             guard let toast, toast.id != oldValue?.id else { return }
             UIAccessibility.post(notification: .announcement, argument: toast.message)
             Task { [weak self] in
-                try? await Task.sleep(for: .seconds(toast.action == nil ? 4 : 6))
+                try? await Task.sleep(for: .seconds(4))
                 if self?.toast?.id == toast.id { self?.toast = nil }
             }
         }
@@ -64,7 +59,7 @@ final class SocialStore {
     var email: String? { client.session?.email }
 
     private static let meKey = "me.v1"
-    /// Who's at Foco and upcoming plans, saved so the Together tab opens with them even without a connection.
+    /// Who's at Foco and heading over, saved so the Together tab opens with them even without a connection.
     private static var togetherCache: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("together.v1.json")
     }
@@ -72,9 +67,7 @@ final class SocialStore {
     private init() {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-resetForUITests") {
-            hiddenPlans = []
             UserDefaults.standard.removeObject(forKey: Self.meKey)
-            UserDefaults.standard.removeObject(forKey: "recentPeople")
         }
         #endif
         guard let session = client.session else { return }
@@ -92,9 +85,8 @@ final class SocialStore {
     private func loadSavedTogether() {
         guard let data = try? Data(contentsOf: Self.togetherCache),
               var saved = try? JSONDecoder().decode(Together.self, from: data) else { return }
-        // Nothing stale: check-ins that have run out and plans that are over are dropped.
+        // Nothing stale: check-ins that have run out are dropped.
         saved.checkins.removeAll { $0.expiresAt <= .now }
-        saved.plans.removeAll { $0.startsAt < Date.now.addingTimeInterval(-90 * 60) }
         together = saved
         loadedTogether = true
     }
@@ -127,39 +119,9 @@ final class SocialStore {
 
     var closeFriends: [Person] { friends.filter(\.isClose) }
 
-    /// Friends you've eaten with or invited lately come first; then everyone else by name.
-    var recentFriends: [Person] {
-        var last = recentPeople
-        func note(_ id: UUID, _ date: Date) { last[id] = max(last[id] ?? .distantPast, date) }
-        for plan in together.plans where plan.host.id == myId || plan.status(of: myId) != nil {
-            if plan.host.id != myId { note(plan.host.id, plan.startsAt) }
-            for m in plan.members where m.user.id != myId { note(m.user.id, plan.startsAt) }
-        }
-        return friends.sorted { a, b in
-            let (x, y) = (last[a.id] ?? .distantPast, last[b.id] ?? .distantPast)
-            return x != y ? x > y : a.name.localizedCaseInsensitiveCompare(b.name) == .orderedAscending
-        }
-    }
+    /// Friend requests waiting for you: the number on Together's tab.
+    var togetherBadge: Int { incoming.count }
 
-    /// People you picked for a plan or group, and when. Kept on this phone for "recent friends".
-    private var recentPeople: [UUID: Date] {
-        let raw = UserDefaults.standard.dictionary(forKey: "recentPeople") as? [String: Double] ?? [:]
-        return Dictionary(raw.compactMap { k, v in UUID(uuidString: k).map { ($0, Date(timeIntervalSince1970: v)) } }, uniquingKeysWith: max)
-    }
-
-    private func noteRecent(_ ids: [UUID]) {
-        var raw = UserDefaults.standard.dictionary(forKey: "recentPeople") as? [String: Double] ?? [:]
-        for id in ids { raw[id.uuidString] = Date.now.timeIntervalSince1970 }
-        UserDefaults.standard.set(raw, forKey: "recentPeople")
-    }
-
-    var joinedGroups: [SocialGroup] { groups.filter { $0.hasJoined(myId) } }
-    var groupInvites: [SocialGroup] { groups.filter { !$0.hasJoined(myId) } }
-    /// The Together tab's badge: meal invites, group invites, and friend requests.
-    var togetherBadge: Int { invites.count + groupInvites.count + incoming.count }
-
-    var invites: [Plan] { together.plans.filter { $0.status(of: myId) == .invited && !hiddenPlans.contains($0.id) } }
-    var upcoming: [Plan] { together.plans.filter { $0.status(of: myId) != .invited && !hiddenPlans.contains($0.id) } }
     private var myRow: Checkin? { together.checkins.first { $0.user.id == myId } }
     var myCheckin: Checkin? { myRow.flatMap { $0.isHeading ? nil : $0 } }
     var myHeading: Checkin? { myRow.flatMap { $0.isHeading ? $0 : nil } }
@@ -194,6 +156,7 @@ final class SocialStore {
                 noteUse(.open)
                 await registerDevice()
                 await refreshAll()
+                await turnOffPlanAndGroupNotifications()
             } else {
                 me = nil
                 phase = .needsProfile
@@ -207,7 +170,7 @@ final class SocialStore {
         }
     }
 
-    /// When the app comes back to the foreground. Who's at Foco always; friends and groups if it's been a few minutes.
+    /// When the app comes back to the foreground. Who's at Foco always; friends if it's been a few minutes.
     func resume() async {
         switch phase {
         case .loading: await bootstrap()
@@ -288,7 +251,7 @@ final class SocialStore {
         }
     }
 
-    /// A square photo (profile or group) into your own folder, under a new name each time so nobody sees a cached old one.
+    /// A square profile photo into your own folder, under a new name each time so nobody sees a cached old one.
     private func uploadSquarePhoto(_ image: UIImage, kind: String) async throws -> String {
         guard let id = myId, let jpeg = image.squareAvatar() else { throw APIError.server("Couldn't use that photo. Try another one.") }
         let path = "\(id.uuidString.lowercased())/\(kind)-\(UUID().uuidString.lowercased()).jpg"
@@ -325,7 +288,6 @@ final class SocialStore {
         me = nil
         together = Together()
         people = []
-        groups = []
         blocked = []
         loadedTogether = false
         togetherFailed = false
@@ -333,11 +295,9 @@ final class SocialStore {
         toast = nil
         isOffline = false
         try? FileManager.default.removeItem(at: Self.togetherCache)
-        hiddenPlans = []
         showWelcome = false
         notifySettings = NotifySettings()
         for key in ["hiddenPlans", "reportedMessages", "recentPeople"] { UserDefaults.standard.removeObject(forKey: key) }
-        MaybeReminders.cancelAll()
     }
 
     // MARK: Loading
@@ -346,8 +306,7 @@ final class SocialStore {
         lastFullRefresh = .now
         async let a: Void = refreshTogether()
         async let b: Void = refreshPeople()
-        async let c: Void = refreshGroups()
-        _ = await (a, b, c)
+        _ = await (a, b)
     }
 
     func refreshTogether() async {
@@ -358,8 +317,6 @@ final class SocialStore {
             saveTogether()
         }
         togetherFailed = !ok && !loadedTogether
-        // There's no Maybe anymore: clear reminders left from before.
-        if loadedTogether { MaybeReminders.cancelAll() }
     }
 
     func refreshPeople() async {
@@ -367,16 +324,6 @@ final class SocialStore {
         await run(silent: true) {
             people = try await client.rpc("my_people")
             loadedPeople = true
-        }
-    }
-
-    func refreshGroups() async {
-        guard phase == .ready else { return }
-        await run(silent: true) {
-            groups = try await client.select("groups", [
-                "select": "id,name,emoji,photo_path,created_by,group_members(user_id,role,status,invited_by,profiles!group_members_user_id_fkey(id,name,emoji,photo_path,class_year))",
-                "order": "name",
-            ])
         }
     }
 
@@ -397,11 +344,6 @@ final class SocialStore {
     private func setMyCheckin(_ checkin: Checkin?) {
         together.checkins.removeAll { $0.user.id == myId }
         if let checkin { together.checkins.insert(checkin, at: 0) }
-    }
-
-    private func replacePlan(_ id: UUID, with plan: Plan?) {
-        guard let i = together.plans.firstIndex(where: { $0.id == id }) else { return }
-        if let plan { together.plans[i] = plan } else { together.plans.remove(at: i) }
     }
 
     @discardableResult
@@ -484,120 +426,7 @@ final class SocialStore {
         await refreshTogether()
     }
 
-    func createPlan(meal: Meal, startsAt: Date, note: String, audience: Audience, group: UUID?, invitees: [UUID]) async -> Bool {
-        var values: [String: Any] = ["meal": meal.rawValue, "starts_at": SupabaseClient.isoString(startsAt), "audience": audience.rawValue]
-        if !note.trimmingCharacters(in: .whitespaces).isEmpty { values["note"] = note }
-        if let group { values["group_id"] = group.uuidString }
-        let ok = await run {
-            let data = try await client.insert("plans", values, returning: true)
-            struct Row: Decodable { let id: UUID }
-            guard let plan = try SupabaseClient.decoder.decode([Row].self, from: data).first else { return }
-            for person in invitees {
-                try await client.insert("plan_members", ["plan_id": plan.id.uuidString, "user_id": person.uuidString, "status": "invited"])
-            }
-        }
-        if ok {
-            noteRecent(invitees)
-            noteUse(.plan)
-        }
-        await refreshTogether()
-        return ok
-    }
-
-    /// The host changes the time, meal, or note. Everyone's answers stay, and they get a notification.
-    func updatePlan(_ plan: Plan, meal: Meal, startsAt: Date, note: String) async -> Bool {
-        let trimmed = note.trimmingCharacters(in: .whitespaces)
-        let ok = await run {
-            try await client.update("plans", where: ["id": "eq.\(plan.id.uuidString)"], [
-                "meal": meal.rawValue,
-                "starts_at": SupabaseClient.isoString(startsAt),
-                "note": trimmed.isEmpty ? NSNull() : trimmed as Any,
-            ])
-        }
-        await refreshTogether()
-        return ok
-    }
-
-    /// Answer a plan. Tapping the answer you already gave takes it back: an invite goes back to unanswered,
-    /// and on an open plan your answer is removed, as if you'd never seen it. `toggle: false` always sets it.
-    func respond(_ plan: Plan, _ status: RSVP, toggle: Bool = true) async {
-        guard let id = myId else { return }
-        let current = together.plans.first { $0.id == plan.id } ?? plan
-        let row = ["plan_id": "eq.\(plan.id.uuidString)", "user_id": "eq.\(id.uuidString)"]
-        let takingBack = toggle && current.status(of: id) == status
-        if let me {
-            if !takingBack { replacePlan(plan.id, with: current.setting(status, for: me)) }
-            else if current.wasInvited(id) { replacePlan(plan.id, with: current.setting(.invited, for: me)) }
-            else { replacePlan(plan.id, with: current.removing(me)) }
-        }
-        let ok = await run {
-            if takingBack {
-                if current.wasInvited(id) {
-                    try await client.update("plan_members", where: row, ["status": "invited", "updated_at": SupabaseClient.isoString(.now)])
-                } else {
-                    try await client.delete("plan_members", where: row)
-                }
-            } else if current.status(of: id) == nil {
-                try await client.insert("plan_members", ["plan_id": plan.id.uuidString, "user_id": id.uuidString, "status": status.rawValue])
-            } else {
-                try await client.update("plan_members", where: row, ["status": status.rawValue, "updated_at": SupabaseClient.isoString(.now)])
-            }
-        }
-        if !ok { replacePlan(plan.id, with: current) } else if !takingBack { noteUse(.rsvp) }
-        await refreshTogether()
-    }
-
-    func invite(_ people: [UUID], to plan: Plan) async {
-        let ok = await run {
-            for person in people {
-                try await client.insert("plan_members", ["plan_id": plan.id.uuidString, "user_id": person.uuidString, "status": "invited"])
-            }
-        }
-        if ok { noteRecent(people) }
-        await refreshTogether()
-    }
-
-    /// Swiping away someone else's plan tells the host you can't make it, then hides it from your list.
-    func hide(_ plan: Plan) async {
-        let previous = plan.status(of: myId)
-        setHidden(plan.id, true)
-        let declining = Task { await respond(plan, .declined, toggle: false) }
-        toast = Toast(message: "Removed \(plan.host.firstName)'s plan", actionTitle: "Undo") { [weak self] in
-            await declining.value
-            guard let self, let id = self.myId else { return }
-            self.setHidden(plan.id, false)
-            await self.run {
-                let row = ["plan_id": "eq.\(plan.id.uuidString)", "user_id": "eq.\(id.uuidString)"]
-                if let previous {
-                    try await self.client.update("plan_members", where: row, ["status": previous.rawValue, "updated_at": SupabaseClient.isoString(.now)])
-                } else {
-                    try await self.client.delete("plan_members", where: row)
-                }
-            }
-            await self.refreshTogether()
-        }
-        await declining.value
-    }
-
-    private func setHidden(_ plan: UUID, _ hidden: Bool) {
-        if hidden { hiddenPlans.insert(plan) } else { hiddenPlans.remove(plan) }
-        UserDefaults.standard.set(hiddenPlans.map(\.uuidString), forKey: "hiddenPlans")
-    }
-
-    /// Cancels right away and offers Undo for a few seconds, instead of asking first.
-    func cancel(_ plan: Plan) async {
-        replacePlan(plan.id, with: nil)
-        let cancelling = Task { await run { try await client.update("plans", where: ["id": "eq.\(plan.id.uuidString)"], ["cancelled": true]) } }
-        toast = Toast(message: "Plan cancelled", actionTitle: "Undo") { [weak self] in
-            guard await cancelling.value, let self else { return }
-            await self.run { try await self.client.update("plans", where: ["id": "eq.\(plan.id.uuidString)"], ["cancelled": false]) }
-            await self.refreshTogether()
-        }
-        if !(await cancelling.value) { toast = nil }
-        await refreshTogether()
-    }
-
-    // MARK: Friends & groups
+    // MARK: Friends
 
     func search(_ q: String) async -> [Person] {
         var out: [Person] = []
@@ -681,112 +510,6 @@ final class SocialStore {
         if !ok, let i = people.firstIndex(where: { $0.id == person.id }) { people[i].close = !close }
     }
 
-    /// `groupId` is made by the new-group screen, so its preview shows the group's real initials color.
-    /// Everyone picked gets an invite; they're in once they accept.
-    func createGroup(id groupId: UUID, name: String, photo: UIImage?, members: [UUID]) async -> Bool {
-        guard let id = myId else { return false }
-        let ok = await run {
-            let photoPath = try await photo.asyncMap { try await uploadSquarePhoto($0, kind: "group") }
-            var values: [String: Any] = ["id": groupId.uuidString, "name": name, "created_by": id.uuidString]
-            if let photoPath { values["photo_path"] = photoPath }
-            do {
-                try await client.insert("groups", values)
-            } catch {
-                if let photoPath { try? await client.deletePhotos([photoPath]) }
-                throw error
-            }
-            for member in members {
-                try await client.insert("group_members", ["group_id": groupId.uuidString, "user_id": member.uuidString])
-            }
-        }
-        if ok {
-            noteRecent(members)
-            noteUse(.group)
-        }
-        await refreshGroups()
-        return ok
-    }
-
-    /// Owner only (the database enforces it). A new photo, or nil to go back to initials.
-    @discardableResult
-    func setPhoto(_ image: UIImage?, for group: SocialGroup) async -> Bool {
-        let old = group.photoPath
-        let ok = await run {
-            let path = try await image.asyncMap { try await uploadSquarePhoto($0, kind: "group") }
-            do {
-                try await client.update("groups", where: ["id": "eq.\(group.id.uuidString)"], ["photo_path": path.map { $0 as Any } ?? NSNull()])
-            } catch {
-                if let path { try? await client.deletePhotos([path]) }
-                throw error
-            }
-        }
-        if ok, let old, isMine(old) { try? await client.deletePhotos([old]) }
-        await refreshGroups()
-        await refreshTogether()
-        return ok
-    }
-
-    /// A photo in your own folder, which only you can delete.
-    private func isMine(_ path: String) -> Bool {
-        guard let id = myId else { return false }
-        return path.hasPrefix(id.uuidString.lowercased() + "/")
-    }
-
-    /// Invites people to a group; each one is in once they accept.
-    func add(_ members: [UUID], to group: SocialGroup) async {
-        let ok = await run {
-            for member in members {
-                try await client.insert("group_members", ["group_id": group.id.uuidString, "user_id": member.uuidString])
-            }
-        }
-        if ok { noteRecent(members) }
-        await refreshGroups()
-    }
-
-    func acceptInvite(to group: SocialGroup) async {
-        guard let id = myId else { return }
-        await run {
-            try await client.update("group_members", where: ["group_id": "eq.\(group.id.uuidString)", "user_id": "eq.\(id.uuidString)"],
-                                    ["status": "joined"])
-        }
-        await refreshGroups()
-        await refreshTogether()
-    }
-
-    func declineInvite(to group: SocialGroup) async {
-        guard let id = myId else { return }
-        groups.removeAll { $0.id == group.id }
-        await run { try await client.delete("group_members", where: ["group_id": "eq.\(group.id.uuidString)", "user_id": "eq.\(id.uuidString)"]) }
-        await refreshGroups()
-    }
-
-    func leave(_ group: SocialGroup) async {
-        guard let id = myId else { return }
-        groups.removeAll { $0.id == group.id }
-        await run { try await client.delete("group_members", where: ["group_id": "eq.\(group.id.uuidString)", "user_id": "eq.\(id.uuidString)"]) }
-        await refreshGroups()
-        await refreshTogether()
-    }
-
-    // Owner only (the database enforces it too).
-    func remove(_ person: UUID, from group: SocialGroup) async {
-        await run { try await client.delete("group_members", where: ["group_id": "eq.\(group.id.uuidString)", "user_id": "eq.\(person.uuidString)"]) }
-        await refreshGroups()
-    }
-
-    func transfer(_ group: SocialGroup, to person: UUID) async {
-        await run { try await client.rpcVoid("transfer_group", ["g": group.id.uuidString, "new_owner": person.uuidString]) }
-        await refreshGroups()
-    }
-
-    func delete(_ group: SocialGroup) async {
-        groups.removeAll { $0.id == group.id }
-        let ok = await run { try await client.delete("groups", where: ["id": "eq.\(group.id.uuidString)"]) }
-        if ok, let photo = group.photoPath, isMine(photo) { try? await client.deletePhotos([photo]) }
-        await refreshGroups()
-        await refreshTogether()
-    }
-
     // MARK: Notifications
 
     private(set) var notifySettings = NotifySettings()
@@ -799,11 +522,11 @@ final class SocialStore {
         }
     }
 
-    func save(_ settings: NotifySettings) async {
+    func save(_ settings: NotifySettings, silent: Bool = false) async {
         guard let id = myId else { return }
         let before = notifySettings
         notifySettings = settings
-        let ok = await run {
+        let ok = await run(silent: silent) {
             try await client.insert("notify_settings", [
                 "user_id": id.uuidString, "going": settings.going.rawValue, "arrivals": settings.arrivals.rawValue,
                 "joins": settings.joins, "plans": settings.plans, "groups": settings.groups, "messages": settings.messages,
@@ -811,6 +534,17 @@ final class SocialStore {
             ], upsert: true)
         }
         if !ok { notifySettings = before }
+    }
+
+    /// Plans and groups aren't in the app anymore, but someone on an older version can still invite you, and the
+    /// server would tell you about it. Those two notifications are switched off for you, once; nothing is deleted.
+    private func turnOffPlanAndGroupNotifications() async {
+        await loadNotifySettings()
+        guard notifySettings.plans || notifySettings.groups else { return }
+        var settings = notifySettings
+        settings.plans = false
+        settings.groups = false
+        await save(settings, silent: true)
     }
 
     /// iOS gave this phone a push token (it can change); the server needs it to reach you.
@@ -835,7 +569,7 @@ final class SocialStore {
     /// The things counted, once a day each (migration 011).
     enum Feature: String {
         case open, menu, together, goingSoon = "going_soon", join, checkin, autoCheckin = "auto_checkin"
-        case plan, rsvp, alert, friend, group, textPlan = "text_plan"
+        case alert, friend
     }
 
     /// Notes that you used something today: one row per feature per day, with no times, places, or content, so we
@@ -872,22 +606,6 @@ final class SocialStore {
     }
 }
 
-extension Plan {
-    /// The same plan with your RSVP changed, for showing it before the server answers.
-    func setting(_ status: RSVP, for person: Person) -> Plan {
-        var members = self.members.filter { $0.user.id != person.id }
-        members.append(PlanMember(user: person, status: status, wasInvited: wasInvited(person.id)))
-        return Plan(id: id, meal: meal, startsAt: startsAt, note: note, audience: audience, cancelled: cancelled,
-                    group: group, host: host, members: members)
-    }
-
-    /// The same plan without your answer (taking back an answer on an open plan).
-    func removing(_ person: Person) -> Plan {
-        Plan(id: id, meal: meal, startsAt: startsAt, note: note, audience: audience, cancelled: cancelled,
-             group: group, host: host, members: members.filter { $0.user.id != person.id })
-    }
-}
-
 extension UIImage {
     /// Center-cropped to a 600 px square for profile photos.
     func squareAvatar() -> Data? {
@@ -905,10 +623,3 @@ extension UIImage {
     }
 }
 
-extension Optional {
-    /// `map` for an async transform: nil stays nil.
-    func asyncMap<T>(_ transform: (Wrapped) async throws -> T) async rethrows -> T? {
-        guard let self else { return nil }
-        return try await transform(self)
-    }
-}
