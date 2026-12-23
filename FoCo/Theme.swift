@@ -19,23 +19,17 @@ enum Theme {
     }
 }
 
-/// Forest Green banner for the welcome and sign-in screens, with Dartmouth Dining's logo (pending their approval:
-/// internal builds only until they say yes).
+/// Forest Green banner for the welcome and sign-in screens, with the Dart Dine logo (the white pin on a plate, as on
+/// the app icon; no Dartmouth or Dining marks).
 struct BrandHeader: View {
     let title: String
     var subtitle: String? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Group {
-                if UIImage(named: "DiningLogo") != nil {
-                    Image("DiningLogo").resizable().scaledToFit()   // Dartmouth Dining's logo, shown unaltered
-                } else {
-                    Image(systemName: "fork.knife").resizable().scaledToFit().padding(6)
-                }
-            }
-            .frame(width: 52, height: 52)
-            .accessibilityHidden(true)
+            Image("LogoMark").resizable().scaledToFit()
+                .frame(width: 52, height: 52)
+                .accessibilityHidden(true)
             Text(title).font(.title.weight(.bold)).fixedSize(horizontal: false, vertical: true)
             if let subtitle { Text(subtitle).opacity(0.85) }
         }
