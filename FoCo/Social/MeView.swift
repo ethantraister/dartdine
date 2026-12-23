@@ -178,7 +178,7 @@ enum AppInfo {
         return URL(string: "mailto:\(address)?subject=Dart%20Dine%20app%20\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
     }
 
-    /// PRIVACY_POLICY_URL in Info.plist (the hosted docs/privacy.html); shown as "Privacy policy" once it's set.
+    /// PRIVACY_POLICY_URL in Info.plist (site/privacy.html, at dartdine.com/privacy); shown as "Privacy policy" once it's set.
     /// The App Store needs a privacy policy link inside the app.
     static var privacyPolicy: URL? {
         let address = (Bundle.main.object(forInfoDictionaryKey: "PRIVACY_POLICY_URL") as? String ?? "").trimmingCharacters(in: .whitespaces)

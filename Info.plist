@@ -17,6 +17,8 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>PRIVACY_POLICY_URL</key>
+	<string>https://dartdine.com/privacy</string>
 	<key>REVIEW_NETID</key>
 	<string>focoreview</string>
 	<key>SUPABASE_ANON_KEY</key>
@@ -24,7 +26,7 @@
 	<key>SUPABASE_URL</key>
 	<string>https://nfvzzxnqnogmhmiluszg.supabase.co</string>
 	<key>SUPPORT_EMAIL</key>
-	<string>focosocial.app@gmail.com</string>
+	<string>support@dartdine.com</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>fetch</string>

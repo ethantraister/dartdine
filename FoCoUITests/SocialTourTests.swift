@@ -569,9 +569,10 @@ final class SocialTourTests: XCTestCase {
         app.buttons["Settings"].tap()
         let blockedPeople = app.buttons["Blocked people"]
         XCTAssertTrue(blockedPeople.waitForExistence(timeout: 3), "blocked people are in Settings")
-        // A way to reach us (and the privacy policy, once it's hosted) is in Settings too.
+        // A way to reach us and the privacy policy (dartdine.com/privacy) are in Settings too.
         let contact = app.descendants(matching: .any)["Contact us"]   // a button, or (iOS 27) a link
         XCTAssertTrue(contact.exists, "a way to reach us, in Settings")
+        XCTAssertTrue(app.descendants(matching: .any)["Privacy policy"].exists, "the privacy policy, in Settings")
         XCTAssertFalse(app.buttons["About"].exists, "no About page")
         snap("settings")
         XCTAssertFalse(app.buttons["Edit profile"].exists, "editing your profile is on Me")

@@ -20,7 +20,7 @@ As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the ap
    - Should students' food requests come back, and to whom (an address at Dining)?
    - Would a Dining dietitian review the allergen wording?
    - Promotion: table tents or QR codes at Foco on launch day?
-2. **Privacy policy and support pages online.** Apple needs both URLs. `docs/privacy.html` is ready. Options: Dining's site, your own domain, or a public GitHub Pages site (I can set that up if you OK making those pages public). Then I add the privacy link to About.
+2. **Privacy policy and support pages online.** Apple needs both URLs. `site/` (dartdine.com: landing, privacy, support) is ready to upload to Cloudflare Pages. Options: Dining's site, your own domain, or a public GitHub Pages site (I can set that up if you OK making those pages public). Then I add the privacy link to About.
 3. **Email that can handle launch day.**
    - Gmail sends a few hundred emails a day at most, and Supabase's default email rate limit is low (Authentication → Rate Limits; raise it).
    - Better: a domain plus a sending service (Resend, Postmark, Amazon SES), set as Supabase's SMTP.
