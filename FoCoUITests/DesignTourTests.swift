@@ -82,6 +82,8 @@ final class DesignTourTests: XCTestCase {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
         // With SAMPLE_MENU set (TEST_RUNNER_SAMPLE_MENU=1), a sample week instead of Dining's live menu.
         if ProcessInfo.processInfo.environment["SAMPLE_MENU"] != nil { app.launchArguments.append("-sampleMenu") }
+        // With APPSTORE set (TEST_RUNNER_APPSTORE=1), no "local test server" note, for App Store screenshots.
+        if ProcessInfo.processInfo.environment["APPSTORE"] != nil { app.launchArguments.append("-appStoreShots") }
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(2)

@@ -358,6 +358,16 @@ struct Avatar: View {
 }
 
 struct DemoBanner: View {
+    /// App Store screenshots use the test server's made-up students but leave this note out (launch with
+    /// -appStoreShots; debug builds only).
+    static var hidden: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-appStoreShots")
+        #else
+        false
+        #endif
+    }
+
     var body: some View {
         Label("Local test server: these people and check-ins are made up so you can try things out.", systemImage: "testtube.2")
             .font(.footnote)

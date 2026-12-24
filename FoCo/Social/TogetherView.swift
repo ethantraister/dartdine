@@ -134,7 +134,7 @@ struct TogetherView: View {
                 }
             }
 
-            if social.isLocalDemo {
+            if social.isLocalDemo && !DemoBanner.hidden {
                 DemoBanner().padding(.top, Space.xl)
             }
         }
