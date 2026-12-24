@@ -46,7 +46,7 @@ final class PagerTests: XCTestCase {
         }
 
         // Tapping the status bar still scrolls the page on screen back to the top.
-        let today = app.buttons["Day"]
+        let today = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Today'")).firstMatch
         XCTAssertTrue(today.isHittable)
         app.swipeUp(); app.swipeUp(); sleep(1)
         XCTAssertFalse(today.exists && today.isHittable, "scrolled down")
@@ -132,7 +132,7 @@ final class PagerTests: XCTestCase {
         // Which stations have more than their row shows depends on the day's menu: look through this meal, then others.
         for meal in ["", "Lunch", "Breakfast", "Dinner"] where !inView() {
             if !meal.isEmpty {
-                for _ in 0..<10 where !app.buttons["Search this week"].exists { app.swipeDown() }
+                for _ in 0..<10 where !app.textFields["menuSearch"].exists { app.swipeDown() }
                 app.buttons[meal].tap(); sleep(3)
             }
             for _ in 0..<12 where !inView() { app.swipeUp(); sleep(1) }
@@ -163,11 +163,11 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
         sleep(1)
 
-        // Across the meal's name at the top, where nothing slides on its own, a sideways swipe changes tabs.
-        let search = app.buttons["Search this week"]
+        // Just under the search field, where nothing slides on its own, a sideways swipe changes tabs.
+        let search = app.textFields["menuSearch"]
         for _ in 0..<8 where !search.exists { app.swipeDown() }
         sleep(1)
-        let top = search.frame.midY / app.frame.height
+        let top = (search.frame.maxY + 8) / app.frame.height
         swipe(left: true, y: top)
         snap("after-top-swipe-left")
         XCTAssertTrue(waitSelected("Me"), "swiping across the top of the menu changes tabs")
@@ -224,7 +224,7 @@ final class PagerTests: XCTestCase {
         snap("dish-open")
         app.buttons["tab.Menu"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
-        XCTAssertTrue(app.buttons["Search this week"].waitForExistence(timeout: 3), "at its top")
+        XCTAssertTrue(app.textFields["menuSearch"].waitForExistence(timeout: 3), "at its top")
         snap("menu-again")
     }
 

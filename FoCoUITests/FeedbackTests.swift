@@ -307,9 +307,9 @@ final class FeedbackTests: XCTestCase {
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu says what it's hiding")
         sleep(2)
         snap("diet-line")
-        let picker = app.buttons["Breakfast"]
-        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal tabs, not centered")
-        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under them")
+        let picker = app.segmentedControls.firstMatch
+        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal picker, not centered")
+        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under it")
         line.tap()
         let paused = app.buttons["Showing everything"]
         XCTAssertTrue(paused.waitForExistence(timeout: 3), "one tap shows everything")

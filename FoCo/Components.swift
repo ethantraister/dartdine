@@ -266,8 +266,6 @@ struct SearchField: View {
     let prompt: String
     /// For finding it in tests.
     let id: String
-    /// Called on Cancel (the menu closes its search then).
-    var onCancel: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 10) {
@@ -295,11 +293,10 @@ struct SearchField: View {
             .contentShape(.capsule)
             .onTapGesture { focused.wrappedValue = true }
 
-            if focused.wrappedValue || !text.isEmpty || onCancel != nil {
+            if focused.wrappedValue || !text.isEmpty {
                 Button("Cancel") {
                     text = ""
                     focused.wrappedValue = false
-                    onCancel?()
                 }
                 .transition(.move(edge: .trailing).combined(with: .opacity))
             }

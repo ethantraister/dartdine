@@ -57,16 +57,6 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// When it's served, for the menu's header: "4:00–8:30 PM".
-    var hours: String {
-        switch self {
-        case .breakfast: "7:30–11:00 AM"
-        case .lunch: "11:00 AM–4:00 PM"
-        case .dinner: "4:00–8:30 PM"
-        case .lateNight: "9:30 PM–1:30 AM"
-        }
-    }
-
     /// The meal Foco is serving right now, if any, and when it ends.
     static func serving(at date: Date = .now) -> (meal: Meal, ends: Date)? {
         let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: date)

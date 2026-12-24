@@ -557,8 +557,7 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].exists)
         snap("menu-no-friends-line")
         XCTAssertFalse(friendsLine(), "no friends line on tonight's menu")
-        button("Day").tap()
-        app.buttons["Tomorrow"].firstMatch.tap()
+        button("Tomorrow").tap()
         sleep(2)
         XCTAssertFalse(friendsLine(), "or tomorrow's")
     }

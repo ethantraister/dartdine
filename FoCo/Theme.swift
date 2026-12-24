@@ -296,6 +296,11 @@ enum Theme {
         UINavigationBar.appearance().standardAppearance = scrolled
         UINavigationBar.appearance().scrollEdgeAppearance = bar
         UINavigationBar.appearance().compactAppearance = scrolled
+        // Segmented pickers (the menu's meals): the picked one in ink, like picked chips.
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = UIColor(Color.ink)
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.page)], for: .selected)
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.ink)], for: .normal)
     }
 
     /// SF Pro Rounded Heavy at a text style's size, so it still grows with Dynamic Type.

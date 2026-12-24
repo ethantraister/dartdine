@@ -34,7 +34,7 @@ See which friends are at Foco, and what's on. Two things, done well: **Foco** (w
 | Tab | What it does |
 |---|---|
 | **Foco** (first tab; the app opens here when signed in) | The meal that's on and until when · Foco as one room with friends as pins, and who's heading over at the door · the same people as rows, with "I'm coming" · "I'm heading over" (15 min, 30 min, 1 hour, or a time you pick; which side) · "I'm already here" (check in by hand) when automatic check-in isn't on |
-| **Menu** | The meal in big type with its day and hours (tap for another day), search and the food-alerts bell beside it, then Breakfast · Lunch · Dinner · Late Night as tabs. Desserts first, then each station's main dishes in a row you slide, ending in See all for its sides and everyday items (pizza counts as everyday). Who's eating is on Foco, not here |
+| **Menu** | Search this week with the food-alerts bell beside it, the next seven days, and Breakfast · Lunch · Dinner · Late Night. Desserts first, then each station's main dishes in a row you slide, ending in See all for its sides and everyday items (pizza counts as everyday). Who's eating is on Foco, not here |
 | **Me** | Profile, friends, check in automatically, diet, food alerts, notifications, the privacy policy and Contact us at the bottom, sign out, delete account |
 
 Food alerts (follow a food, see when it's on next) open from the bell on the menu, or by swiping right on a dish. There's no in-app chat: conversations stay in the group chats people already have. Press and hold anyone's name to report (an email to `SUPPORT_EMAIL`) or block them. Signing up ends on "Add your friends" (skippable), since seeing friends at Foco is the point.
