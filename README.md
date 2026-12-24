@@ -3,9 +3,9 @@
 **An iPhone app for Dartmouth students: see which friends are eating at Foco ('53 Commons), meet up, and check what's on the menu.** Native SwiftUI on a Supabase (PostgreSQL) backend, built and shipped through TestFlight by one person in fall 2026.
 
 <p>
-<img src="docs/screenshots/1-together.jpg" width="230" alt="Foco tab">
-<img src="docs/screenshots/3-going-soon.jpg" width="230" alt="Heading over">
-<img src="docs/screenshots/5-menu.jpg" width="230" alt="Menu">
+<img src="docs/screenshots/1-foco.jpg" width="230" alt="Foco: friends at Foco as pins in one room, and who's heading over">
+<img src="docs/screenshots/2-menu.jpg" width="230" alt="Menu: the week's days, meals, desserts and each station's dishes">
+<img src="docs/screenshots/3-dish.jpg" width="230" alt="A dish: nutrition, allergens and an alert when it's served">
 </p>
 
 <sub>Screenshots use the made-up demo students from <code>backend/local/demo.sql</code>.</sub>
