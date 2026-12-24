@@ -1,7 +1,8 @@
 import XCTest
 
 /// Screenshots of every main screen, light and dark, for design reviews. Skipped unless DESIGN_TOUR is set
-/// (run xcodebuild with TEST_RUNNER_DESIGN_TOUR=1 and TEST_RUNNER_SHOTS=<folder>). Uses the local test server.
+/// (run xcodebuild with TEST_RUNNER_DESIGN_TOUR=1 and TEST_RUNNER_SHOTS=<folder>; add TEST_RUNNER_SAMPLE_MENU=1 for a
+/// sample menu instead of Dining's live one). Uses the local test server.
 final class DesignTourTests: XCTestCase {
     private var app: XCUIApplication!
     private var prefix = "light"
@@ -79,6 +80,8 @@ final class DesignTourTests: XCTestCase {
 
     private func signUp() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
+        // With SAMPLE_MENU set (TEST_RUNNER_SAMPLE_MENU=1), a sample week instead of Dining's live menu.
+        if ProcessInfo.processInfo.environment["SAMPLE_MENU"] != nil { app.launchArguments.append("-sampleMenu") }
         app.launch()
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 5))
         sleep(2)

@@ -21,10 +21,12 @@ enum NutrisliceAPI {
     private struct Icons: Decodable { let foodIcons: [Icon] }
     private struct Icon: Decodable { let slug: String }
 
+    /// Nutrislice moved its menus to api.nutrislice.com/menus/<district>/ on Dec 24, 2026; the old address
+    /// (dartmouthcollege.api.nutrislice.com) now answers every request with 400 Bad Request.
     static func url(source: String, date: Date) -> URL {
         let c = FoCoCalendar.cal.dateComponents([.year, .month, .day], from: date)
         let path = String(format: "%04d/%02d/%02d", c.year ?? 2026, c.month ?? 1, c.day ?? 1)
-        return URL(string: "https://dartmouthcollege.api.nutrislice.com/menu/api/weeks/school/1953-commons/menu-type/\(source)/\(path)/")!
+        return URL(string: "https://api.nutrislice.com/menus/dartmouthcollege/menu/api/weeks/school/1953-commons/menu-type/\(source)/\(path)/")!
     }
 
     /// Returns every day in the week containing `date`, keyed by "yyyy-MM-dd".
@@ -32,6 +34,8 @@ enum NutrisliceAPI {
         #if DEBUG
         // UI tests: the menu as it is with no connection.
         if ProcessInfo.processInfo.arguments.contains("-menuOffline") { throw URLError(.notConnectedToInternet) }
+        // Screenshots: a sample week, when Dining's menu can't be reached.
+        if SampleMenu.isOn { return SampleMenu.week(source: source, date: date) }
         #endif
         var request = URLRequest(url: url(source: source, date: date))
         request.timeoutInterval = 20
