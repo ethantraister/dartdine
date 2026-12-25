@@ -2,16 +2,16 @@
 
 Branch `release-audit` in the worktree `~/FoCoSocial-redesign`, cut from `redesign` at `73a71bf` (the most current work: the redesign, the Nutrislice address fix, the dessert colors). Nothing is pushed, merged, uploaded or deployed.
 
-How to resume: read this file, `DECISIONS.md` and `AUDIT.md`, then continue from the first unchecked step.
+How to resume: read this file, `docs/release-1.1/decisions.md` and `docs/release-1.1/audit.md`, then continue from the first unchecked step.
 
 ## Steps
 
 - [x] Orient: docs, branches (nothing uncommitted anywhere; every other branch is already in `redesign`), November audit
 - [x] Baseline: clean build, API tests, full UI suite (results below)
-- [x] Audit every feature in AUDIT.md
+- [x] Audit every feature in `docs/release-1.1/audit.md`
 - [x] Fix blockers, high, medium (one commit each, with a test where it's logic): A1, A2, A3, A4, A8 (drafts), A11, and A7 (low, quick)
 - [x] Final: clean build, full suite, Release build, re-walk flows, before/after screenshots
-- [x] Release readiness and RELEASE_REPORT.md
+- [x] Release readiness and `docs/release-1.1/report.md`
 
 ## Test setup
 
@@ -35,5 +35,5 @@ Run on `0aa7bf0`, Dec 25 02:33–02:55 ET, iPhone 17 / iOS 26.5, from a clean bu
 - UI suite: **32 tests: 28 passed, 4 skipped, 0 failed** (the same four skipped by design; three new tests).
 - API and privacy rules: **200 / 200 pass**.
 - Run separately: the notification-tap test passed with pushes sent by `xcrun simctl push`; iPhone SE and Pro Max
-  runs (see `RELEASE_REPORT.md`).
+  runs (see `docs/release-1.1/report.md`).
 - Release: a signed archive (`xcodebuild archive`, kept in the job's tmp folder, not uploaded) succeeds.

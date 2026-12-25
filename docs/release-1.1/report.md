@@ -25,7 +25,7 @@ Your steps, in order, are at the end, followed by a 10-minute iPhone check.
 
 ## Features
 
-Full table with expected and actual behavior: `AUDIT.md` → "Every screen and flow". Summary:
+Full table with expected and actual behavior: `docs/release-1.1/audit.md` → "Every screen and flow". Summary:
 
 | Feature | Status | How it was tested | Remaining |
 |---|---|---|---|
@@ -111,7 +111,7 @@ After the final run, one change at your request (the saved-copy note: shorter, a
 with all 17 unit tests, both menu fix tests and the Try again test, which pass. The full suite hasn't been rerun on
 it yet.
 
-No test was deleted, skipped or weakened. Before/after screenshots: `docs/audit-screenshots/` (A1 and A4 before and after; A11 after, since its before-run failed before reaching the screenshot, and the screen was the same without the note; the iPhone SE tour).
+No test was deleted, skipped or weakened. Before/after screenshots: `docs/release-1.1/screenshots/` (A1 and A4 before and after; A11 after, since its before-run failed before reaching the screenshot, and the screen was the same without the note; the iPhone SE tour).
 
 ## Release readiness
 
@@ -125,7 +125,7 @@ Checked by reading the project, and by the Release build where it says so:
   network text exists only in Debug builds.
 - **Privacy manifest**: UserDefaults (CA92.1); email, name, user ID, photos, other user content (app functionality)
   and product interaction (analytics), all linked to the user, none for tracking. Matches the App Privacy answers in
-  `docs/launch-checklist.md`.
+  `docs/app-store.md`.
 - **Encryption**: `ITSAppUsesNonExemptEncryption` = NO (HTTPS only).
 - **Production settings**: Release builds always use the live project (`https://nfvzzxnqnogmhmiluszg.supabase.co`);
   every test switch is inside `#if DEBUG`. No `print`, TODO or placeholder text in the app. The Release archive's Info.plist has the live address, no demo server and no local-network text; none of the test switches or the sample menu are in its binary.
@@ -135,8 +135,8 @@ Checked by reading the project, and by the Release build where it says so:
 - **Reviewer access**: `focoreview` exists on the live project, is confirmed, has a password, a profile and one
   friend (your profile). It has no check-in now, so the reviewer sees an empty Foco unless you check in or post
   heading over while it's in review.
-- **App Store text and screenshots**: new text with no plans or groups in `docs/launch-checklist.md`. New App Store screenshots with the dessert colors are in `~/Desktop/Dart Dine App Store screenshots (Dec 25)` (1320 × 2868, sample menu, made-up students). 3–8 are ready; 1 and 2 were taken at 3 AM and say Foco is closed, so they need retaking during a meal.
-- **Review notes and What's New**: drafted in `docs/launch-checklist.md`.
+- **App Store text and screenshots**: new text with no plans or groups in `docs/app-store.md`. New App Store screenshots with the dessert colors are in `~/Desktop/Dart Dine App Store screenshots (Dec 25)` (1320 × 2868, sample menu, made-up students). 3–8 are ready; 1 and 2 were taken at 3 AM and say Foco is closed, so they need retaking during a meal.
+- **Review notes and What's New**: drafted in `docs/app-store.md`.
 
 ## Your steps, in order
 
@@ -160,7 +160,7 @@ Checked by reading the project, and by the Release build where it says so:
 9. **Build number**: Xcode → target FoCo → General → Build: 18 (or 19, step 2). Then Product → Archive →
    Distribute → App Store Connect → Upload.
 10. **App Store Connect**: paste the listing, What's New, App Privacy answers and review notes from
-    `docs/launch-checklist.md`; put the review password in App Review Information; upload the screenshots
+    `docs/app-store.md`; put the review password in App Review Information; upload the screenshots
     (step 11); answer the Coarse Location question.
 11. **Screenshots**: use `~/Desktop/Dart Dine App Store screenshots (Dec 25)`. Screenshots 3–8 are ready. Ask me to retake 1 and 2 during a meal (they were taken at 3 AM and say "Closed"); it takes a few minutes. The older folder from Dec 24 has the sand-colored desserts.
 12. **While in review**, check in at Foco or post "heading over" from your own account now and then, so the review

@@ -17,7 +17,7 @@ Severity: **blocker** (crash, data loss, security hole, wrong dining or allergen
 | A5 | Dining data | Hours are the regular term's (7:30 AM–8:30 PM, Late Night 9:30 PM–1:30 AM). During breaks and interims Dining runs shorter hours, and the app can't know; Foco may say "Dinner · until 8:30 PM" when it isn't open. | medium | known issue |
 | A6 | Report, Contact us | Both are email links. They need a mail app set up; with none, iOS shows its own prompt. | low | known issue |
 | A7 | Code | 13 Swift concurrency warnings in the pre-iOS 26 tab bar's lens effect. | low | **fixed** 0aa7bf0 |
-| A8 | App Store text | `docs/launch-checklist.md` (listing text, review notes) and dartdine.com's privacy and help pages still describe meal plans and groups, and the old name. | medium | **drafted** 2dce77d; Ethan deploys the site |
+| A8 | App Store text | `docs/app-store.md` (listing text, review notes) and dartdine.com's privacy and help pages still describe meal plans and groups, and the old name. | medium | **drafted** 2dce77d; Ethan deploys the site |
 | A9 | Supabase settings | Leaked-password protection is off (only the review account uses a password); `pg_net` sits in `public` (cosmetic). From the live security advisor. | low | Ethan's list |
 | A10 | Database | Retired tables (posts, messages, …) still accept writes from signed-in users; `push_queue` keeps sent notifications forever (November audit L1, L3). | low | known issue |
 | A11 | Menu, dining data | When the menu couldn't be refreshed but a copy was saved on the phone, that copy showed with nothing saying it might be out of date (Dining's feed was down on Dec 24). | medium | **fixed** e985e75 |
@@ -38,7 +38,7 @@ Severity: **blocker** (crash, data loss, security hole, wrong dining or allergen
 
 ## Every screen and flow
 
-"Unit", "UI" and "API" name the test that went through it on the final code (results in `RELEASE_REPORT.md`). "Code"
+"Unit", "UI" and "API" name the test that went through it on the final code (results in `docs/release-1.1/report.md`). "Code"
 means I only read the code. Everything ran against the local test server, never the live project; the menu tests
 use Dining's live feed unless they say "sample menu".
 

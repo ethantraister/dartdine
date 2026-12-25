@@ -1,10 +1,12 @@
-# Dart Dine launch checklist
+# Dart Dine on the App Store
 
-As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups are gone from the app; the redesign is in. See `RELEASE_REPORT.md` for the audit and the exact steps before submitting.
+What to paste into App Store Connect, and what's done. The steps before submitting are in `docs/release-1.1/report.md`.
+
+As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups are gone from the app; the redesign is in, with the Foco page as pins and bubbles (Dec 25). See `docs/release-1.1/report.md` for the audit and the exact steps before submitting.
 
 ## Done
 
-- The app works end to end against a local copy of the server: sign-in, the menu with diet filters, food alerts, friends and close friends, automatic and manual check-in, heading over, notifications, report and block, account deletion. See `RELEASE_REPORT.md` for what was tested and how.
+- The app works end to end against a local copy of the server: sign-in, the menu with diet filters, food alerts, friends and close friends, automatic and manual check-in, heading over, notifications, report and block, account deletion. See `docs/release-1.1/report.md` for what was tested and how.
 - Privacy policy and support pages are at https://dartdine.com/privacy and https://dartdine.com/support; the privacy policy is linked inside the app (Me → Settings → Privacy policy) and Contact us emails support@dartdine.com.
 - The server only lets Dartmouth emails sign up, and only the App Review account signs in with a password (Supabase Auth hooks, on since 17 Nov).
 - Privacy manifest, export compliance (HTTPS only), account deletion in the app, report and block, the "keep it kind" agreement at sign-up.
@@ -21,10 +23,10 @@ As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups a
   > Dart Dine is the easiest way to eat with friends at '53 Commons (Foco).
   >
   > WHO'S AT FOCO
-  > See which friends are inside right now, and who's heading over and when. Walk in during a meal and your friends see you're there (automatic if you turn it on). Heading over? Tap once and friends can join you.
+  > See which friends are inside right now, and who's heading over and when. Tap a friend to see when they got there and where they're sitting, and say you're coming. Walk in during a meal and your friends see you're there (automatic if you turn it on).
   >
   > WHAT'S ON
-  > Every meal for the week by station, with desserts up top. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide foods with the allergens you avoid. Follow your favorite dishes and get an alert when they're served.
+  > Every meal for the week by station, with desserts up top, ready before you open the app. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide foods with the allergens you avoid. Follow your favorite dishes and get an alert when they're served.
   >
   > PRIVATE BY DESIGN
   > Only Dartmouth students can join. Your location never leaves your phone: friends only see that you're at Foco. Block or report anyone, and delete your account anytime.
@@ -33,17 +35,17 @@ As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups a
 
 - **What's New (version 1.1):**
 
-  > A new look. Foco now shows who's there at a glance, with friends as pins and whoever's heading over waiting at the door. The menu has its own colors for desserts, says when a dish isn't labeled for allergens, and tells you when it's showing a saved copy because it couldn't update. Meal plans and groups are gone, so the app does two things well. Also fixes the Late Night menu after midnight.
+  > A new look. Foco shows who's there at a glance: friends are pins in the room, and whoever's heading over waits at the door. Tap a friend to see when they got there and say you're coming. The menu loads ahead of time, has its own colors for desserts, and says when a dish isn't labeled for allergens. Meal plans and groups are gone, so the app does two things well. Also fixes the Late Night menu after midnight.
 
 - **Age rating:** Yes to user-generated content (names and profile photos); No to messaging and chat (there is none) and everything else. Expect 13+.
-- **App Privacy:** Email Address, Name, User ID, Photos, Other User Content (all App Functionality); Product Interaction (Analytics: daily feature counts). All linked to the user, none used for tracking. Location: not collected (it never leaves the phone). Open question in `RELEASE_REPORT.md`: whether a check-in ("at Foco") should be declared as Coarse Location.
-- **Screenshots:** 6.9-inch iPhone, 1320 × 2868, from the simulator with the made-up demo students: `~/Desktop/Dart Dine App Store screenshots` (Dec 24; the dessert tiles there are the sand version, retake before uploading).
+- **App Privacy:** Email Address, Name, User ID, Photos, Other User Content (all App Functionality); Product Interaction (Analytics: daily feature counts). All linked to the user, none used for tracking. Location: not collected (it never leaves the phone). Open question in `docs/release-1.1/report.md`: whether a check-in ("at Foco") should be declared as Coarse Location.
+- **Screenshots:** 6.9-inch iPhone, 1320 × 2868, from the simulator with the made-up demo students and a sample menu, taken during a meal: see `docs/release-1.1/report.md` for the folder.
 
 ## App Review notes (paste into App Review Information)
 
 > Dart Dine is for Dartmouth College students: signing in normally emails a code to a @dartmouth.edu address. For review, type the NetID `focoreview` and the password in the sign-in fields of this form; it skips the emailed code. The menu works without signing in.
 >
-> To see the social side: the review account is friends with a student account. On the Foco tab, "I'm heading over" posts when you'll arrive (your pin waits at the door), and "I'm already here" checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern).
+> To see the social side: the review account is friends with a student account. On the Foco tab, tap a friend's pin to see when they got there and tap "I'm coming". "I'm heading over" posts when you'll arrive (your pin waits at the door); in that same screen, "I'm already here" checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern).
 >
 > Location ("Always") is only used for optional automatic check-in: when the student walks into '53 Commons (Foco) during a meal, friends see they're there. The location itself never leaves the phone.
 >

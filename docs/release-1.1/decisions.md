@@ -13,7 +13,7 @@ Each one is the safest reasonable choice, made without stopping to ask. Ethan ca
 9. **The "Always" location text wasn't reworded** (A12, low). It's a one-line change, but making it after the final test run would mean the suite hadn't run on the final code. It's on Ethan's list with the exact words.
 10. **The build number stays 17.** The next upload's number depends on whether Ethan ships the menu-feed hotfix (`menu-feed-fix`) or this branch first, and uploading is his step.
 11. **The live project was only read**: the security advisor, and whether the review account exists, has a profile and a friend. Nothing was written. All tests ran against the local test server.
-12. **The site drafts aren't deployed.** Deploying is outside this audit; the command is in `RELEASE_REPORT.md`.
+12. **The site drafts aren't deployed.** Deploying is outside this audit; the command is in `docs/release-1.1/report.md`.
 13. **The notification-tap test was run** (it's skipped by default) by sending pushes to the simulator with `xcrun simctl push` while it waited.
 14. **The app requires iOS 26** (Ethan, Dec 25). No iOS 18 simulator can be downloaded with Xcode 27.2, so the
     pre-iOS 26 tab bar could never be tested; iOS 26 runs on the iPhone 11 and later. The old tab bar code is left in
