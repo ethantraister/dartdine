@@ -99,4 +99,19 @@ final class MenuLogicTests: XCTestCase {
         XCTAssertFalse(MenuStore.canReuse(now.addingTimeInterval(-(12 * 3600 + 60)), now: now), "12 hours 1 minute")
         XCTAssertFalse(MenuStore.canReuse(nil, now: now), "never fetched")
     }
+
+    /// The day on screen came back empty (Dining hadn't posted it): checked again after half an hour, not 12 hours.
+    func testAnEmptyDayIsCheckedAgainAfterHalfAnHour() {
+        let now = Date.now
+        XCTAssertTrue(MenuStore.canReuse(now.addingTimeInterval(-20 * 60), dayIsEmpty: true, now: now))
+        XCTAssertFalse(MenuStore.canReuse(now.addingTimeInterval(-31 * 60), dayIsEmpty: true, now: now))
+        XCTAssertTrue(MenuStore.canReuse(now.addingTimeInterval(-31 * 60), dayIsEmpty: false, now: now), "a posted day waits 12 hours")
+    }
+
+    /// Ahead of time: this week and next on Wi-Fi, only this week on cellular (each meal's week is up to 2 MB).
+    func testPrefetchOnCellularIsOnlyThisWeek() {
+        let now = Date.now
+        XCTAssertEqual(MenuStore.prefetchWeeks(from: now, onCellular: true), [now])
+        XCTAssertEqual(MenuStore.prefetchWeeks(from: now, onCellular: false), [now, FoCoCalendar.adding(days: 7, to: now)])
+    }
 }

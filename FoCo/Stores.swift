@@ -1,5 +1,19 @@
 import Foundation
+import Network
 import Observation
+
+/// Whether the phone is on cellular, a personal hotspot, or Low Data Mode, so the big menu downloads can wait for
+/// Wi-Fi. Started when the app launches, so it knows by the time it's asked.
+enum Connection {
+    private static let monitor: NWPathMonitor = {
+        let monitor = NWPathMonitor()
+        monitor.start(queue: DispatchQueue(label: "Connection"))
+        return monitor
+    }()
+
+    static func start() { _ = monitor }
+    static var isExpensive: Bool { monitor.currentPath.isExpensive || monitor.currentPath.isConstrained }
+}
 
 @MainActor @Observable
 final class MenuStore {
@@ -83,34 +97,46 @@ final class MenuStore {
         return now.timeIntervalSince(updated) > outOfDateAfter
     }
 
-    /// A week fetched within the last 12 hours is used as it is.
-    static func canReuse(_ updated: Date?, now: Date) -> Bool {
+    /// A day Dining hadn't posted yet when its week was fetched: checked again after this, in case it's up now.
+    static let recheckEmptyAfter: TimeInterval = 30 * 60
+
+    /// A week fetched within the last 12 hours is used as it is, unless the day on screen came back empty and it's
+    /// been half an hour.
+    static func canReuse(_ updated: Date?, dayIsEmpty: Bool = false, now: Date) -> Bool {
         guard let updated else { return false }
-        return now.timeIntervalSince(updated) < reuseFor
+        return now.timeIntervalSince(updated) < (dayIsEmpty ? recheckEmptyAfter : reuseFor)
     }
 
-    /// Everything for the next 7 days, ahead of time, so switching meals or days doesn't wait on Dining: the meal the
-    /// menu opens on first, then the rest. Weeks fetched in the last 12 hours are skipped, so this is cheap to call
-    /// whenever the app opens.
+    /// Everything coming up, ahead of time, so switching meals or days doesn't wait on Dining: the meal the menu opens
+    /// on first, then the rest. Weeks fetched in the last 12 hours are skipped, so this is cheap to call whenever the
+    /// app opens.
     func prefetch() async {
         let opening = Meal.menuToOpen()
         await load(date: opening.day, meal: opening.meal)
-        await loadUpcoming()
+        await loadWeeks(Self.prefetchWeeks(from: .now, onCellular: Connection.isExpensive))
     }
 
+    /// On Wi-Fi, this week and next (the next 7 days). On cellular, a hotspot or Low Data Mode, just this week: each
+    /// meal's week is up to 2 MB. (Next week still loads when it's opened, searched, or has a food alert.)
+    static func prefetchWeeks(from now: Date, onCellular: Bool) -> [Date] {
+        onCellular ? [now] : [now, FoCoCalendar.adding(days: 7, to: now)]
+    }
+
+    /// The meal on screen: a day that came back empty is checked again after half an hour.
     func load(date: Date, meal: Meal, force: Bool = false) async {
-        async let main: Void = load(date: date, source: meal.rawValue, force: force)
+        async let main: Void = load(date: date, source: meal.rawValue, force: force, recheckIfEmpty: true)
         if meal.includesSaladBar {
-            async let salad: Void = load(date: date, source: MenuSource.saladBar, force: force)
+            async let salad: Void = load(date: date, source: MenuSource.saladBar, force: force, recheckIfEmpty: true)
             _ = await (main, salad)
         } else {
             await main
         }
     }
 
-    private func load(date: Date, source: String, force: Bool) async {
+    private func load(date: Date, source: String, force: Bool, recheckIfEmpty: Bool = false) async {
         let wk = Self.weekKey(date, source)
-        if inFlight.contains(wk) || (!force && Self.canReuse(updatedAt[wk], now: .now)) { return }
+        let dayIsEmpty = recheckIfEmpty && (menus[Self.key(FoCoCalendar.dayString(date), source)]?.isEmpty ?? true)
+        if inFlight.contains(wk) || (!force && Self.canReuse(updatedAt[wk], dayIsEmpty: dayIsEmpty, now: .now)) { return }
         inFlight.insert(wk)
         defer { inFlight.remove(wk) }
         do {
@@ -126,11 +152,13 @@ final class MenuStore {
 
     /// Loads this week and next week for every meal, which covers the next 7 days.
     func loadUpcoming(force: Bool = false) async {
-        let today = Date.now
-        let nextWeek = FoCoCalendar.adding(days: 7, to: today)
+        await loadWeeks([.now, FoCoCalendar.adding(days: 7, to: .now)], force: force)
+    }
+
+    private func loadWeeks(_ dates: [Date], force: Bool = false) async {
         await withTaskGroup(of: Void.self) { group in
             for meal in Meal.allCases {
-                for date in [today, nextWeek] {
+                for date in dates {
                     group.addTask { await self.load(date: date, source: meal.rawValue, force: force) }
                 }
             }

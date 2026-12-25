@@ -12,6 +12,8 @@ struct FoCoApp: App {
     init() {
         // Created at launch so iOS can wake the app when you arrive at or leave Foco.
         _ = PresenceMonitor.shared
+        // Knows Wi-Fi from cellular before the menus are fetched ahead of time.
+        Connection.start()
         // Set before launch finishes, so a notification that opens the app still lands on the right tab.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         // Photos stay on disk between launches. Every upload has its own file name, so they never go stale.
