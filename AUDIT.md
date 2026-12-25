@@ -80,3 +80,25 @@ use Dining's live feed unless they say "sample menu".
 | App | Fast use | Fast swipes and taps don't crash or strand a screen | As expected | UI `StressTests` | pass |
 | App | Accessibility | Dark mode, the largest text size, Apple's accessibility audit, VoiceOver labels | As expected | UI `TourTests` (dark, large text, audit), `testSocialAccessibilityAndQuietMenu`, `testSocialDarkMode` | pass |
 | App | Screen sizes | iPhone SE (smallest) to Pro Max: nothing cut off or overlapping | As expected | UI on iPhone SE (14 tests and the screenshot tour) and Pro Max (8 and the tour, light and dark) | pass |
+
+## After the audit: Ethan's design changes (Dec 25), re-audited
+
+Changes since `0aa7bf0`, made at Ethan's request and audited again: the Foco page as pins and bubbles, the chunky
+heading-over button, the menu fetched ahead of time, the camera on your photo, icon-only tabs, and the wording he
+asked for. Found and fixed while re-auditing:
+
+| # | Area | Finding | Severity | Status |
+|---|---|---|---|---|
+| B1 | Menu | Fetching ahead of time saved the 2 MB menus file on the main thread after each of nine weeks, so the app could stutter right after opening. | medium | **fixed** e36f8f9 |
+| B2 | Menu | Reusing a week for 12 hours meant a day Dining posted later (Late Night is often posted last) could stay "not posted" for up to 12 hours. | medium | **fixed** 38d5a7c (an empty day on screen is checked again after 30 minutes) |
+| B3 | Menu | Fetching both weeks ahead of time is about 13 MB, up to twice a day, on cellular too. | medium | **fixed** 38d5a7c (only this week on cellular, a hotspot or Low Data Mode) |
+| B4 | Tests | The camera badge was labeled "Add photo" to VoiceOver, the same as the button in Edit profile, so the photo test found two. | low | **fixed** (now "Change your photo") |
+| B5 | Tests | Saved menus outlive a test now, so a later test saw an earlier test's menu. | low | **fixed** (debug builds: the tests' reset clears saved menus) |
+| B6 | Foco | "I'm coming" on a friend at 8:25 PM posts that you'll arrive at 8:35, after Foco closes. The heading-over sheet checks for this; joining doesn't (it didn't before either). | low | known issue |
+| B7 | iOS 18 | The app supported iOS 18, but no iOS 18 simulator can be downloaded with this Xcode (27.2: Apple offers none of 18.0–18.6), so the pre-iOS 26 tab bar had not run in any test. | medium | **fixed**: the app requires iOS 26 (Ethan's call) |
+
+Checked and clean: tapping a friend opens their bubble and tapping their name opens their page; your own pin opens
+your page; the bubble's I'm coming fits at the largest text size; pins, chips and the badge have VoiceOver labels,
+and the tabs keep their names; the saved menus and their fetch times live in one file; a fresh install fetches and
+saves all nine weeks (checked in the simulator's files); the location text no longer says "even when it's closed"
+(A12 fixed, 2bafeae).

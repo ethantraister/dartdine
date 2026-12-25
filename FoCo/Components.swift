@@ -58,11 +58,10 @@ struct FoodRow: View {
         var parts: [String] = []
         if showStation { parts.append(item.station) }
         if let macros = item.macroLine { parts.append(macros) }
-        var line = Text(parts.joined(separator: " · "))
-        if prefs.notLabeled(item) {
-            line = line + Text(" · not labeled").fontWeight(.semibold).foregroundStyle(Color.ink)
-        }
-        return line
+        let line = parts.joined(separator: " · ")
+        guard prefs.notLabeled(item) else { return Text(line) }
+        let note = Text(" · not labeled").fontWeight(.semibold).foregroundStyle(Color.ink)
+        return Text("\(line)\(note)")
     }
 }
 
