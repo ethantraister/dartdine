@@ -78,6 +78,8 @@ REVIEW_EMAIL = "focoreview@dartmouth.edu"
 OFFLINE_UNTIL = 0.0
 # For tests: POST /dev/ratelimit?seconds=N turns token refreshes away with a 429 for N seconds, like a busy sign-in server.
 RATE_LIMITED_UNTIL = 0.0
+# For tests: POST /dev/storagefail?seconds=N makes photo storage (listing, uploading, deleting) answer 500 for N seconds.
+STORAGE_FAILS_UNTIL = 0.0
 REVIEW_PASSWORD = "local-review-password"
 
 ANON_KEY = make_jwt({"role": "anon", "iss": "foco-local", "exp": 4102444800})
@@ -206,13 +208,16 @@ class Handler(BaseHTTPRequestHandler):
     def do_PUT(self): self.route("PUT")
 
     def route(self, method: str):
-        global OFFLINE_UNTIL, RATE_LIMITED_UNTIL
+        global OFFLINE_UNTIL, RATE_LIMITED_UNTIL, STORAGE_FAILS_UNTIL
         path = self.path.split("?")[0]
-        if path in ("/dev/offline", "/dev/ratelimit"):
+        if path in ("/dev/offline", "/dev/ratelimit", "/dev/storagefail"):
             seconds = float((re.search(r"seconds=([0-9.]+)", self.path) or [0, "15"])[1])
             if path == "/dev/offline":
                 OFFLINE_UNTIL = time.time() + seconds
                 return self.reply(200, {"offline_for": seconds})
+            if path == "/dev/storagefail":
+                STORAGE_FAILS_UNTIL = time.time() + seconds
+                return self.reply(200, {"storage_fails_for": seconds})
             RATE_LIMITED_UNTIL = time.time() + seconds
             return self.reply(200, {"rate_limited_for": seconds})
         if time.time() < OFFLINE_UNTIL:
@@ -224,6 +229,9 @@ class Handler(BaseHTTPRequestHandler):
             if path.startswith("/auth/v1/"):
                 return self.auth(path[len("/auth/v1/"):])
             if path.startswith("/storage/v1/object/"):
+                if time.time() < STORAGE_FAILS_UNTIL and method != "GET":
+                    self.body()   # read it first, or it's left on the connection and garbles the next request
+                    return self.reply(500, {"message": "Storage is unavailable"})
                 return self.storage(method, path[len("/storage/v1/object/"):])
             if path == "/health":
                 return self.reply(200, {"ok": True})

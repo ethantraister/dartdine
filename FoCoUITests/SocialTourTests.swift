@@ -528,9 +528,38 @@ final class SocialTourTests: XCTestCase {
         snap("signed-out-after-relaunch")
     }
 
+    /// Deleting your account never leaves your photos behind: if they can't be removed (here, photo storage is down),
+    /// the account stays, an error shows, and trying again once storage is back works.
+    func testDeleteAccountKeepsGoingOnlyOncePhotosAreGone() {
+        signUp(netID: "deletefail.\(Int.random(in: 1000...99999))")
+        tab("Me")
+        app.buttons["Settings"].tap()
+        let delete = app.buttons["Delete my account"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 3))
+        for _ in 0..<3 where !delete.isHittable { app.swipeUp() }
+        serverSwitch("storagefail", seconds: 60)
+        delete.tap()
+        XCTAssertTrue(app.alerts["Delete your account?"].waitForExistence(timeout: 3))
+        app.alerts.buttons["Delete"].tap()
+        let error = app.alerts.firstMatch
+        XCTAssertTrue(error.waitForExistence(timeout: 10), "an error instead of deleting")
+        snap("delete-blocked")
+        XCTAssertFalse(error.label.hasPrefix("Delete your account"), "the error, not the question again")
+        error.buttons.firstMatch.tap()
+        XCTAssertFalse(button("Sign in with your NetID").waitForExistence(timeout: 2), "still signed in: nothing was deleted")
+        XCTAssertTrue(delete.exists, "still on Settings")
+
+        serverSwitch("storagefail", seconds: 0)
+        delete.tap()
+        XCTAssertTrue(app.alerts["Delete your account?"].waitForExistence(timeout: 3))
+        app.alerts.buttons["Delete"].tap()
+        XCTAssertTrue(button("Sign in with your NetID").waitForExistence(timeout: 10), "deleted once storage is back")
+    }
+
     private func goOffline(seconds: Int) { serverSwitch("offline", seconds: seconds) }
 
-    /// The test server's switches: "offline" drops every connection, "ratelimit" turns token refreshes away.
+    /// The test server's switches: "offline" drops every connection, "ratelimit" turns token refreshes away,
+    /// "storagefail" makes photo storage fail.
     private func serverSwitch(_ name: String, seconds: Int) {
         let done = expectation(description: "test server switch \(name)")
         var request = URLRequest(url: URL(string: "http://localhost:54321/dev/\(name)?seconds=\(seconds)")!)

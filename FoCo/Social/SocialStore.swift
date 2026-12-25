@@ -271,8 +271,16 @@ final class SocialStore {
 
     func deleteAccount() async -> Bool {
         let ok = await run {
-            // Photos go first: once the account is gone, nothing can delete them.
-            if let paths = try? await client.myPhotoPaths() { try? await client.deletePhotos(paths) }
+            // Photos go first: once the account is gone, nothing can delete them. If they can't be removed (no
+            // connection, a storage error), the account stays and the error shows, so the photos never outlive it.
+            do {
+                let paths = try await client.myPhotoPaths()
+                if !paths.isEmpty { try await client.deletePhotos(paths) }
+            } catch APIError.offline {
+                throw APIError.offline
+            } catch {
+                throw APIError.server("Couldn't remove your photos, so your account wasn't deleted. Try again in a minute.")
+            }
             try await client.rpcVoid("delete_my_account")
         }
         if ok {

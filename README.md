@@ -140,7 +140,7 @@ Tapping a notification while the app is in the background (`NotificationTapTests
 
 Before 20 Oct 2026 every such tap crashed the app (the notification handler finished off the main thread).
 
-The local server has two test-only helpers: `POST /dev/offline?seconds=N` drops every connection for N seconds (like losing signal), and NetIDs starting with `shortlived.` get tokens that need refreshing before every request.
+The local server has test-only helpers: `POST /dev/offline?seconds=N` drops every connection for N seconds (like losing signal), `POST /dev/ratelimit?seconds=N` turns token refreshes away with a 429, `POST /dev/storagefail?seconds=N` makes photo storage fail, and NetIDs starting with `shortlived.` get tokens that need refreshing before every request.
 
 ## Going live (Supabase, free tier)
 
