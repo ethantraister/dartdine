@@ -191,7 +191,12 @@ struct PersonProfileView: View {
                 switch relation {
                 case "friend":
                     Button { Task { await social.setClose(current, !current.isClose) } } label: {
-                        Label("Close friend", systemImage: current.isClose ? "star.fill" : "star").lineLimit(1)
+                        // The star and its words side by side, not a Label: in this list a Label's words came out
+                        // invisible, leaving the star off to one side of an empty capsule.
+                        HStack(spacing: 6) {
+                            Image(systemName: current.isClose ? "star.fill" : "star")
+                            Text("Close friend")
+                        }
                     }
                     .buttonStyle(.secondaryAction)
                     .accessibilityLabel(current.isClose ? "\(current.firstName) is a close friend" : "Make \(current.firstName) a close friend")
