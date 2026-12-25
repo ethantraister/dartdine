@@ -35,6 +35,26 @@ final class MealTimesTests: XCTestCase {
         XCTAssertEqual(lateNight?.ends, foco("2026-12-23", 1, 30))
     }
 
+    /// A2: between midnight and 1:30 AM, the menu opens on the Late Night that's being served, which Dining files under
+    /// the evening it started.
+    func testTheMenuOpensOnTheLateNightBeingServed() {
+        let afterMidnight = Meal.menuToOpen(at: foco("2026-12-25", 0, 30))
+        XCTAssertEqual(afterMidnight.meal, .lateNight)
+        XCTAssertEqual(dayString(afterMidnight.day), "2026-12-24", "the evening before")
+
+        let beforeMidnight = Meal.menuToOpen(at: foco("2026-12-24", 22, 0))
+        XCTAssertEqual(beforeMidnight.meal, .lateNight)
+        XCTAssertEqual(dayString(beforeMidnight.day), "2026-12-24")
+
+        let overnight = Meal.menuToOpen(at: foco("2026-12-25", 3, 0))
+        XCTAssertEqual(overnight.meal, .breakfast, "after Late Night, the next thing on is breakfast")
+        XCTAssertEqual(dayString(overnight.day), "2026-12-25")
+
+        let lunch = Meal.menuToOpen(at: foco("2026-12-25", 12, 0))
+        XCTAssertEqual(lunch.meal, .lunch)
+        XCTAssertEqual(dayString(lunch.day), "2026-12-25")
+    }
+
     func testWhatOpensNextWhileClosed() {
         XCTAssertEqual(FoCoHours.nextOpening(after: foco("2026-12-22", 20, 45)), "Late Night at 9:30 PM")
         XCTAssertEqual(FoCoHours.nextOpening(after: foco("2026-12-22", 3, 0)), "Breakfast at 7:30 AM")
@@ -49,6 +69,8 @@ final class MealTimesTests: XCTestCase {
         defer { NSTimeZone.default = saved }
         // 6:12 PM in Hanover is 3:12 PM in California: still dinner at Foco.
         XCTAssertEqual(Meal.serving(at: foco("2026-12-22", 18, 12))?.meal, .dinner)
+        XCTAssertEqual(Meal.menuToOpen(at: foco("2026-12-25", 0, 30)).meal, .lateNight)
+        XCTAssertEqual(dayString(Meal.menuToOpen(at: foco("2026-12-25", 0, 30)).day), "2026-12-24")
     }
 
     func testFoodAlertTimes() {

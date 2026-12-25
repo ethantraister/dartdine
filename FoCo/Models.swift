@@ -27,8 +27,11 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
     /// The salad bar is published as its own "all-day" menu; it's shown inside lunch and dinner.
     var includesSaladBar: Bool { self == .lunch || self == .dinner }
 
-    static var current: Meal {
-        let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: .now)
+    static var current: Meal { current(at: .now) }
+
+    /// The meal being served at a time, or the next one (Late Night from 8:30 PM to 1:30 AM).
+    static func current(at date: Date) -> Meal {
+        let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: date)
         let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
         switch minutes {
         case 90..<(11 * 60): return .breakfast
@@ -36,6 +39,15 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
         case (16 * 60)..<(20 * 60 + 30): return .dinner
         default: return .lateNight
         }
+    }
+
+    /// The meal and the day whose menu to open on. Dining files Late Night under the evening it starts, so between
+    /// midnight and 1:30 AM the Late Night being served is the previous day's.
+    static func menuToOpen(at date: Date = .now) -> (meal: Meal, day: Date) {
+        let meal = current(at: date)
+        let today = FoCoCalendar.startOfDay(date)
+        let hour = FoCoCalendar.cal.component(.hour, from: date)
+        return (meal, meal == .lateNight && hour < 2 ? FoCoCalendar.adding(days: -1, to: today) : today)
     }
 
     /// Dining periods from Dartmouth Dining, in minutes after midnight; late night runs past midnight.

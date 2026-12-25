@@ -7,13 +7,19 @@ struct MenuView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.tabIsActive) private var active
     @State private var leftAt: Date?
-    @State private var date = FoCoCalendar.startOfDay(.now)
-    @State private var meal = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) ?? .current
+    @State private var date = Self.opening.day
+    @State private var meal = Self.opening.meal
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var showAlerts = false
     @State private var bar = TabBarState.shared
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
+
+    /// What the menu opens on: what's being served now (or next). A meal set with `-meal` (the UI tests) is today's.
+    private static var opening: (meal: Meal, day: Date) {
+        if let saved = UserDefaults.standard.string(forKey: "meal").flatMap(Meal.init) { return (saved, FoCoCalendar.startOfDay(.now)) }
+        return Meal.menuToOpen()
+    }
 
     @Environment(SocialStore.self) private var socialStore
 
@@ -114,8 +120,7 @@ struct MenuView: View {
             if phase == .background { leftAt = .now }
             // Back after a while: show what's on now, not the meal you were looking at this morning.
             if phase == .active, let leftAt, Date.now.timeIntervalSince(leftAt) > 30 * 60 {
-                date = FoCoCalendar.startOfDay(.now)
-                meal = .current
+                (meal, date) = Meal.menuToOpen()
             }
         }
     }
@@ -319,7 +324,8 @@ struct DayStrip: View {
     /// Space before the first day (and after the last).
     var inset: CGFloat = Space.page
     @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 54
-    private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: FoCoCalendar.startOfDay(.now)) }
+    /// A week from the menu's opening day (after midnight in Late Night, the evening before).
+    private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: Meal.menuToOpen().day) }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
