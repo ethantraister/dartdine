@@ -28,8 +28,9 @@ extension Color {
     static let hairline = Color(light: 0xE2DFD8, dark: 0x2C3833)
     /// Marigold, the rare accent: only for what's live right now (a meal being served).
     static let live = Color(hex: 0xE8A317)
-    /// Warm tiles for desserts, the one treat on the menu.
-    static let sand = Color(light: 0xEFE8DA, dark: 0x2B2721)
+    /// Desserts get their own warm colors, the one treat on the menu: raspberry for their heading, and a gradient
+    /// per dessert (`DessertFill`).
+    static let dessert = Color(light: 0xB32157, dark: 0xF26B94)
 
     /// The room on the home screen (Foco, with everyone there as a pin), and its edge.
     static let room = Color(light: 0xE6ECE8, dark: 0x18231E)
@@ -46,6 +47,22 @@ private extension Color {
 private extension UIColor {
     convenience init(hex: UInt32) {
         self.init(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+/// Each dessert tile's own warm gradient (raspberry, berry, caramel, plum, brick), always the same for the same
+/// dessert, dark enough at both ends for white text.
+struct DessertFill: ShapeStyle {
+    let seed: String
+
+    private static let pairs: [(UInt32, UInt32)] = [
+        (0x9E1F4D, 0xCC4554), (0x732161, 0xA83873), (0x854014, 0xB36121), (0x542975, 0x8C458F), (0x942929, 0xC2543D),
+    ]
+
+    func resolve(in environment: EnvironmentValues) -> LinearGradient {
+        let index = seed.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF } % Self.pairs.count
+        let (from, to) = Self.pairs[index]
+        return LinearGradient(colors: [Color(hex: to), Color(hex: from)], startPoint: .topTrailing, endPoint: .bottomLeading)
     }
 }
 

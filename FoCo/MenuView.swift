@@ -162,7 +162,11 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle("Desserts \(FoCoCalendar.phrase(date))")
+                    Label("Desserts \(FoCoCalendar.phrase(date))", systemImage: "birthday.cake.fill")
+                        .font(.displaySmall)
+                        .foregroundStyle(Color.dessert)
+                        .textCase(nil)
+                        .accessibilityAddTraits(.isHeader)
                 }
                 .listRowBackground(Color.surface)
             }
@@ -350,7 +354,7 @@ struct DayStrip: View {
     }
 }
 
-/// Desserts as big sand tiles you scroll sideways through, at the top of the menu: the one treat on it.
+/// Desserts as big tiles in their own warm colors that you scroll sideways through, at the top of the menu.
 private struct DessertStrip: View {
     let items: [FoodItem]
     let date: Date
@@ -367,18 +371,18 @@ private struct DessertStrip: View {
                             Spacer(minLength: 0)
                             Text(item.name)
                                 .font(.headline)
-                                .foregroundStyle(Color.ink)
+                                .foregroundStyle(.white)
                                 .multilineTextAlignment(.leading)
                                 .fixedSize(horizontal: false, vertical: true)
                             if let cal = item.calories {
-                                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(Color.inkSoft)
+                                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
                             }
                         }
                         .padding(14)
                         // Every tile as tall as the tallest, so long names wrap instead of being cut off.
                         .frame(width: width, alignment: .bottomLeading)
                         .frame(minHeight: 128, maxHeight: .infinity, alignment: .bottomLeading)
-                        .background(Color.sand, in: .rect(cornerRadius: Radius.card, style: .continuous))
+                        .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.accessibilitySummary)
