@@ -196,14 +196,22 @@ final class MenuStore {
         }
     }
 
+    /// The menus on disk, written off the main thread (the file is a couple of megabytes, and a prefetch saves nine
+    /// times within seconds), one write after another so an older copy never lands last.
+    private var lastSave: Task<Void, Never>?
+
     private func saveCache() {
         let cutoff = FoCoCalendar.dayString(FoCoCalendar.adding(days: -7, to: .now))
         // Weeks start up to 6 days before the cutoff day, so keep two weeks of times.
         let weekCutoff = FoCoCalendar.dayString(FoCoCalendar.adding(days: -14, to: .now))
         let saved = Saved(menus: menus.filter { $0.key >= cutoff }, updatedAt: updatedAt.filter { $0.key >= weekCutoff })
-        if let data = try? JSONEncoder().encode(saved) {
-            try? data.write(to: Self.cacheURL, options: .atomic)
-            try? FileManager.default.removeItem(at: Self.oldCacheURL)
+        let url = Self.cacheURL, old = Self.oldCacheURL
+        let previous = lastSave
+        lastSave = Task.detached(priority: .utility) {
+            await previous?.value
+            guard let data = try? JSONEncoder().encode(saved) else { return }
+            try? data.write(to: url, options: .atomic)
+            try? FileManager.default.removeItem(at: old)
         }
     }
 }
