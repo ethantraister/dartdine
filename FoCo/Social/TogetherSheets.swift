@@ -83,6 +83,11 @@ struct HeadingSheet: View {
     @State private var spot: String?
     @State private var closedAlert: Date?
     @State private var tooLate = false
+    /// Checking in by hand, for when automatic check-in is off: it lives here, not on the home screen, since most
+    /// people never need it.
+    private let alreadyHere: (() -> Void)?
+
+    init(alreadyHere: (() -> Void)? = nil) { self.alreadyHere = alreadyHere }
 
     private static let options: [(Int, String)] = [(15, "15 min"), (30, "30 min"), (60, "1 hour")]
 
@@ -131,6 +136,16 @@ struct HeadingSheet: View {
                         .padding(.vertical, 4)
                 }
                 .listRowBackground(Color.surface)
+
+                if let alreadyHere {
+                    Section {
+                        Button("I'm already here") {
+                            alreadyHere()
+                            dismiss()
+                        }
+                    }
+                    .listRowBackground(Color.surface)
+                }
 
                 if social.myHeading != nil {
                     Section {

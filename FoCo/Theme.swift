@@ -14,6 +14,8 @@ extension Color {
     static let dartmouthGreen = Color("AccentColor")
     /// Dartmouth Green itself (#00693E) in both appearances: filled buttons and anything with white on it.
     static let dartmouthDeep = Color(hex: 0x00693E)
+    /// The darker edge under the home's big button, which it sinks into when pressed.
+    static let dartmouthEdge = Color(hex: 0x00472A)
     static let snow = Color.white
 
     /// The page behind everything: warm white, forest black in dark mode.
@@ -133,6 +135,30 @@ struct PrimaryActionStyle: ButtonStyle {
     }
 }
 
+/// The home's one big action ("I'm heading over"): a chunky green capsule standing on a darker edge. Pressing sinks it
+/// into the edge with a springy bounce and a tap you feel, so heading over feels like something.
+struct ChunkyActionStyle: ButtonStyle {
+    static let depth: CGFloat = 5
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(Color.white)
+            .padding(.horizontal, 32)
+            .frame(minHeight: 54)
+            .background(Capsule().fill(Color.dartmouthDeep))
+            .offset(y: pressed ? Self.depth : 0)
+            .background(Capsule().fill(Color.dartmouthEdge).offset(y: Self.depth))
+            .padding(.bottom, Self.depth)
+            .scaleEffect(pressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.5), value: pressed)
+            .sensoryFeedback(.impact(weight: .medium), trigger: pressed) { _, new in new }
+            .contentShape(Capsule())
+    }
+}
+
 /// A smaller action beside something ("I'm coming", "Leave"): Dartmouth Green text in an outlined capsule.
 struct SecondaryActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -180,6 +206,10 @@ struct IconActionStyle: ButtonStyle {
 extension ButtonStyle where Self == PrimaryActionStyle {
     static var primaryAction: PrimaryActionStyle { PrimaryActionStyle() }
     static var primaryCompact: PrimaryActionStyle { PrimaryActionStyle(compact: true) }
+}
+
+extension ButtonStyle where Self == ChunkyActionStyle {
+    static var chunkyAction: ChunkyActionStyle { ChunkyActionStyle() }
 }
 
 extension ButtonStyle where Self == SecondaryActionStyle {

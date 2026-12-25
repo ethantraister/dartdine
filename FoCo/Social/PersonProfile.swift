@@ -201,7 +201,7 @@ struct PersonProfileView: View {
                     .buttonStyle(.secondaryAction)
                     .accessibilityLabel(current.isClose ? "\(current.firstName) is a close friend" : "Make \(current.firstName) a close friend")
                     if let checkin, social.myCheckin == nil && social.myHeading == nil {
-                        Button("I'm coming") { Task { await joinUp(checkin) } }.buttonStyle(.primaryCompact)
+                        Button("I'm coming") { Task { await social.join(checkin) } }.buttonStyle(.primaryCompact)
                     }
                 case "incoming":
                     Button("Accept") { Task { await social.accept(current) } }.buttonStyle(.primaryCompact)
@@ -219,12 +219,6 @@ struct PersonProfileView: View {
             }
             .controlSize(.large)
         }
-    }
-
-    /// I'm coming, from their page: the same as on their tile.
-    private func joinUp(_ checkin: Checkin) async {
-        let at = checkin.eta.map { max($0, .now.addingTimeInterval(60)) } ?? .now.addingTimeInterval(10 * 60)
-        await social.headOver(at: at, spot: checkin.spot, joining: checkin.user.id)
     }
 }
 

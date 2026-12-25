@@ -20,6 +20,11 @@ final class SocialTourTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
+    /// A friend's pin in the room, or their chip at the door: "Sam, Here for 10 min · Dark side".
+    private func pin(_ firstName: String) -> XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", firstName + ",")).firstMatch
+    }
+
     private func text(containing part: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", part)).firstMatch
     }
@@ -130,22 +135,33 @@ final class SocialTourTests: XCTestCase {
         snap("together")
 
         // Who's at Foco and who's heading over, nothing else: no plans or groups, even though the test server
-        // gives every new account a meal invite and a group invite.
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.waitForExistence(timeout: 5))
+        // gives every new account a meal invite and a group invite. And no list under the room: friends are pins.
+        XCTAssertTrue(pin("Sam").waitForExistence(timeout: 5), "friends at Foco are pins in the room")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.exists, "no list of who's here")
         XCTAssertFalse(button("Plan a meal").exists, "no planning meals ahead")
         XCTAssertFalse(app.staticTexts["Invites for you"].exists, "no meal or group invites")
         XCTAssertFalse(app.staticTexts["Coming up"].exists, "no plans coming up")
         XCTAssertFalse(app.buttons["Join"].exists, "no group to join")
 
-        // Joining a friend who's heading over.
-        let coming = app.buttons["I'm coming"].firstMatch
-        for _ in 0..<4 { app.swipeDown() }
-        scrollIntoView(coming)
-        XCTAssertTrue(coming.waitForExistence(timeout: 5), "a friend heading to Foco can be joined")
-        XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '· here '")).firstMatch.exists,
-                       "friends at Foco show which side, not how long they've been there")
-        snap("heading-friends")
-        coming.tap()
+        // Tapping a friend inside: a bubble with how long they've been here and where they sit. Their name in it
+        // opens their page.
+        pin("Sam").tap()
+        let howLong = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Here for' OR label BEGINSWITH 'Just got here'")).firstMatch
+        XCTAssertTrue(howLong.waitForExistence(timeout: 3), "how long they've been here")
+        XCTAssertTrue(howLong.label.contains("Dark side"), "and where they sit")
+        XCTAssertTrue(app.buttons["I'm coming"].exists, "and I'm coming")
+        snap("bubble-here")
+        button("Sam O.").tap()
+        XCTAssertTrue(app.buttons["Sam's photo"].waitForExistence(timeout: 5), "their name opens their page")
+        app.buttons["Done"].firstMatch.tap()
+        sleep(1)
+
+        // Joining a friend who's heading over, from their bubble at the door.
+        pin("Priya").tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Arriving'")).firstMatch.waitForExistence(timeout: 3),
+                      "when they'll get here")
+        snap("bubble-heading")
+        app.buttons["I'm coming"].tap()
         sleep(2)
         XCTAssertTrue(app.staticTexts["You're heading over"].waitForExistence(timeout: 5))
         snap("heading-me-too")
@@ -163,6 +179,10 @@ final class SocialTourTests: XCTestCase {
         allowAlerts()   // posting is when the app asks about notifications
         sleep(2)
 
+        // Checking in by hand (automatic check-in is off here) is in the same sheet, not on the home screen.
+        XCTAssertFalse(app.buttons["I'm already here"].exists, "not on the home screen")
+        button("Change time").tap()
+        sleep(1)
         let byHand = app.buttons["I'm already here"]
         for _ in 0..<3 where !byHand.isHittable { app.swipeUp() }
         byHand.tap()
@@ -472,8 +492,7 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.alerts.firstMatch.exists, "no error pop-up just for being offline")
         let offline = app.staticTexts["No connection. Pull down to try again."]
         XCTAssertTrue(offline.waitForExistence(timeout: 10), "says it's offline instead of spinning")
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.exists)
-        XCTAssertTrue(text(containing: "Sam O.").exists, "and shows who it last saw at Foco")
+        XCTAssertTrue(pin("Sam").exists, "and shows who it last saw at Foco")
         snap("offline-together")
         tab("Me")
         XCTAssertTrue(app.buttons["myProfile"].waitForExistence(timeout: 3), "your profile is there offline")

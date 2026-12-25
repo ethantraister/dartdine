@@ -384,6 +384,13 @@ final class SocialStore {
         return ok
     }
 
+    /// I'm coming, on a friend: if they're here, you'll be there in about 10 minutes; if they're on the way, you go at
+    /// the same time. They're told you're joining them.
+    func join(_ checkin: Checkin) async {
+        let at = checkin.eta.map { max($0, .now.addingTimeInterval(60)) } ?? .now.addingTimeInterval(10 * 60)
+        await headOver(at: at, spot: checkin.spot, joining: checkin.user.id)
+    }
+
     /// "I'll be at Foco around 6:30": friends see it until 20 minutes after you said you'd arrive.
     /// `notify` is "out loud": friends get a notification. `joining` is the friend you tapped I'm coming for.
     func headOver(at eta: Date, spot: String? = nil, notify: Bool = false, joining: UUID? = nil) async {

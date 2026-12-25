@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Home: who's at Foco, drawn as a plan of the place ('53 Commons) with your friends as pins in the room they're in,
-/// like the pin on the app icon. Friends heading over wait at the door with their minutes. Under the plan, the same
-/// people as rows (their page, and I'm coming), and low on the screen the one thing you do by hand: say you're heading
-/// over (checking in is automatic).
+/// Home: who's at Foco, drawn as a plan of the place ('53 Commons) with your friends as pins in the room, like the pin
+/// on the app icon. Friends heading over wait at the door with their minutes. Tapping a friend opens a small bubble
+/// (how long they've been here and where they sit, or when they'll get here, and I'm coming); tapping them again there
+/// opens their page. Low on the screen, the one thing you do by hand: say you're heading over (checking in is
+/// automatic).
 struct TogetherView: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.tabIsActive) private var active
@@ -12,9 +13,13 @@ struct TogetherView: View {
     @State private var showHeading = false
     @State private var showFriends = false
     @State private var closedAlert: Date?
+    /// "I'm already here" in the heading-over sheet: check in once that sheet has closed.
+    @State private var checkInNext = false
     /// Set once the first load has settled, so the pins don't all drop in when the app opens.
     @State private var settled = false
     @State private var bar = TabBarState.shared
+    /// The page's visible height: the room takes a good share of it.
+    @State private var pageHeight: CGFloat = 0
 
     private var noFriends: Bool { social.loadedPeople && social.friends.isEmpty && social.incoming.isEmpty }
     /// Without automatic check-in (off, or no location access), the only way to show up here.
@@ -47,7 +52,13 @@ struct TogetherView: View {
                 }
                 .modifier(HomeMoments(settled: settled, active: active))
                 .sheet(isPresented: $showCheckIn) { CheckInSheet() }
-                .sheet(isPresented: $showHeading) { HeadingSheet() }
+                .sheet(isPresented: $showHeading, onDismiss: {
+                    guard checkInNext else { return }
+                    checkInNext = false
+                    if FoCoHours.isOpen(at: .now) { showCheckIn = true } else { closedAlert = .now }
+                }) {
+                    HeadingSheet(alreadyHere: showsCheckInByHand ? { checkInNext = true } : nil)
+                }
                 .sheet(isPresented: $showFriends) { FriendsView() }
                 .closedAlert($closedAlert)
         }
@@ -62,6 +73,7 @@ struct TogetherView: View {
             .padding(.horizontal, Space.page)
         }
         .contentMargins(.bottom, Space.l, for: .scrollContent)
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { pageHeight = $0 }
         .background { Color.page.ignoresSafeArea() }
         .safeAreaInset(edge: .bottom, spacing: 0) { if hasMainAction { actionBar } }
     }
@@ -101,7 +113,7 @@ struct TogetherView: View {
                 OfflineNote().padding(.top, Space.m)
             }
 
-            FocoPlan(here: here, heading: heading, myId: social.myId, now: now)
+            FocoPlan(here: here, heading: heading, myId: social.myId, now: now, roomHeight: max(220, pageHeight * 0.38))
                 .animation(settled ? Motion.moment(reduced: reduceMotion) : nil, value: planKey)
                 .padding(.top, Space.l)
 
@@ -109,29 +121,6 @@ struct TogetherView: View {
                 MyCheckinCard(checkin: mine).padding(.top, Space.l)
             } else if let mine = social.myHeading {
                 MyHeadingCard(checkin: mine).padding(.top, Space.l)
-            }
-
-            if !social.friendsHeading.isEmpty {
-                group("On the way") {
-                    ForEach(social.friendsHeading) { checkin in
-                        FriendRow(checkin: checkin, detail: arrivalText(checkin), joiningYou: checkin.joining == social.myId,
-                                  join: canJoin && checkin.eta != nil ? {
-                                      Task { await social.headOver(at: max(checkin.eta!, .now.addingTimeInterval(60)), spot: checkin.spot, joining: checkin.user.id) }
-                                  } : nil,
-                                  joinHint: "Tells \(checkin.user.firstName) you're going at the same time")
-                    }
-                }
-            }
-            if !social.friendsHere.isEmpty {
-                group("Here now") {
-                    ForEach(social.friendsHere) { checkin in
-                        FriendRow(checkin: checkin, detail: checkin.spot ?? "At Foco",
-                                  join: canJoin ? {
-                                      Task { await social.headOver(at: .now.addingTimeInterval(10 * 60), spot: checkin.spot, joining: checkin.user.id) }
-                                  } : nil,
-                                  joinHint: "Tells \(checkin.user.firstName) you'll be there in about 10 minutes")
-                    }
-                }
             }
 
             if social.isLocalDemo && !DemoBanner.hidden {
@@ -144,22 +133,23 @@ struct TogetherView: View {
         FriendsButton(requests: social.incoming.count) { showFriends = true }
     }
 
-    /// The one thing to do, low on the screen where a thumb reaches it.
-    private var actionBar: some View {
-        VStack(spacing: Space.xs) {
-            if noFriends {
-                Button("Find friends") { showFriends = true }.buttonStyle(.primaryAction)
-            } else {
-                Button(social.myHeading == nil ? "I'm heading over" : "Change time") { showHeading = true }
-                    .buttonStyle(.primaryAction)
-                if showsCheckInByHand {
-                    Button("I'm already here") {
-                        if FoCoHours.isOpen(at: .now) { showCheckIn = true } else { closedAlert = .now }
-                    }
-                    .buttonStyle(.quietAction)
-                }
+    /// The one thing to do, low on the screen where a thumb reaches it: one chunky button that sinks when you press it.
+    /// Once you're on your way it's a small Change time.
+    @ViewBuilder private var actionButton: some View {
+        if noFriends {
+            Button("Find friends") { showFriends = true }.buttonStyle(.chunkyAction)
+        } else if social.myHeading != nil {
+            Button("Change time") { showHeading = true }.buttonStyle(.secondaryAction)
+        } else {
+            Button { showHeading = true } label: {
+                Label("I'm heading over", systemImage: "figure.walk")
             }
+            .buttonStyle(.chunkyAction)
         }
+    }
+
+    private var actionBar: some View {
+        actionButton
         .padding(.horizontal, Space.page)
         .padding(.top, Space.m)
         // Clear of the bottom bar, which floats over the page.
@@ -174,17 +164,6 @@ struct TogetherView: View {
             .ignoresSafeArea(edges: .bottom)
         }
     }
-
-    private func group<Rows: View>(_ title: String, @ViewBuilder rows: () -> Rows) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(title).smallCaps().foregroundStyle(Color.dartmouthGreen).accessibilityAddTraits(.isHeader)
-            rows()
-        }
-        .padding(.top, Space.xl - Space.s)
-    }
-
-    /// I'm coming shows only while you're neither here nor on your way.
-    private var canJoin: Bool { social.myCheckin == nil && social.myHeading == nil }
 
     /// Everyone in the room, you first.
     private var here: [Checkin] { (social.myCheckin.map { [$0] } ?? []) + social.friendsHere }
@@ -301,33 +280,33 @@ private struct FriendsButton: View {
 
 /// The home's one picture: Foco as one room with everyone there as a pin, like the pin on the app icon, and people
 /// heading over waiting at the door with their minutes. Not split by side: automatic check-in can't tell the dark side
-/// from the light side, so most people would have no side. (A side someone picks shows in their row.) When someone
+/// from the light side, so most people would have no side. (A side someone picks shows in their bubble.) When someone
 /// arrives their pin slides in from the door; yours drops into the room when you check in.
 private struct FocoPlan: View {
     let here: [Checkin]
     let heading: [Checkin]
     let myId: UUID?
     let now: Date
+    /// The room's least height; it grows past it when there are more pins than fit.
+    let roomHeight: CGFloat
     @Namespace private var pins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Space.m) {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text("Inside").smallCaps().foregroundStyle(Color.inkSoft)
-                FlowLayout(spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.m) {
+                Text("Inside").smallCaps().foregroundStyle(Color.inkSoft).accessibilityHidden(true)
+                FlowLayout(spacing: Space.m) {
                     ForEach(here) { pin($0) }
                 }
             }
-            .padding(Space.m)
-            .frame(maxWidth: .infinity, minHeight: 124, alignment: .topLeading)
+            .padding(Space.l)
+            .frame(maxWidth: .infinity, minHeight: roomHeight, alignment: .topLeading)
             .background(Color.room, in: .rect(cornerRadius: Radius.room, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.room, style: .continuous).strokeBorder(Color.roomEdge, lineWidth: 2))
             door
         }
         .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(summary)
     }
 
     /// The door at the bottom, and whoever's heading over waiting at it.
@@ -339,19 +318,19 @@ private struct FocoPlan: View {
                     ForEach(heading) { checkin in
                         let mine = checkin.user.id == myId
                         HStack(spacing: Space.s) {
-                            Avatar(person: checkin.user, size: 28)
+                            Avatar(person: checkin.user, size: 32)
                                 .matchedGeometryEffect(id: checkin.user.id, in: pins)
                             Text("\(mine ? "You" : checkin.user.firstName) · \(minutes(checkin))")
-                                .font(.footnote.weight(.semibold))
+                                .font(.subheadline.weight(.semibold))
                                 .foregroundStyle(Color.ink)
                                 .fixedSize()
                         }
-                        .padding(.leading, 4)
+                        .padding(.leading, 6)
                         .padding(.trailing, Space.m)
-                        .frame(minHeight: 36)
+                        .frame(minHeight: 44)
                         .background(Color.surface, in: .capsule)
                         .overlay(Capsule().strokeBorder(mine ? Color.dartmouthGreen : Color.roomEdge, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3])))
-                        .opensProfile(checkin.user)
+                        .modifier(PersonTap(checkin: checkin, mine: mine, now: now))
                         .transition(reduceMotion ? .opacity : .scale(scale: 0.7).combined(with: .opacity))
                     }
                 }
@@ -363,23 +342,23 @@ private struct FocoPlan: View {
     private func pin(_ checkin: Checkin) -> some View {
         let mine = checkin.user.id == myId
         return VStack(spacing: 0) {
-            Avatar(person: checkin.user, size: 40)
+            Avatar(person: checkin.user, size: 54)
                 .padding(3)
                 .background(Circle().fill(mine ? Color.dartmouthDeep : Color.white))
                 .shadow(color: .black.opacity(0.22), radius: 3, y: 2)
                 .matchedGeometryEffect(id: checkin.user.id, in: pins)
             // The pin's point, like the logo's.
             Image(systemName: "arrowtriangle.down.fill")
-                .font(.system(size: 9))
+                .font(.system(size: 11))
                 .foregroundStyle(mine ? Color.dartmouthDeep : Color.white)
                 .offset(y: -3)
             Text(mine ? "You" : checkin.user.firstName)
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color.ink)
                 .fixedSize()
         }
-        .frame(minWidth: 52)
-        .opensProfile(checkin.user)
+        .frame(minWidth: 64)
+        .modifier(PersonTap(checkin: checkin, mine: mine, now: now))
         .transition(reduceMotion ? .opacity : mine ? .pinDrop : .scale(scale: 0.6).combined(with: .opacity))
     }
 
@@ -388,16 +367,114 @@ private struct FocoPlan: View {
         let mins = Int(eta.timeIntervalSince(now) / 60)
         return mins <= 1 ? "any minute" : "\(mins) min"
     }
+}
 
-    /// The plan, read aloud: who's inside, and who's on the way.
-    private var summary: String {
-        func names(_ list: [Checkin]) -> String {
-            ListFormatter.localizedString(byJoining: list.map { $0.user.id == myId ? "you" : $0.user.firstName })
+/// Tapping someone in the plan. A friend opens a small bubble (`FriendBubble`); tapping them again in it opens their
+/// page. You open your own page. VoiceOver reads each pin as a button with the bubble's line.
+private struct PersonTap: ViewModifier {
+    let checkin: Checkin
+    let mine: Bool
+    let now: Date
+    @State private var bubble = false
+    @State private var page = false
+    /// Their page waits for the bubble to finish closing: two presentations at once and the second is dropped.
+    @State private var pageNext = false
+
+    func body(content: Content) -> some View {
+        content
+            .contentShape(.rect)
+            .onTapGesture { if mine { page = true } else { bubble = true } }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(mine ? "You, \(FriendBubble.detail(checkin, now: now))" : "\(checkin.user.firstName), \(FriendBubble.detail(checkin, now: now))")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(named: Text("Open profile")) { page = true }
+            .popover(isPresented: $bubble) {
+                FriendBubble(checkin: checkin, now: now,
+                             openPage: { pageNext = true; bubble = false },
+                             close: { bubble = false })
+                    .presentationCompactAdaptation(.popover)
+                    .presentationBackground(Color.surface)
+            }
+            .onChange(of: bubble) { _, open in
+                guard !open, pageNext else { return }
+                pageNext = false
+                Task {
+                    try? await Task.sleep(for: .milliseconds(350))
+                    page = true
+                }
+            }
+            .sheet(isPresented: $page) { PersonProfileView(person: checkin.user) }
+    }
+}
+
+/// A friend's bubble: their photo and name (tap for their page), how long they've been here and where they sit (or
+/// when they'll get here), and I'm coming while you're neither here nor on your way.
+struct FriendBubble: View {
+    @Environment(SocialStore.self) private var social
+    let checkin: Checkin
+    let now: Date
+    let openPage: () -> Void
+    let close: () -> Void
+
+    private var canJoin: Bool { social.myCheckin == nil && social.myHeading == nil }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Button(action: openPage) {
+                HStack(spacing: Space.m) {
+                    Avatar(person: checkin.user, size: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            Text(checkin.user.displayName).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
+                            Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
+                        }
+                        Text(Self.detail(checkin, now: now)).font(.subheadline).foregroundStyle(Color.inkSoft)
+                        if checkin.joining == social.myId {
+                            Text("Joining you").font(.caption.weight(.semibold)).foregroundStyle(Color.dartmouthGreen)
+                        }
+                    }
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(checkin.user.displayName), \(Self.detail(checkin, now: now))")
+            .accessibilityHint("Opens their page")
+
+            if canJoin {
+                Button {
+                    close()
+                    Task { await social.join(checkin) }
+                } label: {
+                    Text("I'm coming").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.primaryCompact)
+                .accessibilityHint(checkin.isHeading ? "Tells \(checkin.user.firstName) you're going at the same time"
+                                                      : "Tells \(checkin.user.firstName) you'll be there in about 10 minutes")
+            }
         }
+        .padding(Space.l)
+        .frame(width: 290)
+    }
+
+    /// Under their name: "Here for 25 min · Dark side", or "Arriving in 14 min" for someone on the way.
+    static func detail(_ checkin: Checkin, now: Date) -> String {
         var parts: [String] = []
-        if !here.isEmpty { parts.append("Inside: \(names(here))") }
-        if !heading.isEmpty { parts.append("On the way: \(names(heading))") }
-        return "Plan of Foco. " + (parts.isEmpty ? "No one's here yet." : parts.joined(separator: ". ") + ".")
+        if let eta = checkin.eta {
+            let mins = Int(eta.timeIntervalSince(now) / 60)
+            parts.append(mins <= 1 ? "Arriving any minute" : "Arriving in \(mins) min")
+        } else {
+            parts.append(hereFor(since: checkin.startedAt, now: now))
+        }
+        if let spot = checkin.spot { parts.append(spot) }
+        return parts.joined(separator: " · ")
+    }
+
+    static func hereFor(since start: Date, now: Date) -> String {
+        let mins = max(0, Int(now.timeIntervalSince(start) / 60))
+        if mins < 1 { return "Just got here" }
+        if mins < 60 { return "Here for \(mins) min" }
+        let hours = mins / 60, rest = mins % 60
+        return rest == 0 ? "Here for \(hours) hr" : "Here for \(hours) hr \(rest) min"
     }
 }
 
@@ -462,46 +539,6 @@ private struct MyHeadingCard: View {
         .accessibilityElement(children: .combine)
         .padding(Space.m + Space.xs)
         .background(Color.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
-    }
-}
-
-// MARK: - Friends as rows
-
-/// A friend at Foco or on the way: their photo and name open their page; I'm coming tells them you're joining.
-private struct FriendRow: View {
-    let checkin: Checkin
-    let detail: String
-    var joiningYou = false
-    let join: (() -> Void)?
-    let joinHint: String
-
-    var body: some View {
-        HStack(spacing: Space.m) {
-            HStack(spacing: Space.m) {
-                Avatar(person: checkin.user, size: 44)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(checkin.user.displayName)
-                        .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.ink)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                    Text(detail).font(.subheadline).foregroundStyle(Color.inkSoft)
-                    if joiningYou {
-                        Text("Joining you").font(.caption.weight(.semibold)).foregroundStyle(Color.dartmouthGreen)
-                    }
-                }
-            }
-            .opensProfile(checkin.user)
-            Spacer(minLength: Space.s)
-            if let join {
-                Button("I'm coming", action: join)
-                    .buttonStyle(.secondaryAction)
-                    .accessibilityHint(joinHint)
-            }
-        }
-        .padding(.vertical, Space.m)
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 1) }
-        .accessibilityElement(children: .combine)
     }
 }
 

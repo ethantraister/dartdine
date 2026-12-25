@@ -29,10 +29,11 @@ final class DesignTourTests: XCTestCase {
         snap("together")
         app.swipeUp(); sleep(1)
         snap("together-scrolled")
-        // A friend's photo or name opens their page; their photo there opens big.
-        let friend = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Sam O.'")).firstMatch
+        // A friend's pin opens their bubble; their name there opens their page; their photo there opens big.
+        let friend = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam,'")).firstMatch
         if friend.waitForExistence(timeout: 3) {
-            friend.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.5)).tap(); sleep(2); snap("profile")
+            friend.tap(); sleep(1); snap("bubble")
+            app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Sam O.'")).firstMatch.tap(); sleep(2); snap("profile")
             app.buttons["Sam's photo"].tap(); sleep(2); snap("photo-viewer")
             app.buttons["Close"].tap(); sleep(1)
             app.buttons["Done"].firstMatch.tap(); sleep(1)
