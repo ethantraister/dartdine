@@ -160,6 +160,16 @@ struct MenuView: View {
 
     @ViewBuilder private var content: some View {
         if let all = allItems, !all.isEmpty {
+            // The menu saved on this phone, shown because it couldn't be refreshed: say so, since Dining may have
+            // changed it since.
+            if store.error(date, meal) != nil {
+                Section {
+                    Label("Couldn't update the menu, so this is the copy saved on your phone. Pull down to try again.", systemImage: "wifi.slash")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.inkSoft)
+                }
+                .listRowBackground(Color.surface)
+            }
             if !desserts.isEmpty {
                 Section {
                     DessertStrip(items: desserts, date: date, meal: meal)

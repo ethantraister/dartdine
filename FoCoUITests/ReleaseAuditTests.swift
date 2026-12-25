@@ -47,4 +47,24 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertFalse(dish("Key Lime Cheesecake").exists, "a dessert labeled with dairy is hidden")
     }
 
+    /// A11: when the menu can't be refreshed, the copy saved on the phone is shown with a note saying so.
+    func testSavedMenuSaysItCouldntBeUpdated() {
+        // First, a normal launch saves the menu on the phone.
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-sampleMenu", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "menu loaded")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch.exists,
+                       "no note while it's fresh")
+        app.terminate()
+
+        // Then refreshing fails: the saved menu shows, with the note.
+        app.launchArguments = ["-onboarded", "<true/>", "-menuRefreshFails", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "and says it's the saved copy")
+        snap("saved-menu-note")
+    }
 }

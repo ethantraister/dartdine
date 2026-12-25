@@ -34,6 +34,8 @@ enum NutrisliceAPI {
         #if DEBUG
         // UI tests: the menu as it is with no connection.
         if ProcessInfo.processInfo.arguments.contains("-menuOffline") { throw URLError(.notConnectedToInternet) }
+        // UI tests: refreshing fails, but the menus saved on the phone are still there.
+        if ProcessInfo.processInfo.arguments.contains("-menuRefreshFails") { throw URLError(.notConnectedToInternet) }
         // Screenshots: a sample week, when Dining's menu can't be reached.
         if SampleMenu.isOn { return SampleMenu.week(source: source, date: date) }
         #endif
