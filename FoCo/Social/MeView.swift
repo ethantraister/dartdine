@@ -4,6 +4,8 @@ import SwiftUI
 struct MeView: View {
     @Environment(SocialStore.self) private var social
     @State private var editing = false
+    /// The camera badge on your photo: Edit profile, with the photo options already open.
+    @State private var editingPhoto = false
     @State private var signingIn = false
     @State private var bar = TabBarState.shared
 
@@ -30,6 +32,7 @@ struct MeView: View {
             .untitledPage("Me")
             .tabRoot()
             .sheet(isPresented: $editing) { EditProfileSheet() }
+            .sheet(isPresented: $editingPhoto) { EditProfileSheet(photoFirst: true) }
             .sheet(isPresented: $signingIn) { SignInSheet() }
         }
         .id(bar.stackID(.me))
@@ -58,6 +61,23 @@ struct MeView: View {
                     .accessibilityLabel(me.name)
                     .accessibilityHint("Edit your name, class year, and photo")
                     .accessibilityIdentifier("myProfile")
+                    // A camera on your photo's corner, so it's clear the photo can change. Beside the button above,
+                    // not inside it: a button in a button doesn't get its own taps.
+                    .overlay(alignment: .top) {
+                        Button { editingPhoto = true } label: {
+                            Image(systemName: "camera.fill")
+                                .font(.system(size: 15, weight: .semibold))
+                                .foregroundStyle(Color.white)
+                                .frame(width: 38, height: 38)
+                                .background(Circle().fill(Color.dartmouthDeep))
+                                .overlay(Circle().strokeBorder(Color.page, lineWidth: 3))
+                                .frame(width: 44, height: 44)
+                                .contentShape(.circle)
+                        }
+                        .buttonStyle(.plain)
+                        .offset(x: 44, y: 84)
+                        .accessibilityLabel("Change your photo")   // not "Edit photo": that's the button in Edit profile
+                    }
                     .listRowBackground(Color.clear)
                 }
                 .listRowBackground(Color.surface)
@@ -222,12 +242,15 @@ struct EditProfileSheet: View {
     @State private var photo: UIImage?
     @State private var removeSaved = false
     @State private var saving = false
+    /// Opened from the camera on your photo: the photo options open right away.
+    var photoFirst = false
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    ProfilePictureEditor(name: name, newPhoto: $photo, removeSaved: $removeSaved, savedPath: social.me?.photoPath)
+                    ProfilePictureEditor(name: name, newPhoto: $photo, removeSaved: $removeSaved, savedPath: social.me?.photoPath,
+                                         opensOptions: photoFirst)
                 }
                 .listRowBackground(Color.clear)
                 Section {

@@ -15,6 +15,8 @@ struct ProfilePictureEditor: View {
     /// True when the saved photo should be removed.
     @Binding var removeSaved: Bool
     let savedPath: String?
+    /// Open the options as soon as this appears (from the camera on your photo on Me).
+    var opensOptions = false
     @State private var showOptions = false
     /// What was picked in the options sheet; it opens once that sheet has gone away.
     @State private var next: PhotoSource?
@@ -50,6 +52,12 @@ struct ProfilePictureEditor: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+        .task {
+            guard opensOptions else { return }
+            // Once Edit profile has finished sliding up: a sheet asked for during that is dropped.
+            try? await Task.sleep(for: .milliseconds(450))
+            showOptions = true
+        }
         .sheet(isPresented: $showOptions, onDismiss: openNext) {
             PhotoOptionsSheet(preview: preview(size: 44), title: hasPhoto ? "Edit profile picture" : "Add profile picture", hasPhoto: hasPhoto,
                               canTakePhoto: UIImagePickerController.isSourceTypeAvailable(.camera)) { source in
