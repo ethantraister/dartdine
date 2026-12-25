@@ -8,27 +8,45 @@ final class MenuStore {
     private(set) var menus: [String: [FoodItem]] = [:]
     private(set) var inFlight: Set<String> = []
     private(set) var errors: [String: String] = [:]
-    private var freshWeeks: Set<String> = []
-    /// When each week's menu last came from Dining. Dining doesn't change a menu once it's posted, so a saved copy only
-    /// gets a note when refreshing fails and it's older than this.
+    /// When each week's menu last came from Dining, saved with the menus.
     private var updatedAt: [String: Date] = [:]
+    /// Dining doesn't change a menu once it's posted, and its feed is slow (3 to 6 seconds and up to 2 MB for one
+    /// meal's week), so a saved week is used for this long before it's fetched again. Pulling down always fetches.
+    static let reuseFor: TimeInterval = 12 * 60 * 60
+    /// A saved copy only gets the "Couldn't update" note when refreshing fails and it's older than this.
     static let outOfDateAfter: TimeInterval = 2 * 60 * 60
-    private static let updatedKey = "menuUpdatedAt"
+
+    /// The saved menus and when each week came from Dining, in one file so they can't disagree.
+    private struct Saved: Codable {
+        var menus: [String: [FoodItem]]
+        var updatedAt: [String: Date]
+    }
 
     private static var cacheURL: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("menus.v4.json")
+    }
+    /// Before the app kept times: menus only (they count as old, so they're shown and fetched again).
+    private static var oldCacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("menus.v3.json")
     }
 
     private init() {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-menuOffline") { return }   // UI tests: no saved menus either
+        // UI tests start clean: no menus saved by an earlier test (a sample week, or the live one), which would now be
+        // reused for 12 hours.
+        if ProcessInfo.processInfo.arguments.contains("-resetForUITests") {
+            try? FileManager.default.removeItem(at: Self.cacheURL)
+            try? FileManager.default.removeItem(at: Self.oldCacheURL)
+        }
         #endif
-        if let data = try? Data(contentsOf: Self.cacheURL),
-           let cached = try? JSONDecoder().decode([String: [FoodItem]].self, from: data) {
+        if let data = try? Data(contentsOf: Self.cacheURL), let saved = try? JSONDecoder().decode(Saved.self, from: data) {
+            menus = saved.menus
+            updatedAt = saved.updatedAt
+        } else if let data = try? Data(contentsOf: Self.oldCacheURL),
+                  let cached = try? JSONDecoder().decode([String: [FoodItem]].self, from: data) {
             menus = cached
         }
-        let saved = UserDefaults.standard.dictionary(forKey: Self.updatedKey) as? [String: Double] ?? [:]
-        updatedAt = saved.mapValues { Date(timeIntervalSince1970: $0) }
         #if DEBUG
         // UI tests: the saved menus came from Dining this many hours ago.
         let hoursAgo = UserDefaults.standard.double(forKey: "menuSavedHoursAgo")
@@ -65,6 +83,21 @@ final class MenuStore {
         return now.timeIntervalSince(updated) > outOfDateAfter
     }
 
+    /// A week fetched within the last 12 hours is used as it is.
+    static func canReuse(_ updated: Date?, now: Date) -> Bool {
+        guard let updated else { return false }
+        return now.timeIntervalSince(updated) < reuseFor
+    }
+
+    /// Everything for the next 7 days, ahead of time, so switching meals or days doesn't wait on Dining: the meal the
+    /// menu opens on first, then the rest. Weeks fetched in the last 12 hours are skipped, so this is cheap to call
+    /// whenever the app opens.
+    func prefetch() async {
+        let opening = Meal.menuToOpen()
+        await load(date: opening.day, meal: opening.meal)
+        await loadUpcoming()
+    }
+
     func load(date: Date, meal: Meal, force: Bool = false) async {
         async let main: Void = load(date: date, source: meal.rawValue, force: force)
         if meal.includesSaladBar {
@@ -77,13 +110,12 @@ final class MenuStore {
 
     private func load(date: Date, source: String, force: Bool) async {
         let wk = Self.weekKey(date, source)
-        if inFlight.contains(wk) || (!force && freshWeeks.contains(wk)) { return }
+        if inFlight.contains(wk) || (!force && Self.canReuse(updatedAt[wk], now: .now)) { return }
         inFlight.insert(wk)
         defer { inFlight.remove(wk) }
         do {
             let week = try await NutrisliceAPI.fetchWeek(source: source, date: date)
             for (day, items) in week { menus[Self.key(day, source)] = items }
-            freshWeeks.insert(wk)
             errors[wk] = nil
             updatedAt[wk] = .now
             saveCache()
@@ -138,14 +170,13 @@ final class MenuStore {
 
     private func saveCache() {
         let cutoff = FoCoCalendar.dayString(FoCoCalendar.adding(days: -7, to: .now))
-        let recent = menus.filter { $0.key >= cutoff }
-        if let data = try? JSONEncoder().encode(recent) {
-            try? data.write(to: Self.cacheURL, options: .atomic)
-        }
         // Weeks start up to 6 days before the cutoff day, so keep two weeks of times.
         let weekCutoff = FoCoCalendar.dayString(FoCoCalendar.adding(days: -14, to: .now))
-        let times = updatedAt.filter { $0.key >= weekCutoff }.mapValues(\.timeIntervalSince1970)
-        UserDefaults.standard.set(times, forKey: Self.updatedKey)
+        let saved = Saved(menus: menus.filter { $0.key >= cutoff }, updatedAt: updatedAt.filter { $0.key >= weekCutoff })
+        if let data = try? JSONEncoder().encode(saved) {
+            try? data.write(to: Self.cacheURL, options: .atomic)
+            try? FileManager.default.removeItem(at: Self.oldCacheURL)
+        }
     }
 }
 

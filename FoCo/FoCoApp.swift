@@ -30,6 +30,8 @@ struct FoCoApp: App {
                 .environment(prefs)
                 .environment(social)
                 .task { await social.bootstrap() }
+                // The week's menus, in the background, so the Menu is ready before it's opened.
+                .task { await store.prefetch() }
                 // The message is the title: "That code didn't work…" reads better than "Something went wrong" above it.
                 .alert(social.errorMessage ?? "", isPresented: Binding(get: { social.errorMessage != nil }, set: { if !$0 { social.errorMessage = nil } })) {
                     Button("OK", role: .cancel) {}
@@ -38,6 +40,7 @@ struct FoCoApp: App {
         .onChange(of: phase) { _, newPhase in
             switch newPhase {
             case .active: Task {
+                Task { await store.prefetch() }
                 await social.resume()
                 PresenceMonitor.shared.refresh()
                 await AlertScheduler.reschedule()
@@ -49,6 +52,7 @@ struct FoCoApp: App {
         }
         .backgroundTask(.appRefresh(AlertScheduler.refreshTaskID)) {
             await AlertScheduler.scheduleBackgroundRefresh()
+            await MenuStore.shared.prefetch()
             await AlertScheduler.reschedule()
             await SocialStore.shared.refreshTogether()
         }

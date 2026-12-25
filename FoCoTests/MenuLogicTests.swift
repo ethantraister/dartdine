@@ -89,4 +89,14 @@ final class MenuLogicTests: XCTestCase {
         XCTAssertTrue(MenuStore.isOld(now.addingTimeInterval(-(2 * 3600 + 60)), now: now), "2 hours 1 minute is old")
         XCTAssertTrue(MenuStore.isOld(nil, now: now), "a copy from before the app kept times counts as old")
     }
+
+    /// A saved week is used as it is for 12 hours, then fetched again (Dining's feed is slow, and a posted menu
+    /// doesn't change).
+    func testASavedWeekIsReusedForTwelveHours() {
+        let now = Date.now
+        XCTAssertTrue(MenuStore.canReuse(now.addingTimeInterval(-3 * 3600), now: now))
+        XCTAssertTrue(MenuStore.canReuse(now.addingTimeInterval(-(12 * 3600 - 60)), now: now), "11 hours 59 minutes")
+        XCTAssertFalse(MenuStore.canReuse(now.addingTimeInterval(-(12 * 3600 + 60)), now: now), "12 hours 1 minute")
+        XCTAssertFalse(MenuStore.canReuse(nil, now: now), "never fetched")
+    }
 }

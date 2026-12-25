@@ -48,7 +48,8 @@ final class ReleaseAuditTests: XCTestCase {
     }
 
     /// A11: when the menu can't be refreshed, the copy saved on the phone is shown. It says so once that copy is more
-    /// than two hours old (Dining doesn't change a menu after posting it, so a newer copy needs no note).
+    /// than two hours old (Dining doesn't change a menu after posting it, so a newer copy needs no note). The app only
+    /// fetches a saved week again after 12 hours, or when you pull down.
     func testSavedMenuSaysItCouldntBeUpdated() {
         let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch
 
@@ -69,8 +70,19 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertFalse(note.exists, "no note: the saved copy is minutes old")
         app.terminate()
 
-        // Refreshing fails and the saved copy is three hours old: the note shows.
+        // Three hours old: still used as it is, so no fetch and no note. Pulling down tries, fails, and says so.
         app.launchArguments = ["-onboarded", "<true/>", "-menuRefreshFails", "-menuSavedHoursAgo", "3", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
+        sleep(2)
+        XCTAssertFalse(note.exists, "a 3-hour-old copy isn't fetched again on its own")
+        dish("Chicken Parmesan").swipeDown()
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "pulling down fails, and the note says so")
+        app.terminate()
+
+        // Thirteen hours old: the app fetches on its own, fails, and the note shows.
+        app.launchArguments = ["-onboarded", "<true/>", "-menuRefreshFails", "-menuSavedHoursAgo", "13", "-meal", "dinner"]
         app.launch()
         tab("Menu")
         XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
