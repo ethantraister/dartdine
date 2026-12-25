@@ -77,9 +77,11 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
         sleep(2)
         XCTAssertFalse(note.exists, "a 3-hour-old copy isn't fetched again on its own")
-        let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
-        middle.press(forDuration: 0.05, thenDragTo: middle.withOffset(CGVector(dx: 0, dy: 320)), withVelocity: .slow, thenHoldForDuration: 0.3)
-        XCTAssertTrue(note.waitForExistence(timeout: 5), "pulling down fails, and the note says so")
+        // From the top of the list (the desserts' heading), well past where a refresh starts, on any size of iPhone.
+        let top = app.staticTexts["Desserts today"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 420)), withVelocity: .slow, thenHoldForDuration: 0.5)
+        snap("pulled-down")
+        XCTAssertTrue(note.waitForExistence(timeout: 8), "pulling down fails, and the note says so")
         app.terminate()
 
         // Thirteen hours old: the app fetches on its own, fails, and the note shows.
