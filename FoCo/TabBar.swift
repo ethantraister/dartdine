@@ -153,13 +153,11 @@ struct FoCoTabBar: View {
         let selected = selection == tab.rawValue
         let lensed = lensed(tab)
         return Button { tapped(tab) } label: {
-            VStack(spacing: 2) {
-                Image(systemName: selected ? tab.selectedIcon : tab.icon)
-                    .font(.system(size: 19, weight: selected ? .semibold : .regular))
-                    .frame(height: 24)
-                    .overlay(alignment: .topTrailing) { CountBadge(count: badge).offset(x: 12, y: -6) }
-                Text(tab.title).font(.system(size: 10.5, weight: selected ? .semibold : .medium)).lineLimit(1).fixedSize()
-            }
+            // Icons only (VoiceOver still reads the tab's name).
+            Image(systemName: selected ? tab.selectedIcon : tab.icon)
+                .font(.system(size: 23, weight: selected ? .semibold : .regular))
+                .frame(height: 28)
+                .overlay(alignment: .topTrailing) { CountBadge(count: badge).offset(x: 12, y: -6) }
             .foregroundStyle(selected || lensed ? Color.dartmouthGreen : Color.ink.opacity(0.88))
             .animation(.snappy(duration: 0.2), value: lensed)
             .frame(maxWidth: .infinity)

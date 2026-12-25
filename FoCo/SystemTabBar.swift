@@ -3,7 +3,7 @@ import UIKit
 
 /// The bottom bar on iOS 26: the system's own tab bar, standing alone over the pages, with its Liquid Glass and the
 /// lens that lifts out under your finger as you slide along it (there's no way to get that lens in a bar of our own).
-/// Foco · Menu · Me, each with its name under it. (Before iOS 26, `FoCoTabBar`.)
+/// Foco · Menu · Me as icons only; VoiceOver still reads each name. (Before iOS 26, `FoCoTabBar`.)
 @available(iOS 26.0, *)
 struct SystemTabBar: UIViewRepresentable {
     @Binding var selection: Int
@@ -34,8 +34,11 @@ struct SystemTabBar: UIViewRepresentable {
     }
 
     private func item(_ tab: AppTab) -> UITabBarItem {
-        let item = UITabBarItem(title: tab.title, image: UIImage(systemName: tab.icon), selectedImage: UIImage(systemName: tab.selectedIcon))
+        let size = UIImage.SymbolConfiguration(pointSize: 21, weight: .regular)
+        let item = UITabBarItem(title: nil, image: UIImage(systemName: tab.icon, withConfiguration: size),
+                                selectedImage: UIImage(systemName: tab.selectedIcon, withConfiguration: size))
         item.tag = tab.rawValue
+        item.accessibilityLabel = tab.title
         item.accessibilityIdentifier = "tab.\(tab.title)"
         return item
     }
