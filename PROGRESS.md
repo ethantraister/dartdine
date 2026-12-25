@@ -8,10 +8,10 @@ How to resume: read this file, `DECISIONS.md` and `AUDIT.md`, then continue from
 
 - [x] Orient: docs, branches (nothing uncommitted anywhere; every other branch is already in `redesign`), November audit
 - [x] Baseline: clean build, API tests, full UI suite (results below)
-- [ ] Audit every feature in AUDIT.md
-- [ ] Fix blockers, high, medium (one commit each, with a test where it's logic)
-- [ ] Final: clean build, full suite, Release build, re-walk flows, before/after screenshots
-- [ ] Release readiness and RELEASE_REPORT.md
+- [x] Audit every feature in AUDIT.md
+- [x] Fix blockers, high, medium (one commit each, with a test where it's logic): A1, A2, A3, A4, A8 (drafts), A11, and A7 (low, quick)
+- [x] Final: clean build, full suite, Release build, re-walk flows, before/after screenshots
+- [x] Release readiness and RELEASE_REPORT.md
 
 ## Test setup
 
@@ -26,3 +26,14 @@ Run on `73a71bf`, Dec 25 01:30–01:57 ET, iPhone 17 / iOS 26.5:
 - API and privacy rules: **200 / 200 pass**.
 - UI suite: **29 tests: 25 passed, 4 skipped, 0 failed.** Skipped by design: the two design-tour tests (screenshots on request), the notification-tap test (needs pushes sent from outside), automatic check-in (needs a meal to be on; it passed at 15:35 on Dec 24).
 - Screenshots: job tmp `baseline-shots/`.
+
+## Final (after the fixes)
+
+Run on `0aa7bf0`, Dec 25 02:33–02:55 ET, iPhone 17 / iOS 26.5, from a clean build (`build/` deleted first):
+- Clean Debug build: succeeds, **0 Swift warnings**.
+- Unit tests (new target): **16 / 16 pass**.
+- UI suite: **32 tests: 28 passed, 4 skipped, 0 failed** (the same four skipped by design; three new tests).
+- API and privacy rules: **200 / 200 pass**.
+- Run separately: the notification-tap test passed with pushes sent by `xcrun simctl push`; iPhone SE and Pro Max
+  runs (see `RELEASE_REPORT.md`).
+- Release: a signed archive (`xcodebuild archive`, kept in the job's tmp folder, not uploaded) succeeds.
