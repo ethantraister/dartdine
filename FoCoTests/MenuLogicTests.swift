@@ -1,0 +1,79 @@
+import XCTest
+@testable import FoCo
+
+/// The rules that decide what the menu shows: desserts, main dishes, search and alert matches, and the diet filter,
+/// which must never show a dish Dining didn't label as if it passed.
+@MainActor
+final class MenuLogicTests: XCTestCase {
+    private func dish(_ name: String, station: String = "Grill", calories: Double? = 300, protein: Double? = 10,
+                      tags: Set<String> = []) -> FoodItem {
+        FoodItem(id: name, name: name, station: station, calories: calories, protein: protein, carbs: nil, fat: nil, fiber: nil,
+                 sugar: nil, sodium: nil, serving: nil, ingredients: nil, tags: tags,
+                 isMain: FoodClassifier.isMain(name: name, station: station, calories: calories, protein: protein))
+    }
+
+    func testDesserts() {
+        XCTAssertTrue(FoodClassifier.isDessert(name: "Key Lime Cheesecake", station: "Bakery"))
+        XCTAssertTrue(FoodClassifier.isDessert(name: "Apple Crisp", station: "Bakery"))
+        XCTAssertTrue(FoodClassifier.isDessert(name: "Lemon Bars", station: "Bakery"), "bars count from the bakery")
+        XCTAssertFalse(FoodClassifier.isDessert(name: "Salad Bar Toppings", station: "Salad Bar"), "a salad bar isn't dessert")
+        XCTAssertFalse(FoodClassifier.isDessert(name: "Chicken Pot Pie", station: "Pavilion"))
+        XCTAssertFalse(FoodClassifier.isDessert(name: "Crab Cakes", station: "A9"))
+    }
+
+    func testMainDishes() {
+        XCTAssertTrue(FoodClassifier.isMain(name: "Chicken Parmesan", station: "Ma Thayer's", calories: 387, protein: 21))
+        XCTAssertFalse(FoodClassifier.isMain(name: "Marinara Sauce", station: "Ma Thayer's", calories: 60, protein: 1))
+        XCTAssertFalse(FoodClassifier.isMain(name: "Steak Fries", station: "Grill", calories: 320, protein: 4), "fries are a side")
+        XCTAssertFalse(FoodClassifier.isMain(name: "Cheese Pizza", station: "Ma Thayer's", calories: 290, protein: 12), "pizza is every day")
+        XCTAssertFalse(FoodClassifier.isMain(name: "Chicken Noodle Soup", station: "Soups", calories: 150, protein: 9))
+    }
+
+    func testNamesAreCleaned() {
+        XCTAssertEqual(FoodClassifier.clean("Pulled Pork LN"), "Pulled Pork")
+        XCTAssertEqual(FoodClassifier.clean("SF Chicken  Stir Fry"), "Chicken Stir Fry")
+    }
+
+    func testSearchAndAlertMatches() {
+        XCTAssertTrue(FoodClassifier.matches("Grilled Steaks", keyword: "steak"), "plurals match")
+        XCTAssertTrue(FoodClassifier.matches("Mac & Cheese", keyword: "mac & cheese"))
+        XCTAssertFalse(FoodClassifier.matches("Steakhouse Burger", keyword: "steak"), "whole words only")
+        XCTAssertFalse(FoodClassifier.matches("Anything", keyword: "  "))
+    }
+
+    func testNutritionThatCantBeRight() {
+        XCTAssertTrue(dish("Chicken For Stir Fry", calories: 112, protein: 51).nutritionLooksWrong, "51 g protein is 204 cal on its own")
+        XCTAssertNil(dish("Chicken For Stir Fry", calories: 112, protein: 51).proteinPer100Cal, "so no per-100-cal figure")
+        XCTAssertFalse(dish("Tuscan Chicken", calories: 381, protein: 43).nutritionLooksWrong)
+    }
+
+    /// The diet filter: what it hides, and how it treats dishes Dining didn't label.
+    func testTheDietFilter() {
+        let prefs = Preferences.shared
+        let saved = (prefs.avoid, prefs.require, prefs.filtersPaused)
+        defer { (prefs.avoid, prefs.require, prefs.filtersPaused) = saved }
+
+        let cheesecake = dish("Key Lime Cheesecake", tags: ["vegetarian", "dairy", "egg", "wheat"])
+        let curry = dish("Tofu Mango Curry", tags: ["vegan", "gluten-free", "soy"])
+        let crisp = dish("Apple Crisp", tags: [])
+
+        prefs.avoid = ["dairy"]; prefs.require = []; prefs.filtersPaused = false
+        XCTAssertFalse(prefs.allows(cheesecake), "dairy is hidden")
+        XCTAssertTrue(prefs.allows(curry))
+        XCTAssertTrue(prefs.allows(crisp), "an unlabeled dish isn't hidden by an allergen filter")
+
+        prefs.avoid = []; prefs.require = ["vegetarian"]
+        XCTAssertTrue(prefs.allows(curry), "vegan counts as vegetarian")
+        XCTAssertFalse(prefs.allows(crisp), "an unlabeled dish can't be shown as vegetarian")
+
+        prefs.filtersPaused = true
+        XCTAssertTrue(prefs.allows(cheesecake), "Show all shows everything")
+    }
+
+    func testDietCodes() {
+        let vegan = dish("Tofu", tags: ["vegan", "gluten-free"])
+        XCTAssertEqual(vegan.diets, [.vegan, .vegetarian, .glutenFree], "vegan is also vegetarian")
+        XCTAssertTrue(vegan.hasAllergenInfo)
+        XCTAssertFalse(dish("Apple Crisp").hasAllergenInfo)
+    }
+}
