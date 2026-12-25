@@ -9,6 +9,11 @@ final class MenuStore {
     private(set) var inFlight: Set<String> = []
     private(set) var errors: [String: String] = [:]
     private var freshWeeks: Set<String> = []
+    /// When each week's menu last came from Dining. Dining doesn't change a menu once it's posted, so a saved copy only
+    /// gets a note when refreshing fails and it's older than this.
+    private var updatedAt: [String: Date] = [:]
+    static let outOfDateAfter: TimeInterval = 2 * 60 * 60
+    private static let updatedKey = "menuUpdatedAt"
 
     private static var cacheURL: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("menus.v3.json")
@@ -22,6 +27,13 @@ final class MenuStore {
            let cached = try? JSONDecoder().decode([String: [FoodItem]].self, from: data) {
             menus = cached
         }
+        let saved = UserDefaults.standard.dictionary(forKey: Self.updatedKey) as? [String: Double] ?? [:]
+        updatedAt = saved.mapValues { Date(timeIntervalSince1970: $0) }
+        #if DEBUG
+        // UI tests: the saved menus came from Dining this many hours ago.
+        let hoursAgo = UserDefaults.standard.double(forKey: "menuSavedHoursAgo")
+        if hoursAgo > 0 { updatedAt = updatedAt.mapValues { _ in .now.addingTimeInterval(-hoursAgo * 3600) } }
+        #endif
     }
 
     static func key(_ day: String, _ source: String) -> String { "\(day)|\(source)" }
@@ -40,6 +52,18 @@ final class MenuStore {
 
     func isLoading(_ date: Date, _ meal: Meal) -> Bool { inFlight.contains(Self.weekKey(date, meal.rawValue)) }
     func error(_ date: Date, _ meal: Meal) -> String? { errors[Self.weekKey(date, meal.rawValue)] }
+
+    /// Refreshing failed and the saved copy came from Dining more than two hours ago.
+    func isOutOfDate(_ date: Date, _ meal: Meal, now: Date = .now) -> Bool {
+        let wk = Self.weekKey(date, meal.rawValue)
+        return errors[wk] != nil && Self.isOld(updatedAt[wk], now: now)
+    }
+
+    /// A copy with no time saved (from before the app kept one) counts as old.
+    static func isOld(_ updated: Date?, now: Date) -> Bool {
+        guard let updated else { return true }
+        return now.timeIntervalSince(updated) > outOfDateAfter
+    }
 
     func load(date: Date, meal: Meal, force: Bool = false) async {
         async let main: Void = load(date: date, source: meal.rawValue, force: force)
@@ -61,6 +85,7 @@ final class MenuStore {
             for (day, items) in week { menus[Self.key(day, source)] = items }
             freshWeeks.insert(wk)
             errors[wk] = nil
+            updatedAt[wk] = .now
             saveCache()
         } catch {
             errors[wk] = "Couldn't reach the Foco menu. Check your connection and pull down to try again."
@@ -117,6 +142,10 @@ final class MenuStore {
         if let data = try? JSONEncoder().encode(recent) {
             try? data.write(to: Self.cacheURL, options: .atomic)
         }
+        // Weeks start up to 6 days before the cutoff day, so keep two weeks of times.
+        let weekCutoff = FoCoCalendar.dayString(FoCoCalendar.adding(days: -14, to: .now))
+        let times = updatedAt.filter { $0.key >= weekCutoff }.mapValues(\.timeIntervalSince1970)
+        UserDefaults.standard.set(times, forKey: Self.updatedKey)
     }
 }
 

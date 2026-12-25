@@ -47,24 +47,34 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertFalse(dish("Key Lime Cheesecake").exists, "a dessert labeled with dairy is hidden")
     }
 
-    /// A11: when the menu can't be refreshed, the copy saved on the phone is shown with a note saying so.
+    /// A11: when the menu can't be refreshed, the copy saved on the phone is shown. It says so once that copy is more
+    /// than two hours old (Dining doesn't change a menu after posting it, so a newer copy needs no note).
     func testSavedMenuSaysItCouldntBeUpdated() {
+        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch
+
         // First, a normal launch saves the menu on the phone.
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-sampleMenu", "-meal", "dinner"]
         app.launch()
         tab("Menu")
         XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "menu loaded")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch.exists,
-                       "no note while it's fresh")
+        XCTAssertFalse(note.exists, "no note while it's fresh")
         app.terminate()
 
-        // Then refreshing fails: the saved menu shows, with the note.
+        // Refreshing fails a minute later: the saved menu shows, with no note.
         app.launchArguments = ["-onboarded", "<true/>", "-menuRefreshFails", "-meal", "dinner"]
         app.launch()
         tab("Menu")
         XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
-        let note = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH \"Couldn't update the menu\"")).firstMatch
-        XCTAssertTrue(note.waitForExistence(timeout: 5), "and says it's the saved copy")
+        sleep(2)
+        XCTAssertFalse(note.exists, "no note: the saved copy is minutes old")
+        app.terminate()
+
+        // Refreshing fails and the saved copy is three hours old: the note shows.
+        app.launchArguments = ["-onboarded", "<true/>", "-menuRefreshFails", "-menuSavedHoursAgo", "3", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10), "the saved menu is shown")
+        XCTAssertTrue(note.waitForExistence(timeout: 5), "and says it couldn't be updated")
         snap("saved-menu-note")
     }
 }

@@ -160,11 +160,11 @@ struct MenuView: View {
 
     @ViewBuilder private var content: some View {
         if let all = allItems, !all.isEmpty {
-            // The menu saved on this phone, shown because it couldn't be refreshed: say so, since Dining may have
-            // changed it since.
-            if store.error(date, meal) != nil {
+            // The menu saved on this phone, shown because it couldn't be refreshed. Only worth saying once it's a
+            // couple of hours old: Dining rarely changes a menu after posting it.
+            if store.isOutOfDate(date, meal) {
                 Section {
-                    Label("Couldn't update the menu, so this is the copy saved on your phone. Pull down to try again.", systemImage: "wifi.slash")
+                    Label("Couldn't update the menu. Pull down to try again.", systemImage: "wifi.slash")
                         .font(.subheadline)
                         .foregroundStyle(Color.inkSoft)
                 }

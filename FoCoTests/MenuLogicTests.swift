@@ -80,4 +80,13 @@ final class MenuLogicTests: XCTestCase {
         XCTAssertTrue(vegan.hasAllergenInfo)
         XCTAssertFalse(dish("Apple Crisp").hasAllergenInfo)
     }
+
+    /// A saved menu only gets the "Couldn't update" note once it came from Dining more than two hours ago.
+    func testASavedMenuIsOutOfDateAfterTwoHours() {
+        let now = Date.now
+        XCTAssertFalse(MenuStore.isOld(now.addingTimeInterval(-10 * 60), now: now))
+        XCTAssertFalse(MenuStore.isOld(now.addingTimeInterval(-(2 * 3600 - 60)), now: now), "1 hour 59 minutes is fine")
+        XCTAssertTrue(MenuStore.isOld(now.addingTimeInterval(-(2 * 3600 + 60)), now: now), "2 hours 1 minute is old")
+        XCTAssertTrue(MenuStore.isOld(nil, now: now), "a copy from before the app kept times counts as old")
+    }
 }
