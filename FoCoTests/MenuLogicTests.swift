@@ -60,7 +60,10 @@ final class MenuLogicTests: XCTestCase {
         prefs.avoid = ["dairy"]; prefs.require = []; prefs.filtersPaused = false
         XCTAssertFalse(prefs.allows(cheesecake), "dairy is hidden")
         XCTAssertTrue(prefs.allows(curry))
-        XCTAssertTrue(prefs.allows(crisp), "an unlabeled dish isn't hidden by an allergen filter")
+        XCTAssertTrue(prefs.allows(crisp), "an unlabeled dish isn't hidden by an allergen filter…")
+        XCTAssertTrue(prefs.notLabeled(crisp), "…but it's marked Not labeled")
+        XCTAssertEqual(prefs.accessibilityNotes(crisp), "Allergens not labeled", "and VoiceOver says so")
+        XCTAssertFalse(prefs.notLabeled(curry))
 
         prefs.avoid = []; prefs.require = ["vegetarian"]
         XCTAssertTrue(prefs.allows(curry), "vegan counts as vegetarian")
@@ -68,6 +71,7 @@ final class MenuLogicTests: XCTestCase {
 
         prefs.filtersPaused = true
         XCTAssertTrue(prefs.allows(cheesecake), "Show all shows everything")
+        XCTAssertFalse(prefs.notLabeled(crisp), "and doesn't mark anything while the filter is off")
     }
 
     func testDietCodes() {

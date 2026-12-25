@@ -2,7 +2,8 @@
 import Foundation
 
 /// A made-up week of Foco menus for screenshots when Dining's menu can't be reached (launch with -sampleMenu).
-/// Dinner is the dishes and numbers from a real Foco dinner (Dec 22, 2026); the other meals are typical ones.
+/// Dinner is the dishes and numbers from a real Foco dinner (Dec 22, 2026), plus one unlabeled dessert; the other meals
+/// are typical ones.
 /// Debug builds only: the app itself never shows it.
 enum SampleMenu {
     private struct Dish {
@@ -52,6 +53,8 @@ enum SampleMenu {
         Dish(name: "Vegan Oatmeal Craisin Cookie", station: "Bakery", cal: 172, protein: 2, tags: ["vegan", "wheat"]),
         Dish(name: "Chocolate Chip Cookies (K)", station: "Bakery", cal: 263, protein: 3, tags: ["kosher", "vegetarian", "dairy", "egg", "wheat"]),
         Dish(name: "Key Lime Cheesecake", station: "Bakery", cal: 364, protein: 5, tags: ["vegetarian", "dairy", "egg", "wheat"]),
+        // Dining didn't label it (no icons): it has to say "Not labeled" whenever a diet filter is on.
+        Dish(name: "Apple Crisp", station: "Bakery", cal: 280, protein: 2),
         Dish(name: "Chicken Parmesan", station: "Ma Thayer's", cal: 387, protein: 21, carbs: 30, fat: 19, fiber: 2, sugar: 6, sodium: 820, serving: "8 oz", tags: ["dairy", "egg", "wheat"]),
         Dish(name: "Cacio e Pepe Pasta", station: "Ma Thayer's", cal: 192, protein: 8, carbs: 28, fat: 6, fiber: 1, sugar: 1, sodium: 310, serving: "6 oz", tags: ["vegetarian", "halal", "dairy", "wheat"]),
         Dish(name: "General Tso's Chicken", station: "Ma Thayer's", cal: 727, protein: 24, carbs: 80, fat: 34, fiber: 2, sugar: 38, sodium: 1310, serving: "10 oz", tags: ["soy", "wheat", "egg"]),

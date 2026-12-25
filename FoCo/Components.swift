@@ -50,7 +50,7 @@ struct FoodRow: View {
         .padding(.vertical, prominent ? 4 : 1)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.accessibilitySummary)
-        .accessibilityValue(prefs.isWatching(item.name) ? "Alert on" : "")
+        .accessibilityValue(prefs.accessibilityNotes(item))
         .accessibilityHint("Shows nutrition and allergens")
     }
 
@@ -59,7 +59,7 @@ struct FoodRow: View {
         if showStation { parts.append(item.station) }
         if let macros = item.macroLine { parts.append(macros) }
         var line = Text(parts.joined(separator: " · "))
-        if prefs.filtering && !item.hasAllergenInfo {
+        if prefs.notLabeled(item) {
             line = line + Text(" · not labeled").fontWeight(.semibold).foregroundStyle(Color.ink)
         }
         return line

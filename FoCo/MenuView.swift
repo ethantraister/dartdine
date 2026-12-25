@@ -362,6 +362,7 @@ struct DayStrip: View {
 
 /// Desserts as big tiles in their own warm colors that you scroll sideways through, at the top of the menu.
 private struct DessertStrip: View {
+    @Environment(Preferences.self) private var prefs
     let items: [FoodItem]
     let date: Date
     let meal: Meal
@@ -383,6 +384,9 @@ private struct DessertStrip: View {
                             if let cal = item.calories {
                                 Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
                             }
+                            if prefs.notLabeled(item) {
+                                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(.white)
+                            }
                         }
                         .padding(14)
                         // Every tile as tall as the tallest, so long names wrap instead of being cut off.
@@ -392,6 +396,7 @@ private struct DessertStrip: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(item.accessibilitySummary)
+                    .accessibilityValue(prefs.accessibilityNotes(item))
                     .watchSwipe(item.name)
                 }
             }
@@ -473,7 +478,7 @@ private struct DishCard: View {
             if let macros = item.macroLine {
                 Text(macros).font(.caption).foregroundStyle(Color.inkSoft)
             }
-            if prefs.filtering && !item.hasAllergenInfo {
+            if prefs.notLabeled(item) {
                 Text("Not labeled").font(.caption.weight(.semibold)).foregroundStyle(Color.ink)
             }
         }
@@ -484,7 +489,7 @@ private struct DishCard: View {
         .contentShape(.rect(cornerRadius: Radius.card))
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(item.accessibilitySummary)
-        .accessibilityValue(prefs.isWatching(item.name) ? "Alert on" : "")
+        .accessibilityValue(prefs.accessibilityNotes(item))
         .accessibilityHint("Shows nutrition and allergens")
     }
 }

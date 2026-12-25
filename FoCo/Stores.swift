@@ -196,6 +196,15 @@ final class Preferences {
         watches.removeAll { $0.caseInsensitiveCompare(name) == .orderedSame }
     }
 
+    /// A dish Dining didn't label, shown while you're filtering: marked "Not labeled" everywhere it appears (and read out
+    /// by VoiceOver), never shown as if it passed your filter.
+    func notLabeled(_ item: FoodItem) -> Bool { filtering && !item.hasAllergenInfo }
+
+    /// What VoiceOver says after a dish's name: whether you get alerts for it, and whether Dining labeled it.
+    func accessibilityNotes(_ item: FoodItem) -> String {
+        [isWatching(item.name) ? "Alert on" : nil, notLabeled(item) ? "Allergens not labeled" : nil].compactMap { $0 }.joined(separator: ", ")
+    }
+
     func allows(_ item: FoodItem) -> Bool {
         guard filtering else { return true }
         var tags = item.tags
