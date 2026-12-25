@@ -1,9 +1,5 @@
 import SwiftUI
 
-struct DietView: View {
-    var body: some View { NavigationStack { DietForm() } }
-}
-
 struct DietForm: View {
     @Environment(Preferences.self) private var prefs
     @AppStorage("onboarded") private var onboarded = true

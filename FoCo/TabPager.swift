@@ -131,7 +131,6 @@ struct TabPager: UIViewControllerRepresentable {
         func pageViewController(_ pager: UIPageViewController, didFinishAnimating finished: Bool,
                                 previousViewControllers: [UIViewController], transitionCompleted completed: Bool) {
             swiping = false
-            TabBarState.shared.swipe = nil
             if completed, let page = pager.viewControllers?.first, let index = pages.firstIndex(where: { $0 === page }) {
                 current = index
                 // A tab tapped mid-swipe wins over the page the swipe landed on.
@@ -144,7 +143,7 @@ struct TabPager: UIViewControllerRepresentable {
             DispatchQueue.main.async { [weak self] in self?.settle() }
         }
 
-        /// While a finger moves the pages, tells the bar where they are, so its highlight follows along.
+        /// Watches the pages scroll, to notice when a swipe has come to rest.
         func follow(_ scroll: UIScrollView) {
             self.scroll = scroll
             offsetWatch = scroll.observe(\.contentOffset) { [weak self] scroll, _ in
@@ -169,19 +168,13 @@ struct TabPager: UIViewControllerRepresentable {
 
         private func moved(_ scroll: UIScrollView) {
             let width = scroll.bounds.width
-            guard width > 0 else { return }
-            guard scroll.isDragging || scroll.isDecelerating else {
-                if TabBarState.shared.swipe != nil { TabBarState.shared.swipe = nil }
-                // Back at rest, in case UIKit didn't say a swipe ended (it can skip that on very quick swipes).
-                if swiping, !scroll.isTracking, abs(scroll.contentOffset.x - width) < 0.5 {
-                    swiping = false
-                    DispatchQueue.main.async { [weak self] in self?.settle() }
-                }
-                return
+            guard width > 0, !scroll.isDragging, !scroll.isDecelerating else { return }
+            // Back at rest, in case UIKit didn't say a swipe ended (it can skip that on very quick swipes). The page
+            // on screen sits one screen in, with its neighbors either side.
+            if swiping, !scroll.isTracking, abs(scroll.contentOffset.x - width) < 0.5 {
+                swiping = false
+                DispatchQueue.main.async { [weak self] in self?.settle() }
             }
-            // The page on screen sits one screen in, with its neighbors either side.
-            let at = CGFloat(current) + (scroll.contentOffset.x - width) / width
-            TabBarState.shared.swipe = min(max(at, 0), CGFloat(pages.count - 1))
         }
     }
 }

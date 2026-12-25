@@ -65,11 +65,6 @@ struct ContentView: View {
     // Applied here, not in FoCoApp.init: touching UIKit appearance that early drops the global accent color (the app turns iOS blue).
     init() { Theme.apply() }
 
-    /// Whether the bottom bar is Liquid Glass (iOS 26), rather than frosted.
-    private static var glassBar: Bool {
-        if #available(iOS 26.0, *) { true } else { false }
-    }
-
     @AppStorage("tab") private var tab = AppTab.together.rawValue
     @AppStorage("onboarded") private var onboarded = false
     @Environment(SocialStore.self) private var social
@@ -101,9 +96,9 @@ struct ContentView: View {
                 let bottom = geo.safeAreaInsets.bottom
                 ZStack(alignment: .bottom) {
                     // Like the system's scroll edge effect: what scrolls under the bar fades, so the bar stays readable.
-                    // On iOS 26 only a light wash: the bar's glass needs what's behind it to show through and bend.
+                    // Only a light wash: the bar's glass needs what's behind it to show through and bend.
                     if bar.visible {
-                        let wash: (middle: Double, bottom: Double) = Self.glassBar ? (0.3, 0.55) : (0.7, 0.9)
+                        let wash: (middle: Double, bottom: Double) = (0.3, 0.55)
                         // Only as tall as the bar's own space, so rows above the bar aren't washed out.
                         LinearGradient(stops: [.init(color: Color.page.opacity(0), location: 0),
                                                .init(color: Color.page.opacity(wash.middle), location: 0.5),
@@ -117,18 +112,11 @@ struct ContentView: View {
                         // "Blocked Maya…" and other short notes, just above the bottom bar on every tab.
                         if let toast = social.toast { ToastBar(toast: toast).padding(.bottom, bar.visible ? 0 : 64) }
                         if bar.visible {
-                            // iOS 26: the system's own bar, with its Liquid Glass lens. Before, ours.
-                            if #available(iOS 26.0, *) {
-                                SystemTabBar(selection: $tab, togetherBadge: social.togetherBadge)
-                                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                            } else {
-                                FoCoTabBar(selection: $tab, togetherBadge: social.togetherBadge)
-                                    .transition(.move(edge: .bottom).combined(with: .opacity))
-                            }
+                            // The system's own bar, with its Liquid Glass lens.
+                            SystemTabBar(selection: $tab, togetherBadge: social.togetherBadge)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }
-                    // Ours floats a little into the home-indicator area, like the system's (which places itself).
-                    .padding(.bottom, Self.glassBar ? 0 : bottom > 0 ? max(bottom - 14, 6) : 8)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .ignoresSafeArea(edges: .bottom)
