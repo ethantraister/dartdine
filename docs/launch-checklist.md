@@ -1,67 +1,52 @@
-# Foco launch checklist
+# Dart Dine launch checklist
 
-As of 3 Nov 2026 (build 1.1 (12)). Dartmouth Dining has agreed to sponsor the app; what that covers is still to be confirmed (see "Ask Dining").
+As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups are gone from the app; the redesign is in. See `RELEASE_REPORT.md` for the audit and the exact steps before submitting.
 
 ## Done
 
-- App works end to end on the live server: sign-in, menu and diet filters, food alerts, friends and close friends, automatic and manual check-in, going soon, plans, groups, notifications, report and block, account deletion.
-- Notification taps no longer crash the app (build 10). All testers are on build 10.
-- Privacy fixes live: the privacy helpers aren't callable (migration 013). Migration 015 (old chat messages can't trigger notifications) is live too.
-- 200 server checks and 17 UI tests pass (iOS 26.5 and 27), plus the notification-tap test.
-- Privacy manifest, export compliance (no encryption beyond HTTPS), account deletion in the app, report and block (the ⋯ on a person's page), community-rules agreement at sign-up.
-
-## Ethan: before submitting
-
-1. **Ask Dining** what the sponsorship covers:
-   - Can the app say "In partnership with Dartmouth Dining" (welcome screen, About, App Store description)?
-   - The D-Pine logo is the College's mark, not Dining's: does Dining have the College's OK, or should the app use its own icon only? (Apple rejects apps that use another organization's marks without permission.)
-   - Could Dining host the privacy policy and support pages (for example on dining.dartmouth.edu)?
-   - Would Dining cover running costs: Supabase Pro ($25/month: daily backups, no pausing), the Apple Developer Program ($99/year), and an email domain and sending service?
-   - Should students' food requests come back, and to whom (an address at Dining)?
-   - Would a Dining dietitian review the allergen wording?
-   - Promotion: table tents or QR codes at Foco on launch day?
-2. **Privacy policy and support pages online.** Apple needs both URLs. `site/` (dartdine.com: landing, privacy, support) is ready to upload to Cloudflare Pages. Options: Dining's site, your own domain, or a public GitHub Pages site (I can set that up if you OK making those pages public). Then I add the privacy link to About.
-3. **Email that can handle launch day.**
-   - Gmail sends a few hundred emails a day at most, and Supabase's default email rate limit is low (Authentication → Rate Limits; raise it).
-   - Better: a domain plus a sending service (Resend, Postmark, Amazon SES), set as Supabase's SMTP.
-   - Rename the sender to "Dart Dine" either way.
-4. **Supabase Pro** before launch: the free plan has no backups and pauses after a week without use.
-5. **App Review account.** Supabase → Authentication → Users → Add user: `focoreview@dartmouth.edu`, a password, "Auto Confirm User" on. Sign in once on a phone (NetID `focoreview`) to make its profile, then friend it from your account and post a plan so reviewers don't see an empty app.
-6. **Invite link.** App Store Connect → App Information → Apple ID (a number). Send it to me; invites then link to `https://apps.apple.com/app/id<number>`, which works as soon as the app is live.
+- The app works end to end against a local copy of the server: sign-in, the menu with diet filters, food alerts, friends and close friends, automatic and manual check-in, heading over, notifications, report and block, account deletion. See `RELEASE_REPORT.md` for what was tested and how.
+- Privacy policy and support pages are at https://dartdine.com/privacy and https://dartdine.com/support; the privacy policy is linked inside the app (Me → Settings → Privacy policy) and Contact us emails support@dartdine.com.
+- The server only lets Dartmouth emails sign up, and only the App Review account signs in with a password (Supabase Auth hooks, on since 17 Nov).
+- Privacy manifest, export compliance (HTTPS only), account deletion in the app, report and block, the "keep it kind" agreement at sign-up.
 
 ## App Store listing (paste into App Store Connect)
 
-- **Name:** Foco Dining (“Foco” was taken). On the home screen the app reads Foco.
-- **Subtitle (29/30):** See which friends are at Foco
+- **Name:** Dart Dine
+- **Subtitle (28/30):** Who's at Foco, and what's on
 - **Category:** Food & Drink; secondary Social Networking
-- **Promotional text (160/170):** Know who's at Foco before you walk in. See the menu with your diet filters, get alerts for your favorite dishes, and plan meals with friends, teams, and floors.
-- **Keywords (97/100):** `dartmouth,dining,menu,53 commons,friends,meal plan,allergens,vegan,vegetarian,gluten free,hanover`
+- **Promotional text (141/170):** See which friends are at Foco before you walk in, and what's on the menu with your diet filters. Get an alert when a food you love is served.
+- **Keywords (92/100):** `dartmouth,dining,menu,53 commons,foco,friends,allergens,vegan,vegetarian,gluten free,hanover`
 - **Description:**
 
-  > Foco is the easiest way to eat with friends at '53 Commons.
+  > Dart Dine is the easiest way to eat with friends at '53 Commons (Foco).
   >
-  > SEE WHO'S THERE
-  > Walk into Foco and your friends see you're there (it's automatic if you turn it on, and only during meals). See which side they're on: dark side, light side, or upstairs. Heading over? Post "going soon" so friends can join you.
+  > WHO'S AT FOCO
+  > See which friends are inside right now, and who's heading over and when. Walk in during a meal and your friends see you're there (automatic if you turn it on). Heading over? Tap once and friends can join you.
   >
-  > PLAN MEALS
-  > Pick a day and time, invite friends or a whole group, and see who's going. Teams, clubs, and floors can make groups for team dinners.
-  >
-  > KNOW WHAT'S ON
-  > Today's menu by station, with desserts up top. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide foods with the allergens you avoid. Follow your favorite dishes and get an alert when they're served.
+  > WHAT'S ON
+  > Every meal for the week by station, with desserts up top. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide foods with the allergens you avoid. Follow your favorite dishes and get an alert when they're served.
   >
   > PRIVATE BY DESIGN
   > Only Dartmouth students can join. Your location never leaves your phone: friends only see that you're at Foco. Block or report anyone, and delete your account anytime.
   >
-  > Menu and allergen information comes from Dartmouth Dining. Labels can be incomplete; with a serious allergy, always confirm at the station.
+  > Menus and allergen labels come from Dartmouth Dining. Labels can be incomplete, and peanuts and tree nuts aren't labeled; with a serious allergy, always confirm at the station.
 
-- **Age rating:** answer Yes to user-generated content (profiles, photos, plan notes); No to messaging and chat (there are no chats) and everything else. Expect 13+.
-- **App Privacy:** Email Address, Name, User ID, Photos, Other User Content (all App Functionality); Product Interaction (Analytics: feature counts). All linked to the user, none used for tracking. Location: not collected (it never leaves the phone).
-- **Review notes:**
+- **What's New (version 1.1):**
 
-  > Foco is for Dartmouth College students; sign-in normally sends a code to a @dartmouth.edu address. For review, type the NetID `focoreview` and the password below, which skips the emailed code.
-  >
-  > Location ("Always") is only used for optional automatic check-in: when the student walks into '53 Commons (Foco) during a meal, friends see they're there. The location itself never leaves the phone.
-  >
-  > Report or block someone: open their page and tap ⋯. Delete account: Me → Settings → Delete my account.
+  > A new look. Foco now shows who's there at a glance, with friends as pins and whoever's heading over waiting at the door. The menu has its own colors for desserts, says when a dish isn't labeled for allergens, and tells you when it's showing a saved copy because it couldn't update. Meal plans and groups are gone, so the app does two things well. Also fixes the Late Night menu after midnight.
 
-- **Screenshots:** 6.9-inch iPhone, from the simulator with the made-up demo students (I can generate them).
+- **Age rating:** Yes to user-generated content (names and profile photos); No to messaging and chat (there is none) and everything else. Expect 13+.
+- **App Privacy:** Email Address, Name, User ID, Photos, Other User Content (all App Functionality); Product Interaction (Analytics: daily feature counts). All linked to the user, none used for tracking. Location: not collected (it never leaves the phone). Open question in `RELEASE_REPORT.md`: whether a check-in ("at Foco") should be declared as Coarse Location.
+- **Screenshots:** 6.9-inch iPhone, 1320 × 2868, from the simulator with the made-up demo students: `~/Desktop/Dart Dine App Store screenshots` (Dec 24; the dessert tiles there are the sand version, retake before uploading).
+
+## App Review notes (paste into App Review Information)
+
+> Dart Dine is for Dartmouth College students: signing in normally emails a code to a @dartmouth.edu address. For review, type the NetID `focoreview` and the password in the sign-in fields of this form; it skips the emailed code. The menu works without signing in.
+>
+> To see the social side: the review account is friends with a student account. On the Foco tab, "I'm heading over" posts when you'll arrive (your pin waits at the door), and "I'm already here" checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern).
+>
+> Location ("Always") is only used for optional automatic check-in: when the student walks into '53 Commons (Foco) during a meal, friends see they're there. The location itself never leaves the phone.
+>
+> User content is limited to names and profile photos of verified Dartmouth students, who agree to the community rules ("no harassment or hate") when they join. Report or block someone: open their page and tap ⋯. Reports go to support@dartdine.com and are reviewed within 24 hours; accounts that break the rules are removed. Delete account: Me → Settings → Delete my account.
+>
+> Menus and allergen labels come from Dartmouth Dining's public menu feed, with Dining's permission.
