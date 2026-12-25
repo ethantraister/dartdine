@@ -59,7 +59,7 @@ Full table with expected and actual behavior: `AUDIT.md` → "Every screen and f
 |---|---|---|---|---|
 | A2 (high) | Between midnight and 1:30 AM the menu opened on the next night's Late Night | Dining files Late Night under the evening it starts; the menu always opened on today's date | 4109b42 | Unit `MealTimesTests.testTheMenuOpensOnTheLateNightBeingServed` (before: didn't compile; there was no way to ask for the right day) |
 | A1 (high) | With an allergen filter on, an unlabeled dessert showed with no note, so it looked like it passed the filter; VoiceOver never heard the note | The "Not labeled" rule was written out in two places and left out of the dessert tiles and of every card's VoiceOver value | 93fc653 | UI `ReleaseAuditTests.testUnlabeledDessertSaysSoWhenFiltering`; Unit `MenuLogicTests.testTheDietFilter` |
-| A11 (medium) | A saved menu showed with nothing saying it might be out of date when refreshing failed | The error was only shown when nothing was saved | e985e75 | UI `ReleaseAuditTests.testSavedMenuSaysItCouldntBeUpdated` |
+| A11 (medium) | A saved menu showed with nothing saying it might be out of date when refreshing failed | The error was only shown when nothing was saved | e985e75, then 733b7bf: a shorter note that waits until the copy is over 2 hours old (your call, Dec 25) | UI `ReleaseAuditTests.testSavedMenuSaysItCouldntBeUpdated`; Unit `testASavedMenuIsOutOfDateAfterTwoHours` |
 | A4 (medium) | Deleting an account went ahead when the photos couldn't be removed, leaving them in public storage | Photo removal used `try?`, so its failure was ignored | 8641c67 | UI `SocialTourTests.testDeleteAccountKeepsGoingOnlyOncePhotosAreGone` (before: the server log showed the photo listing fail with 500 and the account deleted anyway) |
 | A3 (medium) | The camera prompt mentioned groups | Text left from before groups were removed | c7bc4de | Text only (checked in the project file) |
 | A8 (medium) | dartdine.com's privacy and support pages and the App Store text described plans and groups | Written before they were removed | 2dce77d (drafts) | Each claim checked against the schema: notifications, blocking, deletion |
@@ -106,6 +106,10 @@ switches: `-menuRefreshFails` (debug builds only) and the test server's `/dev/st
 | Skipped by design | design tour (2), notification tap, automatic check-in | the same four |
 | Run separately | | notification tap: passed (simctl pushes); iPhone SE 14 / 14 and Pro Max 8 / 8 passed, including both screenshot tours |
 | Release build | not run | signed archive succeeds, 0 Swift warnings |
+
+After the final run, one change at your request (the saved-copy note: shorter, and only after 2 hours): checked
+with all 17 unit tests, both menu fix tests and the Try again test, which pass. The full suite hasn't been rerun on
+it yet.
 
 No test was deleted, skipped or weakened. Before/after screenshots: `docs/audit-screenshots/` (A1 and A4 before and after; A11 after, since its before-run failed before reaching the screenshot, and the screen was the same without the note; the iPhone SE tour).
 
@@ -172,8 +176,8 @@ With the new build from TestFlight, on your own phone (and a friend's for the pu
 2. Menu: swipe a station's cards, open a dish, open See all. Desserts have their colors.
 3. Me → My diet → pick Dairy. Back on the Menu, dairy desserts are gone, and any dish without labels says "Not
    labeled". Tap "Show all" to undo.
-4. Turn on Airplane Mode, pull down on the Menu: it keeps the menu and says it's the saved copy. Turn Airplane Mode
-   off and pull down again: the note goes away.
+4. Turn on Airplane Mode, pull down on the Menu: the menu stays, with no note (it updated less than 2 hours ago).
+   Turn Airplane Mode off.
 5. Foco → Sign in with your NetID. The code reaches your Dartmouth inbox (not Junk) within a minute.
 6. Me → your photo → Edit profile → Take photo: the camera prompt says "Take a profile picture." Crop and save; the
    new photo shows right away.
