@@ -588,6 +588,42 @@ final class SocialTourTests: XCTestCase {
         wait(for: [done], timeout: 5)
     }
 
+    /// The Foco page at the largest text size with a friend's bubble open, and Apple's accessibility audit on it (its
+    /// issues are printed as A11Y[bubble]); the tabs still have names for VoiceOver with no words under the icons; and
+    /// the camera on your photo opens the photo options.
+    func testBubbleAtLargeTextAndThePhotoBadge() throws {
+        // Signed up at the usual size (at this size the sign-in button is below the screen's edge), then reopened.
+        signUp()
+        app.terminate()
+        app.launchArguments = ["-onboarded", "<true/>", "-useLocalServer", "YES",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXL"]
+        app.launch()
+        tab("Foco")
+        sleep(3)
+        XCTAssertTrue(pin("Sam").waitForExistence(timeout: 8))
+        pin("Sam").tap()
+        let coming = app.buttons["I'm coming"]
+        XCTAssertTrue(coming.waitForExistence(timeout: 3), "the bubble opens at the largest text size")
+        XCTAssertTrue(coming.isHittable, "and I'm coming fits on the screen")
+        snap("large-bubble")
+        try app.performAccessibilityAudit(for: [.contrast, .elementDetection, .hitRegion, .sufficientElementDescription, .trait]) { issue in
+            print("A11Y[bubble] \(issue.auditType.rawValue) — \(issue.compactDescription) — \(issue.element?.label ?? "?")")
+            return true
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()   // closes the bubble
+        sleep(1)
+
+        for name in ["Foco", "Menu", "Me"] {
+            XCTAssertEqual(app.buttons["tab.\(name)"].label, name, "VoiceOver still hears \(name)")
+        }
+
+        tab("Me")
+        sleep(1)
+        app.buttons["Change your photo"].tap()
+        XCTAssertTrue(app.buttons["Choose photo"].waitForExistence(timeout: 5), "the camera on your photo opens the photo options")
+        snap("photo-badge")
+    }
+
     func testSocialAccessibilityAndQuietMenu() throws {
         signUp(["-meal", "dinner"])
         for name in ["Foco", "Me"] {

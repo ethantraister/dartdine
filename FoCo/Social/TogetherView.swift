@@ -282,7 +282,7 @@ private struct FocoPlan: View {
     var body: some View {
         VStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("Here now").smallCaps().foregroundStyle(Color.inkSoft).accessibilityHidden(true)
+                Text("Here now").smallCaps().foregroundStyle(Color.inkSoft).accessibilityAddTraits(.isHeader)
                 FlowLayout(spacing: Space.m) {
                     ForEach(here) { pin($0) }
                 }
@@ -303,7 +303,7 @@ private struct FocoPlan: View {
             if !heading.isEmpty {
                 Text("On their way").smallCaps().foregroundStyle(Color.inkSoft)
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityHidden(true)
+                    .accessibilityAddTraits(.isHeader)
                 FlowLayout(spacing: Space.s) {
                     ForEach(heading) { checkin in
                         let mine = checkin.user.id == myId
@@ -415,7 +415,7 @@ struct FriendBubble: View {
                     Avatar(person: checkin.user, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
-                            Text(checkin.user.displayName).font(.headline).foregroundStyle(Color.ink).lineLimit(1)
+                            Text(checkin.user.displayName).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
                         }
                         Text(Self.detail(checkin, now: now)).font(.subheadline).foregroundStyle(Color.inkSoft)
