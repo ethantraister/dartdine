@@ -4,11 +4,12 @@ import XCTest
 /// The words the Foco tab builds from who's there and who's coming.
 @MainActor
 final class FocoTextTests: XCTestCase {
-    func testWhosOnTheWay() {
-        XCTAssertNil(TogetherView.onTheWay([]))
-        XCTAssertEqual(TogetherView.onTheWay(["Priya"]), "Priya's on the way.")
-        XCTAssertEqual(TogetherView.onTheWay(["Priya", "Sam"]), "Priya and Sam are on the way.")
-        XCTAssertEqual(TogetherView.onTheWay(["Priya", "Sam", "Maya"]), "Priya and 2 others are on the way.")
+    /// The Foco screen's one line: how many friends are here, and nothing about who's on the way (that's at the door).
+    func testFocoTitle() {
+        XCTAssertEqual(TogetherView.title(friendsHere: 0, imHere: false), "No friends here yet")
+        XCTAssertEqual(TogetherView.title(friendsHere: 0, imHere: true), "You're at Foco")
+        XCTAssertEqual(TogetherView.title(friendsHere: 1, imHere: false), "1 friend at Foco")
+        XCTAssertEqual(TogetherView.title(friendsHere: 2, imHere: true), "2 friends at Foco")
     }
 
     /// "I'll be there at…" times step by five minutes, like the picker.
@@ -34,9 +35,9 @@ final class FocoTextTests: XCTestCase {
             Checkin(user: sam, spot: spot, eta: nil, startedAt: now.addingTimeInterval(-minutes * 60), expiresAt: now.addingTimeInterval(3600))
         }
         XCTAssertEqual(FriendBubble.detail(here(0.5), now: now), "Just got here")
-        XCTAssertEqual(FriendBubble.detail(here(25, spot: "Dark side"), now: now), "Here for 25 min · Dark side")
-        XCTAssertEqual(FriendBubble.detail(here(60), now: now), "Here for 1 hr")
-        XCTAssertEqual(FriendBubble.detail(here(75), now: now), "Here for 1 hr 15 min")
+        XCTAssertEqual(FriendBubble.detail(here(25, spot: "Dark side"), now: now), "Got here 25 min ago · Dark side")
+        XCTAssertEqual(FriendBubble.detail(here(60), now: now), "Got here 1 hr ago")
+        XCTAssertEqual(FriendBubble.detail(here(75), now: now), "Got here 1 hr 15 min ago")
         let priya = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(14 * 60 + 30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
         XCTAssertEqual(FriendBubble.detail(priya, now: now), "Arriving in 14 min")
         let soon = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(40), startedAt: now, expiresAt: now.addingTimeInterval(3600))

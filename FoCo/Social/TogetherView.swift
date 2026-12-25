@@ -174,32 +174,19 @@ struct TogetherView: View {
         (here + heading).map { "\($0.id):\($0.spot ?? "-"):\($0.isHeading)" }.joined(separator: ",")
     }
 
-    /// The screen's one big line, and the line under it.
+    /// The screen's one big line ("2 friends at Foco"). Who's on the way is at the door, so no line under it, except
+    /// before you have friends.
     private func headline(now: Date) -> (title: String, detail: String?) {
         guard social.loadedTogether else { return ("2 friends at Foco", nil) }
         if noFriends { return ("Add your friends", "See when they're at Foco, and they'll see you.") }
-        let count = social.friendsHere.count
-        let onTheWay = Self.onTheWay(social.friendsHeading.map(\.user.firstName))
-        if count == 0 {
-            if social.myCheckin != nil {
-                return ("You're at Foco", onTheWay ?? "None of your friends are here yet. They'll see you're here.")
-            }
-            let closed = FoCoHours.isOpen(at: now) ? nil : "Foco is closed. \(FoCoHours.nextOpening(after: now))."
-            return ("No friends here yet", onTheWay ?? closed ?? "None of your friends are at Foco right now.")
-        }
-        let title = count == 1 ? "1 friend at Foco" : "\(count) friends at Foco"
-        if let onTheWay { return (title, onTheWay) }
-        if social.myCheckin != nil { return (title, "And they can see you're here.") }
-        if social.myHeading != nil { return (title, "They'll see you're on the way.") }
-        return (title, "Heading over? Let them know.")
+        return (Self.title(friendsHere: social.friendsHere.count, imHere: social.myCheckin != nil), nil)
     }
 
-    static func onTheWay(_ names: [String]) -> String? {
-        switch names.count {
-        case 0: nil
-        case 1: "\(names[0])'s on the way."
-        case 2: "\(names[0]) and \(names[1]) are on the way."
-        default: "\(names[0]) and \(names.count - 1) others are on the way."
+    static func title(friendsHere count: Int, imHere: Bool) -> String {
+        switch count {
+        case 0: imHere ? "You're at Foco" : "No friends here yet"
+        case 1: "1 friend at Foco"
+        default: "\(count) friends at Foco"
         }
     }
 }
@@ -295,7 +282,7 @@ private struct FocoPlan: View {
     var body: some View {
         VStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: Space.m) {
-                Text("Inside").smallCaps().foregroundStyle(Color.inkSoft).accessibilityHidden(true)
+                Text("Here now").smallCaps().foregroundStyle(Color.inkSoft).accessibilityHidden(true)
                 FlowLayout(spacing: Space.m) {
                     ForEach(here) { pin($0) }
                 }
@@ -314,6 +301,9 @@ private struct FocoPlan: View {
         VStack(spacing: Space.s) {
             Capsule().fill(Color.roomEdge).frame(width: 56, height: 4).accessibilityHidden(true)
             if !heading.isEmpty {
+                Text("On their way").smallCaps().foregroundStyle(Color.inkSoft)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityHidden(true)
                 FlowLayout(spacing: Space.s) {
                     ForEach(heading) { checkin in
                         let mine = checkin.user.id == myId
@@ -456,7 +446,8 @@ struct FriendBubble: View {
         .frame(width: 290)
     }
 
-    /// Under their name: "Here for 25 min · Dark side", or "Arriving in 14 min" for someone on the way.
+    /// Under their name: "Got here 25 min ago · Dark side" (not "Here for 25 min", which read like time left), or
+    /// "Arriving in 14 min" for someone on the way.
     static func detail(_ checkin: Checkin, now: Date) -> String {
         var parts: [String] = []
         if let eta = checkin.eta {
@@ -472,9 +463,9 @@ struct FriendBubble: View {
     static func hereFor(since start: Date, now: Date) -> String {
         let mins = max(0, Int(now.timeIntervalSince(start) / 60))
         if mins < 1 { return "Just got here" }
-        if mins < 60 { return "Here for \(mins) min" }
+        if mins < 60 { return "Got here \(mins) min ago" }
         let hours = mins / 60, rest = mins % 60
-        return rest == 0 ? "Here for \(hours) hr" : "Here for \(hours) hr \(rest) min"
+        return rest == 0 ? "Got here \(hours) hr ago" : "Got here \(hours) hr \(rest) min ago"
     }
 }
 

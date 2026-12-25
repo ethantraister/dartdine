@@ -169,18 +169,14 @@ struct PersonProfileView: View {
         return parts.joined(separator: " · ")
     }
 
-    /// Where they are right now, if they're at Foco or on the way.
+    /// Where they are right now, if they're at Foco or on the way. Just the words, centered in their capsule (a dot
+    /// beside them pushed them off center).
     private func status(_ checkin: Checkin) -> some View {
-        let heading = checkin.isHeading
-        return Label {
-            Text(heading ? "Heading to Foco · \(arrivalText(checkin))" : "At Foco now · \(checkin.spot ?? "inside")")
-        } icon: {
-            Circle().fill(heading ? Color.inkSoft : Color.dartmouthGreen).frame(width: 8, height: 8)
-        }
-        .font(.subheadline.weight(.medium))
-        .padding(.horizontal, 12)
-        .padding(.vertical, 6)
-        .solid(in: Capsule())
+        Text(checkin.isHeading ? "Heading to Foco · \(arrivalText(checkin))" : "At Foco now · \(checkin.spot ?? "inside")")
+            .font(.subheadline.weight(.medium))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
+            .solid(in: Capsule())
     }
 
     @ViewBuilder private var actions: some View {

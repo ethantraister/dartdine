@@ -20,7 +20,7 @@ final class SocialTourTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
-    /// A friend's pin in the room, or their chip at the door: "Sam, Here for 10 min · Dark side".
+    /// A friend's pin in the room, or their chip at the door: "Sam, Got here 10 min ago · Dark side".
     private func pin(_ firstName: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", firstName + ",")).firstMatch
     }
@@ -137,7 +137,8 @@ final class SocialTourTests: XCTestCase {
         // Who's at Foco and who's heading over, nothing else: no plans or groups, even though the test server
         // gives every new account a meal invite and a group invite. And no list under the room: friends are pins.
         XCTAssertTrue(pin("Sam").waitForExistence(timeout: 5), "friends at Foco are pins in the room")
-        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label ==[c] 'Here now'")).firstMatch.exists, "no list of who's here")
+        XCTAssertFalse(app.buttons["I'm coming"].exists, "no list of who's here, each with I'm coming")
+        XCTAssertFalse(text(containing: "on the way.").exists, "no line naming who's on the way: they're at the door")
         XCTAssertFalse(button("Plan a meal").exists, "no planning meals ahead")
         XCTAssertFalse(app.staticTexts["Invites for you"].exists, "no meal or group invites")
         XCTAssertFalse(app.staticTexts["Coming up"].exists, "no plans coming up")
@@ -146,7 +147,7 @@ final class SocialTourTests: XCTestCase {
         // Tapping a friend inside: a bubble with how long they've been here and where they sit. Their name in it
         // opens their page.
         pin("Sam").tap()
-        let howLong = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Here for' OR label BEGINSWITH 'Just got here'")).firstMatch
+        let howLong = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Got here' OR label BEGINSWITH 'Just got here'")).firstMatch
         XCTAssertTrue(howLong.waitForExistence(timeout: 3), "how long they've been here")
         XCTAssertTrue(howLong.label.contains("Dark side"), "and where they sit")
         XCTAssertTrue(app.buttons["I'm coming"].exists, "and I'm coming")
