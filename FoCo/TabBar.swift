@@ -6,7 +6,7 @@ import SwiftUI
 @MainActor @Observable
 final class TabBarState {
     static let shared = TabBarState()
-    static let height: CGFloat = 62
+    nonisolated static let height: CGFloat = 62
 
     var keyboardUp = false
     var visible: Bool { !keyboardUp }
@@ -186,18 +186,19 @@ private struct LensRefraction: ViewModifier, Animatable {
 
     // Like the settings of a glass effect: how much the middle is magnified, how far the rim bends (a share of the
     // lens's radius), how far colors split at the rim, and how thin the band of bending is (higher = thinner).
-    static let depth: Float = 0.22
-    static let refraction: Float = 0.45
-    static let dispersion: Float = 0.035
-    static let splay: Float = 2.2
+    // Plain numbers, so the shader's closure (which SwiftUI can run off the main thread) can read them.
+    nonisolated static let depth: Float = 0.22
+    nonisolated static let refraction: Float = 0.45
+    nonisolated static let dispersion: Float = 0.035
+    nonisolated static let splay: Float = 2.2
 
     /// A little wider than a tab, and a little taller than the bar, so it lifts out of it.
-    static func size(across width: CGFloat) -> CGSize {
+    nonisolated static func size(across width: CGFloat) -> CGSize {
         CGSize(width: width / CGFloat(AppTab.allCases.count) * 1.1, height: TabBarState.height + 8)
     }
 
     /// Under the finger, but never past the ends of the bar.
-    static func center(_ x: CGFloat, across width: CGFloat) -> CGFloat {
+    nonisolated static func center(_ x: CGFloat, across width: CGFloat) -> CGFloat {
         let slot = width / CGFloat(AppTab.allCases.count)
         return min(max(x, slot * 0.5), width - slot * 0.5)
     }
