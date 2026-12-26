@@ -521,7 +521,9 @@ private struct MyHeadingCard: View {
         HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("You're heading over").font(.headline).foregroundStyle(Color.ink)
-                Text(arrivalText(checkin) + (checkin.audience == .close ? " · close friends" : ""))
+                // Its own line, so it starts with a capital: "In 9 min · Dark side".
+                let line = arrivalText(checkin) + (checkin.audience == .close ? " · close friends" : "")
+                Text(line.prefix(1).uppercased() + line.dropFirst())
                     .font(.subheadline).foregroundStyle(Color.inkSoft)
             }
             Spacer(minLength: Space.s)
