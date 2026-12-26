@@ -218,8 +218,9 @@ private struct HomeMoments: ViewModifier {
     }
 }
 
-/// "Dinner · until 8:30 PM" with a marigold dot while a meal is on; "Closed · Breakfast at 7:30 AM" otherwise.
-private struct MealStatus: View {
+/// "Dinner · until 8:30 PM" with a marigold dot while a meal is on ("Dinner · ends in 12 min" in its last half hour,
+/// as on the menu); "Closed · Breakfast at 7:30 AM" otherwise.
+struct MealStatus: View {
     let now: Date
 
     var body: some View {
@@ -236,8 +237,10 @@ private struct MealStatus: View {
         }
     }
 
-    private func text(_ serving: (meal: Meal, ends: Date)?) -> String {
+    func text(_ serving: (meal: Meal, ends: Date)?) -> String {
         guard let serving else { return "Closed · \(FoCoHours.nextOpening(after: now).replacingOccurrences(of: " at ", with: " "))" }
+        let left = Int((serving.ends.timeIntervalSince(now) / 60).rounded(.up))
+        if left <= 30 { return "\(serving.meal.title) · ends in \(left) min" }
         let ends = serving.ends.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz))
         return "\(serving.meal.title) · until \(ends)"
     }

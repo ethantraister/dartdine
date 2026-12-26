@@ -84,4 +84,20 @@ final class FocoTextTests: XCTestCase {
         XCTAssertEqual(HeadingSheet.defaultMinutes(now: at(20, 10)), 15, "8:40 PM is between dinner and Late Night")
         XCTAssertEqual(HeadingSheet.defaultMinutes(now: at(1, 20)), 30, "neither makes it: the sheet says it's closed")
     }
+
+    /// Foco's line counts down the last half hour of a meal, like the menu's.
+    func testFocoStatusCountsDownTheLastHalfHour() {
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 22; c.hour = hour; c.minute = minute
+            c.timeZone = FoCoCalendar.tz
+            return FoCoCalendar.cal.date(from: c)!
+        }
+        func line(_ now: Date) -> String {
+            MealStatus(now: now).text(Meal.serving(at: now)).replacingOccurrences(of: "\u{202F}", with: " ")
+        }
+        XCTAssertEqual(line(at(18, 0)), "Dinner · until 8:30 PM")
+        XCTAssertEqual(line(at(20, 12)), "Dinner · ends in 18 min")
+        XCTAssertEqual(line(at(1, 25)), "Late Night · ends in 5 min")
+        XCTAssertTrue(line(at(20, 45)).hasPrefix("Closed"), "between dinner and Late Night")
+    }
 }

@@ -88,6 +88,10 @@ final class MealTimesTests: XCTestCase {
         XCTAssertEqual(plain(Meal.breakfast.status(on: dec23, now: evening).text), "7:30 AM – 11:00 AM", "another day: its hours")
         // 12:40 AM: the evening before's Late Night is still on, until 1:30.
         XCTAssertEqual(plain(Meal.lateNight.status(on: dec22, now: foco("2026-12-23", 0, 40)).text), "Serving now · until 1:30 AM")
+        // The last half hour counts down (rounded up: 30 seconds left is "1 min").
+        XCTAssertEqual(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 0)).text, "Serving now · ends in 30 min")
+        XCTAssertEqual(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 29).addingTimeInterval(30)).text, "Serving now · ends in 1 min")
+        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 19, 59)).text), "Serving now · until 8:30 PM")
         // Between dinner and Late Night nothing is live.
         XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 45)).text), "Ended at 8:30 PM")
     }

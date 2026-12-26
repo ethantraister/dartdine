@@ -90,7 +90,12 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
     func status(on day: Date, now: Date = .now) -> (text: String, live: Bool) {
         let (start, end) = hours(on: day)
         let time = Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz)
-        if now >= start && now < end { return ("Serving now · until \(end.formatted(time))", true) }
+        if now >= start && now < end {
+            // The last half hour counts down, since that's when "is it still open?" matters.
+            let left = Int((end.timeIntervalSince(now) / 60).rounded(.up))
+            if left <= 30 { return ("Serving now · ends in \(left) min", true) }
+            return ("Serving now · until \(end.formatted(time))", true)
+        }
         if now >= end { return ("Ended at \(end.formatted(time))", false) }
         if FoCoCalendar.cal.isDate(start, inSameDayAs: now) { return ("Starts at \(start.formatted(time))", false) }
         return ("\(start.formatted(time)) – \(end.formatted(time))", false)
