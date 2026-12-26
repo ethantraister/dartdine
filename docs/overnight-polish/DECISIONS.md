@@ -18,3 +18,9 @@ Made without asking (Ethan is asleep); each is the safest reasonable choice, and
    6.6 s and 5.7 s; with the background fetch one week at a time, 6.8 s and 8.5 s. No difference beyond Dining's
    own speed (about 6 s for one meal's week), so the change was reverted. After the first open, saved menus make
    every meal instant for 12 hours.
+7. **Changing meal or day still switches instantly; the fade was tried and removed.** Recorded frame by frame: the
+   list faded some cards, swapped the dessert tiles at once, and cross-faded the status line so two times showed on
+   top of each other ("Starts at 2:30 AM" between 7:30 AM and 9:30 PM). Instant is cleaner, and never in the way.
+8. **Ideas 8 and 9 (warmer copy for nothing posted / can't reach Dining, and placeholder cards while loading) were
+   left as they are.** The existing copy is short and says what to do; and since the menu is fetched ahead and
+   kept for 12 hours, loading now shows only on a fresh install.
