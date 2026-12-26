@@ -73,6 +73,13 @@ struct CheckInSheet: View {
     }
 }
 
+/// Half the screen, but never too short for the times and the sides (on an iPhone SE, half cut the sides off).
+private struct HalfwayDetent: CustomPresentationDetent {
+    static func height(in context: Context) -> CGFloat? {
+        min(max(context.maxDetentValue * 0.5, 440), context.maxDetentValue)
+    }
+}
+
 /// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, and which side. Nothing else: all your friends
 /// see it and get a notification (their own Notifications settings decide whether they hear about it).
 struct HeadingSheet: View {
@@ -187,7 +194,8 @@ struct HeadingSheet: View {
                 Text("Going soon is for the next couple of hours.")
             }
         }
-        .presentationDetents([.large])
+        // Opens halfway up, over the room; drag it up for a custom time or I'm already here.
+        .presentationDetents([.custom(HalfwayDetent.self), .large])
     }
 }
 
