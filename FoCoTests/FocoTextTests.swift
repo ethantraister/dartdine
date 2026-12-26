@@ -56,4 +56,16 @@ final class FocoTextTests: XCTestCase {
         let coming = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(14 * 60 + 20), startedAt: now, expiresAt: now.addingTimeInterval(3600))
         XCTAssertEqual(FriendsView.statusLine(coming, now: now), "On the way · 14 min")
     }
+
+    /// An empty room says something human: quiet while Foco's open, which meal it's closed till otherwise.
+    func testEmptyRoom() {
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 22; c.hour = hour; c.minute = minute
+            c.timeZone = FoCoCalendar.tz
+            return FoCoCalendar.cal.date(from: c)!
+        }
+        XCTAssertEqual(FocoPlan.emptyRoom(at: at(12, 30)), "Quiet in here")
+        XCTAssertEqual(FocoPlan.emptyRoom(at: at(20, 45)), "Closed till Late Night")
+        XCTAssertEqual(FocoPlan.emptyRoom(at: at(3, 0)), "Closed till breakfast")
+    }
 }

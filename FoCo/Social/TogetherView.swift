@@ -113,7 +113,8 @@ struct TogetherView: View {
                 OfflineNote().padding(.top, Space.m)
             }
 
-            FocoPlan(here: here, heading: heading, myId: social.myId, now: now, roomHeight: max(220, pageHeight * 0.38))
+            FocoPlan(here: here, heading: heading, myId: social.myId, now: now, roomHeight: max(220, pageHeight * 0.38),
+                     loaded: social.loadedTogether)
                 .animation(settled ? Motion.moment(reduced: reduceMotion) : nil, value: planKey)
                 .padding(.top, Space.l)
 
@@ -269,13 +270,15 @@ private struct FriendsButton: View {
 /// heading over waiting at the door with their minutes. Not split by side: automatic check-in can't tell the dark side
 /// from the light side, so most people would have no side. (A side someone picks shows in their bubble.) When someone
 /// arrives their pin slides in from the door; yours drops into the room when you check in.
-private struct FocoPlan: View {
+struct FocoPlan: View {
     let here: [Checkin]
     let heading: [Checkin]
     let myId: UUID?
     let now: Date
     /// The room's least height; it grows past it when there are more pins than fit.
     let roomHeight: CGFloat
+    /// Once who's here has loaded: until then an empty room says nothing.
+    let loaded: Bool
     @Namespace private var pins
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -289,6 +292,15 @@ private struct FocoPlan: View {
             }
             .padding(Space.l)
             .frame(maxWidth: .infinity, minHeight: roomHeight, alignment: .topLeading)
+            // An empty room says so quietly, instead of being an empty box.
+            .overlay {
+                if loaded && here.isEmpty {
+                    Text(Self.emptyRoom(at: now))
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.inkSoft)
+                        .transition(.opacity)
+                }
+            }
             .background(Color.room, in: .rect(cornerRadius: Radius.room, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.room, style: .continuous).strokeBorder(Color.roomEdge, lineWidth: 2))
             door
@@ -350,6 +362,13 @@ private struct FocoPlan: View {
         .frame(minWidth: 64)
         .modifier(PersonTap(checkin: checkin, mine: mine, now: now))
         .transition(reduceMotion ? .opacity : mine ? .pinDrop : .scale(scale: 0.6).combined(with: .opacity))
+    }
+
+    /// What the room says with no one in it: "Quiet in here" while Foco's open, "Closed till breakfast" or
+    /// "Closed till Late Night" when it isn't.
+    static func emptyRoom(at now: Date) -> String {
+        guard !FoCoHours.isOpen(at: now) else { return "Quiet in here" }
+        return FoCoHours.nextOpening(after: now).hasPrefix("Late Night") ? "Closed till Late Night" : "Closed till breakfast"
     }
 
     private func minutes(_ checkin: Checkin) -> String {
