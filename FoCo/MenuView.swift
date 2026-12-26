@@ -98,7 +98,11 @@ struct MenuView: View {
                         if prefs.hasFilters {
                             filterLine.padding(.horizontal, Space.page)
                         }
-                        mealStatus.padding(.horizontal, Space.page)
+                        // Only once Dining has posted this meal: the hours are the regular term's, so with nothing
+                        // posted (a break, a holiday) "Serving now" could say a closed meal is on.
+                        if allItems?.isEmpty == false {
+                            mealStatus.padding(.horizontal, Space.page)
+                        }
                     }
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets())

@@ -22,13 +22,15 @@ enum SampleMenu {
 
     static var isOn: Bool { ProcessInfo.processInfo.arguments.contains("-sampleMenu") }
 
-    /// Every day in the week containing `date`, keyed by "yyyy-MM-dd", the same dishes each day.
+    /// Every day in the week containing `date`, keyed by "yyyy-MM-dd", the same dishes each day. UI tests launch with
+    /// `-samplePostsNothing lunch` for a week where Dining posted no lunch.
     static func week(source: String, date: Date) -> [String: [FoodItem]] {
         let start = FoCoCalendar.weekStart(date)
+        let postsNothing = UserDefaults.standard.string(forKey: "samplePostsNothing") == source
         var result: [String: [FoodItem]] = [:]
         for offset in 0..<7 {
             let day = FoCoCalendar.dayString(FoCoCalendar.adding(days: offset, to: start))
-            result[day] = dishes(for: source).enumerated().map { index, dish in
+            result[day] = (postsNothing ? [] : dishes(for: source)).enumerated().map { index, dish in
                 FoodItem(id: "\(day)-\(source)-sample-\(index)", name: dish.name, station: dish.station,
                          calories: dish.cal, protein: dish.protein, carbs: dish.carbs, fat: dish.fat,
                          fiber: dish.fiber, sugar: dish.sugar, sodium: dish.sodium, serving: dish.serving,

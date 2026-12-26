@@ -42,6 +42,19 @@ final class MealPickerTests: XCTestCase {
         }
     }
 
+    /// With nothing posted for a meal (a break, a holiday), the menu says so and doesn't claim the meal is on: the
+    /// hours behind "Serving now" are the regular term's.
+    func testNoMealTimesWhenNothingIsPosted() {
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-sampleMenu", "-samplePostsNothing", "lunch", "-meal", "lunch"]
+        app.launch()
+        app.buttons["tab.Menu"].tap()
+        XCTAssertTrue(app.staticTexts["No lunch posted"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["mealStatus"].exists, "no hours for a meal Dining hasn't posted")
+        app.segmentedControls.firstMatch.buttons["Dinner"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["mealStatus"].waitForExistence(timeout: 5), "dinner is posted: its hours show")
+        snap("nothing-posted-then-dinner")
+    }
+
     private func snap(_ name: String) {
         guard let dir = ProcessInfo.processInfo.environment["SHOTS"] else { return }
         let png = XCUIScreen.main.screenshot().pngRepresentation
