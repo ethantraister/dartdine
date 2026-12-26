@@ -25,6 +25,10 @@ final class MealPickerTests: XCTestCase {
             let meals = app.segmentedControls.firstMatch
             XCTAssertTrue(meals.waitForExistence(timeout: 5))
             print("MEAL-PICKER \(dark ? "dark" : "light") \(meals.frame)")
+            // Under it, whether that meal is on: being served, later, over, or its hours.
+            let status = app.descendants(matching: .any)["mealStatus"]
+            XCTAssertTrue(status.waitForExistence(timeout: 3), "the menu says whether the meal is on")
+            XCTAssertTrue(["Serving now", "Starts at", "Ended at", "–"].contains { status.label.contains($0) }, status.label)
             sleep(2)
             snap("\(dark ? "dark" : "light")-at-rest")
             // Slide from Breakfast to Late Night, holding at the end with the finger still down.

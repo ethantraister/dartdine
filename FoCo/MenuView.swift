@@ -91,9 +91,11 @@ struct MenuView: View {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: Space.page)
                         mealPicker.padding(.horizontal, Space.page)
+                        // The diet line stays right under the picker (Ethan); whether the meal is on comes after it.
                         if prefs.hasFilters {
                             filterLine.padding(.horizontal, Space.page)
                         }
+                        mealStatus.padding(.horizontal, Space.page)
                     }
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets())
@@ -136,6 +138,28 @@ struct MenuView: View {
                 ForEach(Meal.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+        }
+    }
+
+    /// Whether the meal on screen is on: "Serving now · until 8:30 PM" with the marigold dot, like Foco's status, or
+    /// when it starts, when it ended, or its hours on another day. The first thing a hungry student asks.
+    private var mealStatus: some View {
+        TimelineView(.everyMinute) { context in
+            let status = meal.status(on: date, now: context.date)
+            HStack(spacing: Space.s) {
+                Circle()
+                    .fill(status.live ? Color.live : Color.inkSoft.opacity(0.45))
+                    .frame(width: 7, height: 7)
+                    .accessibilityHidden(true)
+                Text(status.text)
+                    .font(.subheadline.weight(status.live ? .semibold : .regular))
+                    .foregroundStyle(status.live ? Color.ink : Color.inkSoft)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("mealStatus")
         }
     }
 

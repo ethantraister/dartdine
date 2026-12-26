@@ -73,6 +73,25 @@ final class MealTimesTests: XCTestCase {
         XCTAssertEqual(dayString(Meal.menuToOpen(at: foco("2026-12-25", 0, 30)).day), "2026-12-24")
     }
 
+    /// The menu says whether the meal on screen is on: being served, later today, over, or another day's hours.
+    func testTheMenuSaysWhetherAMealIsOn() {
+        // Times come with a narrow space before AM/PM, as iOS writes them.
+        func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{202F}", with: " ") }
+        let evening = foco("2026-12-22", 18, 12)
+        let dec22 = FoCoCalendar.startOfDay(evening)
+        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: evening).text), "Serving now · until 8:30 PM")
+        XCTAssertTrue(Meal.dinner.status(on: dec22, now: evening).live)
+        XCTAssertEqual(plain(Meal.lunch.status(on: dec22, now: evening).text), "Ended at 4:00 PM")
+        XCTAssertEqual(plain(Meal.lateNight.status(on: dec22, now: evening).text), "Starts at 9:30 PM")
+        XCTAssertFalse(Meal.lateNight.status(on: dec22, now: evening).live)
+        let dec23 = FoCoCalendar.adding(days: 1, to: dec22)
+        XCTAssertEqual(plain(Meal.breakfast.status(on: dec23, now: evening).text), "7:30 AM – 11:00 AM", "another day: its hours")
+        // 12:40 AM: the evening before's Late Night is still on, until 1:30.
+        XCTAssertEqual(plain(Meal.lateNight.status(on: dec22, now: foco("2026-12-23", 0, 40)).text), "Serving now · until 1:30 AM")
+        // Between dinner and Late Night nothing is live.
+        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 45)).text), "Ended at 8:30 PM")
+    }
+
     func testFoodAlertTimes() {
         let match = MenuMatch(day: "2026-12-23", meal: .breakfast, keyword: "pancakes", items: [])
         XCTAssertEqual(match.fireDate, foco("2026-12-22", 20, 0), "breakfast alerts come at 8 PM the night before")
