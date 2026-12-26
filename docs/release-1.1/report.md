@@ -89,6 +89,9 @@ From the re-audit of the afternoon's changes:
 **Low**
 - B6. "I'm coming" on a friend at 8:25 PM says you'll arrive at 8:35, after closing (heading over checks for this;
   joining never did).
+- B11. On the iPhone Duo (iOS 27.2's new wide, short phone), a pushed screen's back button sits faded in the status
+  bar's column on the right. The app works otherwise; swiping back works. Not yet known whether all apps look like
+  that on the Duo; worth a look on a real one.
 - B10. Opening a friend's photo from their page logs a SwiftUI layout warning ("Invalid frame dimension") during the
   screenshot tours, new since the bubble; both screens look right in the screenshots.
 - B8. Apple's accessibility audit flags one piece of text on the Foco page it can't match to VoiceOver, most likely
@@ -109,7 +112,10 @@ From the re-audit of the afternoon's changes:
 | API and privacy rules | 200 / 200 | 200 / 200 |
 | Release build | not run | signed archive builds, 0 warnings, iOS 26.0 minimum |
 
-Also run today: the notification-tap test (passed, with pushes sent by `xcrun simctl push`), the iPhone SE and Pro
+Also run tonight: the full suite on **iOS 27.2** (21 / 21 unit; 30 UI passed, 2 skipped for time of day, and
+one failure in the test itself, fixed in d32526d and passing on iOS 27.2 and 26.5); the screenshot tour on the
+iPhone 18 Pro Max (passes) and the iPhone Duo (B11); Xcode's static analyzer (no issues); and `leaks` (0 leaks after
+launch, and after 4 hours of use at 52 MB). Earlier today: the notification-tap test (passed, with pushes sent by `xcrun simctl push`), the iPhone SE and Pro
 Max runs, and the screenshot tours. No test was deleted, skipped or weakened; one (`TogetherView.onTheWay`'s) went
 with the line it tested, replaced by `testFocoTitle`. Before/after screenshots: `docs/release-1.1/screenshots/`.
 

@@ -99,9 +99,21 @@ asked for. Found and fixed while re-auditing:
 | B8 | Accessibility | Apple's accessibility audit flags one piece of text on the Foco page with a bubble open that it can't match to VoiceOver, most likely the first name under each pin (VoiceOver reads it as part of the pin's label). | low | known issue |
 | B9 | Foco | At the largest text size a long name in the bubble was cut off ("Sam O…."). | low | **fixed** eac1c87 (two lines), with "Here now" and "On their way" read as headings |
 | B10 | Foco | Opening a friend's photo from their page (reached through the bubble) logs a SwiftUI warning, "Invalid frame dimension (negative or non-finite)", in the screenshot tours; none in the morning's baseline. Both screens look right. | low | known issue |
+| B11 | iPhone Duo | On the iPhone Duo simulator (iOS 27.2 for "iPhone19,4", a wide, short screen with the status bar down the right side) the app runs and Foco, the bubble and the menu lay out fine, but on a pushed screen (a dish) the back button sits faded in the top-right corner, in the status bar's column, and the UI test can't find a navigation bar. Not yet known whether every app looks like that on the Duo. Swiping back still works. | medium | open: check on a real Duo, or Apple's apps on it |
+| B12 | Tests | On iOS 27 at the largest text size, the test's tap to close the bubble landed in the status bar, so the bubble stayed open over the tabs. | low | **fixed** d32526d (the test taps the popover's own dismiss area) |
 
 Checked and clean: tapping a friend opens their bubble and tapping their name opens their page; your own pin opens
 your page; the bubble's I'm coming fits at the largest text size; pins, chips and the badge have VoiceOver labels,
 and the tabs keep their names; the saved menus and their fetch times live in one file; a fresh install fetches and
 saves all nine weeks (checked in the simulator's files); the location text no longer says "even when it's closed"
 (A12 fixed, 2bafeae).
+
+## Further checks (Dec 25, night)
+
+- **iOS 27.2** (iPhone 17), full suite from a clean build: 21 / 21 unit tests; UI tests 30 passed, 2 skipped
+  (notification tap; automatic check-in, after dinner), 1 failed in the test itself (B12), which passes after the fix
+  on iOS 27.2 and 26.5.
+- **iPhone 18 Pro Max** (iOS 27.2): the screenshot tour passes. **iPhone Duo**: see B11.
+- **Xcode's static analyzer**: no issues.
+- **Memory**: `leaks` finds 0 leaks in a fresh launch (33 MB) and in the demo app after 4 hours 13 minutes of use
+  (52 MB, peak 52.5 MB).
