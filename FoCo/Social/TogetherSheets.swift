@@ -98,6 +98,13 @@ struct HeadingSheet: View {
 
     private static let options: [(Int, String)] = [(15, "15 min"), (30, "30 min"), (60, "1 hour")]
 
+    /// The time picked when the sheet opens: 30 minutes, unless Foco is closed by then and 15 minutes still makes it
+    /// (Late Night ends at 1:30; at 1:04 AM, 30 minutes was a time it turned away).
+    static func defaultMinutes(now: Date) -> Int {
+        if FoCoHours.isOpen(at: now.addingTimeInterval(30 * 60)) { return 30 }
+        return FoCoHours.isOpen(at: now.addingTimeInterval(15 * 60)) ? 15 : 30
+    }
+
     /// The next five-minute mark, like the picker's steps.
     static func fiveMinuteMark(after date: Date) -> Date {
         let minute = FoCoCalendar.cal.component(.minute, from: date)
@@ -168,7 +175,11 @@ struct HeadingSheet: View {
             .navigationTitle("Heading over")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                if let mine = social.myHeading { spot = mine.spot }
+                if let mine = social.myHeading {
+                    spot = mine.spot
+                } else {
+                    minutes = Self.defaultMinutes(now: .now)
+                }
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
