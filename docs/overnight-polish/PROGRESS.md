@@ -7,10 +7,11 @@ How to resume: read this file and `DECISIONS.md`, then continue from the first u
 
 - [x] 1. Save the current version: secrets scan clean (only the two public anon keys), `.wrangler/` ignored,
       `main` and tag `pre-polish-2026-12-26` pushed and matching GitHub (d22e67e)
-- [ ] 2. Baseline tests, every feature in the simulator, light and dark screenshots, bug log
-- [ ] 3. Meal slider: cause, fix, contrast measured, other glass checked
-- [ ] 4. Research (RESEARCH.md)
-- [ ] 5. Ideas, scored (IDEAS.md)
+- [x] 2. Baseline: the 00:05 full run on 347d13e (22 unit, 31 + 2 skipped UI, 200 API); every screen light and dark
+      looked at; bugs logged (DECISIONS 6: a menu wait that turned out to be Dining's speed)
+- [x] 3. Meal slider: fixed in 0370413, measured 1.2:1 → 12.4:1 with a finger on it; other glass checked
+- [x] 4. Research (RESEARCH.md)
+- [x] 5. Ideas, scored (IDEAS.md): building 2–10 first
 - [ ] 6. Build rounds (one commit each)
 - [ ] 7. Final: full suite, Release build, every feature again, push, MORNING_REPORT.md
 
