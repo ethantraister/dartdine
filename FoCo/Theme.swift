@@ -343,11 +343,17 @@ enum Theme {
         UINavigationBar.appearance().standardAppearance = scrolled
         UINavigationBar.appearance().scrollEdgeAppearance = bar
         UINavigationBar.appearance().compactAppearance = scrolled
-        // Segmented pickers (the menu's meals): the picked one in ink, like picked chips.
+        // Segmented pickers (the menu's meals): every label in ink, the picked one semibold on a surface-colored thumb.
+        // On iOS 26 the thumb is Liquid Glass, and while a finger is on it the thumb becomes a clear lens: a picked
+        // label in the page color (made for an ink thumb) vanished into it, white on light glass, dark on dark. Ink
+        // reads on the track, the thumb and the lens alike.
         let segments = UISegmentedControl.appearance()
-        segments.selectedSegmentTintColor = UIColor(Color.ink)
-        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.page)], for: .selected)
-        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.ink)], for: .normal)
+        // The thumb: white in light mode; in dark mode a step lighter than the cards, so it stands out from the track.
+        segments.selectedSegmentTintColor = UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: 0x33433C) : .white }
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.ink),
+                                         .font: UIFont.systemFont(ofSize: 13, weight: .semibold)], for: .selected)
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(Color.ink),
+                                         .font: UIFont.systemFont(ofSize: 13, weight: .regular)], for: .normal)
     }
 
     /// SF Pro Rounded Heavy at a text style's size, so it still grows with Dynamic Type.
