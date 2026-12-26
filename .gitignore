@@ -18,3 +18,6 @@ supabase/.branches/
 __pycache__/
 *.pyc
 build-preview/
+
+# Cloudflare's deploy tool cache (account details)
+.wrangler/
