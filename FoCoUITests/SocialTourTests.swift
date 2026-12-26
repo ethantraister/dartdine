@@ -610,8 +610,11 @@ final class SocialTourTests: XCTestCase {
             print("A11Y[bubble] \(issue.auditType.rawValue) — \(issue.compactDescription) — \(issue.element?.label ?? "?")")
             return true
         }
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.06)).tap()   // closes the bubble
-        sleep(1)
+        // Tapping outside closes the bubble: the system's area around a popover, or (if it has none) beside the room.
+        let outside = app.otherElements["PopoverDismissRegion"].firstMatch
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).tap() }
+        XCTAssertTrue(coming.waitForNonExistence(timeout: 3), "tapping outside closes the bubble")
+        XCTAssertTrue(app.buttons["tab.Me"].isHittable, "and the tabs can be reached again")
 
         for name in ["Foco", "Menu", "Me"] {
             XCTAssertEqual(app.buttons["tab.\(name)"].label, name, "VoiceOver still hears \(name)")
