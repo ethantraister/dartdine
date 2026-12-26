@@ -308,6 +308,25 @@ final class Preferences {
         return avoid.isDisjoint(with: tags) && require.isSubset(of: tags)
     }
 
+    /// The dishes in a meal that a food alert would fire for (the same matching as alerts: "steak" finds Pepper Steak).
+    func followedFoods(in items: [FoodItem]) -> [FoodItem] {
+        let keywords = alertKeywords
+        return items.filter { item in keywords.contains { FoodClassifier.matches(item.name, keyword: $0) } }
+    }
+
+    /// The line at the top of the menu when foods you follow are on: "Pad Thai is on, at Herbivore", "Pad Thai and
+    /// Steak are on", "Pad Thai and 2 more of your foods are on".
+    static func yourFoodsLine(_ items: [FoodItem]) -> String? {
+        var seen = Set<String>()
+        let foods = items.filter { seen.insert($0.name.lowercased()).inserted }
+        switch foods.count {
+        case 0: return nil
+        case 1: return "\(foods[0].name) is on, at \(foods[0].station)"
+        case 2: return "\(foods[0].name) and \(foods[1].name) are on"
+        default: return "\(foods[0].name) and \(foods.count - 1) more of your foods are on"
+        }
+    }
+
     func isWatching(_ name: String) -> Bool {
         watches.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
     }

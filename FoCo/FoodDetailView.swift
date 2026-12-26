@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FoodDetailView: View {
     @Environment(Preferences.self) private var prefs
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let route: FoodRoute
 
     private var item: FoodItem { route.item }
@@ -36,7 +37,15 @@ struct FoodDetailView: View {
                         await AlertScheduler.reschedule()
                     }
                 })) {
-                    Label("Alert me when it's served", systemImage: "bell")
+                    Label {
+                        Text("Alert me when it's served")
+                    } icon: {
+                        // The bell answers when you follow a food: it fills and gives a little ring.
+                        Image(systemName: prefs.isWatching(item.name) ? "bell.fill" : "bell")
+                            .foregroundStyle(prefs.isWatching(item.name) ? Color.dartmouthGreen : Color.ink)
+                            .symbolEffect(.bounce, value: prefs.isWatching(item.name))
+                            .symbolEffectsRemoved(reduceMotion)
+                    }
                 }
                 .sensoryFeedback(.success, trigger: prefs.isWatching(item.name))
             }

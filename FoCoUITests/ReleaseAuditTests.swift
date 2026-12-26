@@ -92,4 +92,26 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertTrue(note.waitForExistence(timeout: 5), "and says it couldn't be updated")
         snap("saved-menu-note")
     }
+
+    /// Following a dish from its page: the bell answers, and the menu then says the food is on.
+    func testAFoodYouFollowIsCalledOut() {
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-sampleMenu", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10))
+        XCTAssertFalse(app.descendants(matching: .any)["yourFoods"].exists, "nothing followed yet")
+        dish("Chicken Parmesan").tap()
+        let follow = app.switches.matching(NSPredicate(format: "label BEGINSWITH 'Alert me when'")).firstMatch
+        XCTAssertTrue(follow.waitForExistence(timeout: 5))
+        follow.switches.firstMatch.exists ? follow.switches.firstMatch.tap() : follow.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if springboard.buttons["Allow"].waitForExistence(timeout: 3) { springboard.buttons["Allow"].tap() }
+        sleep(1)
+        snap("followed")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        let line = app.descendants(matching: .any)["yourFoods"]
+        XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu calls out a food you follow")
+        XCTAssertTrue(line.label.contains("Chicken Parmesan is on"), line.label)
+        snap("your-foods")
+    }
 }

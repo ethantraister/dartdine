@@ -78,6 +78,7 @@ struct MenuView: View {
                     if !searchFocused && query.isEmpty {
                         Button { showAlerts = true } label: {
                             Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+                                .contentTransition(.symbolEffect(.replace))
                         }
                         .buttonStyle(.iconAction)
                         .accessibilityLabel("Food alerts")
@@ -193,6 +194,18 @@ struct MenuView: View {
                     Label("Couldn't update the menu. Pull down to try again.", systemImage: "wifi.slash")
                         .font(.subheadline)
                         .foregroundStyle(Color.inkSoft)
+                }
+                .listRowBackground(Color.surface)
+            }
+            // A food you follow is on this meal: say so first, the one moment the bell was for.
+            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible)) {
+                Section {
+                    HStack(spacing: Space.m) {
+                        Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).accessibilityHidden(true)
+                        Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("yourFoods")
                 }
                 .listRowBackground(Color.surface)
             }
