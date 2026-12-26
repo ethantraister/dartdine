@@ -10,6 +10,9 @@ final class FocoTextTests: XCTestCase {
         XCTAssertEqual(TogetherView.title(friendsHere: 0, imHere: true), "You're at Foco")
         XCTAssertEqual(TogetherView.title(friendsHere: 1, imHere: false), "1 friend at Foco")
         XCTAssertEqual(TogetherView.title(friendsHere: 2, imHere: true), "2 friends at Foco")
+        XCTAssertEqual(TogetherView.title(friendsHere: 4, imHere: false, friends: 4), "Everyone's at Foco", "every friend inside")
+        XCTAssertEqual(TogetherView.title(friendsHere: 2, imHere: false, friends: 2), "2 friends at Foco", "not with only two")
+        XCTAssertEqual(TogetherView.title(friendsHere: 4, imHere: false, friends: 5), "4 friends at Foco")
     }
 
     /// "I'll be there at…" times step by five minutes, like the picker.

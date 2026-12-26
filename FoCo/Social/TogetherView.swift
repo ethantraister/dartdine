@@ -180,11 +180,13 @@ struct TogetherView: View {
     private func headline(now: Date) -> (title: String, detail: String?) {
         guard social.loadedTogether else { return ("2 friends at Foco", nil) }
         if noFriends { return ("Add your friends", "See when they're at Foco, and they'll see you.") }
-        return (Self.title(friendsHere: social.friendsHere.count, imHere: social.myCheckin != nil), nil)
+        return (Self.title(friendsHere: social.friendsHere.count, imHere: social.myCheckin != nil, friends: social.friends.count), nil)
     }
 
-    static func title(friendsHere count: Int, imHere: Bool) -> String {
-        switch count {
+    /// A rare one: when every friend you have (at least three) is inside, "Everyone's at Foco".
+    static func title(friendsHere count: Int, imHere: Bool, friends: Int = 0) -> String {
+        if count >= 3 && count == friends { return "Everyone's at Foco" }
+        return switch count {
         case 0: imHere ? "You're at Foco" : "No friends here yet"
         case 1: "1 friend at Foco"
         default: "\(count) friends at Foco"
