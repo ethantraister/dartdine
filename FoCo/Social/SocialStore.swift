@@ -305,7 +305,15 @@ final class SocialStore {
         try? FileManager.default.removeItem(at: Self.togetherCache)
         showWelcome = false
         notifySettings = NotifySettings()
-        for key in ["hiddenPlans", "reportedMessages", "recentPeople"] { UserDefaults.standard.removeObject(forKey: key) }
+        Self.forgetAccountDefaults()
+    }
+
+    /// What this phone kept for the signed-in account, forgotten at sign-out so the next person starts fresh
+    /// (the side picked for heading over, recent people, reports).
+    static func forgetAccountDefaults() {
+        for key in ["hiddenPlans", "reportedMessages", "recentPeople", "headingSide"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
     }
 
     // MARK: Loading

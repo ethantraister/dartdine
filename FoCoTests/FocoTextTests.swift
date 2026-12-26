@@ -100,4 +100,11 @@ final class FocoTextTests: XCTestCase {
         XCTAssertEqual(line(at(1, 25)), "Late Night · ends in 5 min")
         XCTAssertTrue(line(at(20, 45)).hasPrefix("Closed"), "between dinner and Late Night")
     }
+
+    /// The side you sit on is remembered for heading over, but it's yours: signing out forgets it.
+    func testSigningOutForgetsYourSide() {
+        UserDefaults.standard.set("Dark side", forKey: "headingSide")
+        SocialStore.forgetAccountDefaults()
+        XCTAssertNil(UserDefaults.standard.string(forKey: "headingSide"))
+    }
 }
