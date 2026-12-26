@@ -12,6 +12,8 @@ struct MenuView: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var showAlerts = false
+    /// Dish and dessert cards grow into their page (and shrink back) through this.
+    @Namespace private var dishes
     @State private var bar = TabBarState.shared
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
@@ -57,7 +59,7 @@ struct MenuView: View {
             menuList
                 .untitledPage("Menu")
                 .navigationDestination(isPresented: $showAlerts) { FoodAlertsView() }
-                .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0) }
+                .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0).zoomsIn(from: $0, in: dishes) }
                 .navigationDestination(for: StationRoute.self) { StationDishesView(route: $0) }
                 .tabRoot()
                 .task(id: active) { if active { socialStore.noteUse(.menu) } }
@@ -196,7 +198,7 @@ struct MenuView: View {
             }
             if !desserts.isEmpty {
                 Section {
-                    DessertStrip(items: desserts, date: date, meal: meal)
+                    DessertStrip(items: desserts, date: date, meal: meal, zoom: dishes)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
@@ -225,7 +227,7 @@ struct MenuView: View {
             // Every station slides sideways, like the desserts: its main dishes first, then See all for the rest.
             ForEach(withMains) { station in
                 Section {
-                    DishStrip(items: station.mains, date: date, meal: meal,
+                    DishStrip(items: station.mains, date: date, meal: meal, zoom: dishes,
                               seeAll: station.more.isEmpty ? nil : StationRoute(name: station.name, mains: station.mains, more: station.more, date: date, meal: meal))
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
@@ -239,7 +241,7 @@ struct MenuView: View {
             // Stations with only sides and everyday items (bakery, deli…): the first few, then See all.
             ForEach(stations.filter { $0.mains.isEmpty && !$0.more.isEmpty }) { station in
                 Section {
-                    DishStrip(items: Array(station.more.prefix(Self.stripLimit)), date: date, meal: meal,
+                    DishStrip(items: Array(station.more.prefix(Self.stripLimit)), date: date, meal: meal, zoom: dishes,
                               seeAll: station.more.count > Self.stripLimit ? StationRoute(name: station.name, mains: [], more: station.more, date: date, meal: meal) : nil)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
@@ -252,7 +254,7 @@ struct MenuView: View {
 
             if !saladBar.isEmpty {
                 Section {
-                    DishStrip(items: Array(saladBar.prefix(Self.stripLimit)), date: date, meal: meal,
+                    DishStrip(items: Array(saladBar.prefix(Self.stripLimit)), date: date, meal: meal, zoom: dishes,
                               seeAll: saladBar.count > Self.stripLimit ? StationRoute(name: "Salad Bar", mains: [], more: saladBar, date: date, meal: meal) : nil)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
@@ -400,6 +402,7 @@ private struct DessertStrip: View {
     let items: [FoodItem]
     let date: Date
     let meal: Meal
+    let zoom: Namespace.ID
     /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
     @ScaledMetric(relativeTo: .headline) private var width: CGFloat = 156
 
@@ -407,7 +410,7 @@ private struct DessertStrip: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(items) { item in
-                    NavigationLink(value: FoodRoute(item: item, date: date, meal: meal)) {
+                    NavigationLink(value: FoodRoute(item: item, date: date, meal: meal, card: "dessert-\(item.id)")) {
                         VStack(alignment: .leading, spacing: 4) {
                             Spacer(minLength: 0)
                             Text(item.name)
@@ -427,6 +430,7 @@ private struct DessertStrip: View {
                         .frame(width: width, alignment: .bottomLeading)
                         .frame(minHeight: 128, maxHeight: .infinity, alignment: .bottomLeading)
                         .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
+                        .zoomSource("dessert-\(item.id)", in: zoom)
                     }
                     .buttonStyle(.cardPress)
                     .accessibilityLabel(item.accessibilitySummary)
@@ -457,14 +461,15 @@ private struct DishStrip: View {
     let items: [FoodItem]
     let date: Date
     let meal: Meal
+    let zoom: Namespace.ID
     var seeAll: StationRoute? = nil
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(items) { item in
-                    NavigationLink(value: FoodRoute(item: item, date: date, meal: meal)) {
-                        DishCard(item: item)
+                    NavigationLink(value: FoodRoute(item: item, date: date, meal: meal, card: "dish-\(item.id)")) {
+                        DishCard(item: item).zoomSource("dish-\(item.id)", in: zoom)
                     }
                     .buttonStyle(.cardPress)
                     .watchSwipe(item.name)

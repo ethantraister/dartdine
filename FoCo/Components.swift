@@ -4,6 +4,24 @@ struct FoodRoute: Hashable {
     let item: FoodItem
     let date: Date
     let meal: Meal
+    /// The card it opened from (a dish or dessert card), which the page grows out of; nil for a list row.
+    var card: String? = nil
+}
+
+extension View {
+    /// A dish page grows out of the card it was opened from, and shrinks back into it.
+    @ViewBuilder func zoomsIn(from route: FoodRoute, in namespace: Namespace.ID) -> some View {
+        if let card = route.card {
+            navigationTransition(.zoom(sourceID: card, in: namespace))
+        } else {
+            self
+        }
+    }
+
+    /// A card a dish page can grow out of.
+    func zoomSource(_ id: String, in namespace: Namespace.ID) -> some View {
+        matchedTransitionSource(id: id, in: namespace) { $0.clipShape(.rect(cornerRadius: Radius.card, style: .continuous)) }
+    }
 }
 
 extension FoodItem {
