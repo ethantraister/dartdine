@@ -7,6 +7,10 @@ import SwiftUI
 final class TabBarState {
     static let shared = TabBarState()
     nonisolated static let height: CGFloat = 62
+    /// How much of the page the bar covers above the safe area, measured on this phone. At least `height`; more on
+    /// an iPhone without a home indicator (an SE), where the system's bar can't sit in that area and stood over the
+    /// bottom of the page (the heading-over button's edge was under it).
+    var clearance: CGFloat = TabBarState.height
 
     var keyboardUp = false
     var visible: Bool { !keyboardUp }
@@ -57,7 +61,7 @@ private struct TabContent: ViewModifier {
     @State private var bar = TabBarState.shared
     func body(content: Content) -> some View {
         content
-            .contentMargins(.bottom, bar.visible ? TabBarState.height + 20 : 0, for: .automatic)
+            .contentMargins(.bottom, bar.visible ? bar.clearance + 20 : 0, for: .automatic)
     }
 }
 

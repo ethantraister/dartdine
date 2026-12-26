@@ -104,7 +104,7 @@ struct ContentView: View {
                                                .init(color: Color.page.opacity(wash.middle), location: 0.5),
                                                .init(color: Color.page.opacity(wash.bottom), location: 1)],
                                        startPoint: .top, endPoint: .bottom)
-                            .frame(height: TabBarState.height + bottom + 8)
+                            .frame(height: bar.clearance + bottom + 8)
                             .allowsHitTesting(false)
                             .transition(.opacity)
                     }
@@ -114,6 +114,9 @@ struct ContentView: View {
                         if bar.visible {
                             // The system's own bar, with its Liquid Glass lens.
                             SystemTabBar(selection: $tab, togetherBadge: social.togetherBadge)
+                                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+                                    bar.clearance = max(TabBarState.height, height - bottom)
+                                }
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
                         }
                     }

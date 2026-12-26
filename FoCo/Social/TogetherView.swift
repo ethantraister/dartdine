@@ -154,7 +154,7 @@ struct TogetherView: View {
         .padding(.horizontal, Space.page)
         .padding(.top, Space.m)
         // Clear of the bottom bar, which floats over the page.
-        .padding(.bottom, bar.visible ? TabBarState.height + 10 : Space.m)
+        .padding(.bottom, bar.visible ? bar.clearance + 10 : Space.m)
         .frame(maxWidth: .infinity)
         .background(alignment: .top) {
             VStack(spacing: 0) {
