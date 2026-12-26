@@ -24,3 +24,10 @@ Made without asking (Ethan is asleep); each is the safest reasonable choice, and
 8. **Ideas 8 and 9 (warmer copy for nothing posted / can't reach Dining, and placeholder cards while loading) were
    left as they are.** The existing copy is short and says what to do; and since the menu is fetched ahead and
    kept for 12 hours, loading now shows only on a fresh install.
+9. **The menu's meal times show only once Dining has posted that meal.** The hours are the regular term's (A5), so
+   with nothing posted the line could say "Serving now" over "No lunch posted". Hidden while loading too, so it
+   never says a meal is on before the menu says it exists. A posted meal on a short break day can still be wrong.
+10. **The last-half-hour countdown is on both the menu and Foco's line**, so the two never disagree.
+11. **The remembered side is cleared at sign-out**, with the other things the phone keeps per account.
+12. **The Release archive was built to check the code, not to ship:** it's still build 17 (already in App Store
+    Connect). Bumping to 18 is part of the upload step, so left to Ethan.

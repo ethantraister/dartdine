@@ -21,7 +21,10 @@ How to resume: read this file and `DECISIONS.md`, then continue from the first u
       Round 3 (the SE, light, dark, large text): success taps on accepting a friend and adding a food alert
       (2f30a92); the last half hour of a meal counts down (fb85799). Search already lists soonest first (idea 24);
       the SE's day strip is big enough (idea 30).
-- [ ] 7. Final: full suite, Release build, every feature again, push, MORNING_REPORT.md
+- [x] 7. Final, on 4f79a9e from a clean build: 28/28 unit, 34 UI + 2 skipped (the baseline's two), 200/200 API,
+      SE tours 6/6, Release archive succeeds (0 warnings); every screen looked at in light and dark. Late fixes found
+      while writing the report: no meal times for a meal Dining hasn't posted (9057d04), signing out forgets your
+      side (4f79a9e). Report: MORNING_REPORT.md
 
 ## Test setup
 
