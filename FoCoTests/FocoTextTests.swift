@@ -43,4 +43,17 @@ final class FocoTextTests: XCTestCase {
         let soon = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(40), startedAt: now, expiresAt: now.addingTimeInterval(3600))
         XCTAssertEqual(FriendBubble.detail(soon, now: now), "Arriving any minute")
     }
+
+    /// A friend's line in the friends list: where they are at Foco, or how soon they'll get there.
+    func testFriendsListLine() {
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let sam = Person(id: UUID(), name: "Sam O.", emoji: "")
+        XCTAssertNil(FriendsView.statusLine(nil, now: now), "not at Foco: no line")
+        let here = Checkin(user: sam, spot: "Dark side", eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(FriendsView.statusLine(here, now: now), "At Foco · Dark side")
+        let noSide = Checkin(user: sam, spot: nil, eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(FriendsView.statusLine(noSide, now: now), "At Foco")
+        let coming = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(14 * 60 + 20), startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(FriendsView.statusLine(coming, now: now), "On the way · 14 min")
+    }
 }

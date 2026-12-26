@@ -217,14 +217,40 @@ struct FriendsView: View {
         }
     }
 
+    /// Everyone at Foco or on the way right now (friends only see friends' check-ins).
+    private var checkins: [Checkin] { social.friendsHere + social.friendsHeading }
+
+    /// At Foco first, then on the way, then everyone else in the order the server gives (by name).
+    private var sortedFriends: [Person] {
+        let here = Set(social.friendsHere.map(\.user.id)), heading = Set(social.friendsHeading.map(\.user.id))
+        func rank(_ p: Person) -> Int { here.contains(p.id) ? 0 : heading.contains(p.id) ? 1 : 2 }
+        return social.friends.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+    }
+
+    /// A friend's line in the list: "At Foco · Dark side", "On the way · 14 min", or nothing.
+    static func statusLine(_ checkin: Checkin?, now: Date) -> String? {
+        guard let checkin else { return nil }
+        guard let eta = checkin.eta else { return ["At Foco", checkin.spot].compactMap { $0 }.joined(separator: " · ") }
+        let mins = Int(eta.timeIntervalSince(now) / 60)
+        return "On the way · " + (mins <= 1 ? "any minute" : "\(mins) min")
+    }
+
     private var content: some View {
         List {
             Section {
                 SearchField(text: $query, focused: $searchFocused, prompt: "Find people by name", id: "friendSearch")
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 8)
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
+            } header: {
+                if welcome {
+                    Text("Add the people you eat with. You'll see when they're at Foco, and they'll see you.")
+                        .font(.subheadline)
+                        .foregroundStyle(Color.inkSoft)
+                        .textCase(nil)
+                        .padding(.bottom, 4)
+                }
             }
             .listRowBackground(Color.surface)
 
@@ -246,13 +272,6 @@ struct FriendsView: View {
                 .listRowBackground(Color.surface)
             } else {
                 if welcome {
-                    Section {
-                        Text("Add the people you eat with. You'll see when they're at Foco, and they'll see you.")
-                            .font(.subheadline)
-                            .foregroundStyle(Color.inkSoft)
-                            .listRowBackground(Color.clear)
-                    }
-                    .listRowBackground(Color.surface)
                     // The two switches that make Together work without effort: hearing from friends, and showing up
                     // when you walk in. Both stay off unless you choose them.
                     Section {
@@ -268,9 +287,7 @@ struct FriendsView: View {
                         }
                         AutoCheckinSetting()
                     } footer: {
-                        Text(notifications == .notDetermined
-                             ? "Notifications are only what friends do: going soon and joining you. Automatic check-in shows friends you're at Foco when you walk in during a meal, nothing else. Change either in Me."
-                             : "Shows friends you're at Foco when you walk in during a meal, nothing else. Change it anytime in Me.")
+                        Text("Only about Foco. Change anytime in Me.")
                     }
                     .listRowBackground(Color.surface)
                 }
@@ -289,9 +306,13 @@ struct FriendsView: View {
                     if social.friends.isEmpty {
                         Text("Search for people by name above to add them.").foregroundStyle(Color.inkSoft)
                     }
-                    // Close friends say so in gray. Making someone one, or removing them, is on their page.
-                    ForEach(social.friends) { person in
-                        PersonRow(person: person, subtitle: person.isClose ? "Close friend" : nil) { EmptyView() }
+                    // Who's at Foco or on the way first, saying so in green; otherwise close friends say so in gray.
+                    // Making someone a close friend, or removing them, is on their page.
+                    ForEach(sortedFriends) { person in
+                        let line = Self.statusLine(checkins.first { $0.user.id == person.id }, now: .now)
+                        PersonRow(person: person, subtitle: line ?? (person.isClose ? "Close friend" : nil), live: line != nil) {
+                            EmptyView()
+                        }
                     }
                 } header: {
                     SectionTitle("Friends")
@@ -314,6 +335,7 @@ struct FriendsView: View {
             }
         }
         .onPage()
+        .listSectionSpacing(.compact)
         .navigationTitle(welcome ? "Add your friends" : "Friends")
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.immediately)
@@ -379,38 +401,46 @@ private struct FriendRequestRow: View {
 
 /// How big pictures are in list rows.
 enum RowSize {
-    static let avatar: CGFloat = 44
+    static let avatar: CGFloat = 48
 }
 
-/// The one row layout for people in lists: a round picture, the name, and an optional gray line under it.
+/// The one row layout for people in lists: a round picture, the name, and an optional line under it, gray, or green
+/// when it's live ("At Foco · Dark side").
 struct ListRow<Picture: View>: View {
     let title: String
     var subtitle: String? = nil
+    var live = false
     @ViewBuilder let picture: () -> Picture
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 14) {
             picture()
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.body).foregroundStyle(Color.ink).lineLimit(1)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.body.weight(.semibold)).foregroundStyle(Color.ink).lineLimit(1)
                 if let subtitle {
-                    Text(subtitle).font(.subheadline).foregroundStyle(Color.inkSoft).lineLimit(1)
+                    Text(subtitle)
+                        .font(.subheadline.weight(live ? .medium : .regular))
+                        .foregroundStyle(live ? Color.dartmouthGreen : Color.inkSoft)
+                        .lineLimit(1)
                 }
             }
         }
-        .padding(.vertical, 2)
+        .padding(.vertical, 4)
     }
 }
 
 struct PersonRow<Trailing: View>: View {
     let person: Person
     var subtitle: String? = nil
+    var live = false
     @ViewBuilder let trailing: () -> Trailing
 
     var body: some View {
         HStack(spacing: 12) {
             // Their photo and name open their page.
-            ListRow(title: person.displayName, subtitle: subtitle) { Avatar(person: person, size: RowSize.avatar) }
+            ListRow(title: person.displayName, subtitle: subtitle, live: live) {
+                Avatar(person: person, size: RowSize.avatar)
+            }
                 .opensProfile(person)
             Spacer(minLength: 8)
             trailing().fixedSize()
