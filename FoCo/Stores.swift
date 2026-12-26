@@ -316,14 +316,16 @@ final class Preferences {
 
     /// The line at the top of the menu when foods you follow are on: "Pad Thai is on, at Herbivore", "Pad Thai and
     /// Steak are on", "Pad Thai and 2 more of your foods are on".
-    static func yourFoodsLine(_ items: [FoodItem]) -> String? {
+    /// `now` while the meal is being served: "Pad Thai is on now, at Herbivore".
+    static func yourFoodsLine(_ items: [FoodItem], now: Bool = false) -> String? {
         var seen = Set<String>()
         let foods = items.filter { seen.insert($0.name.lowercased()).inserted }
+        let on = now ? "on now" : "on"
         switch foods.count {
         case 0: return nil
-        case 1: return "\(foods[0].name) is on, at \(foods[0].station)"
-        case 2: return "\(foods[0].name) and \(foods[1].name) are on"
-        default: return "\(foods[0].name) and \(foods.count - 1) more of your foods are on"
+        case 1: return "\(foods[0].name) is \(on), at \(foods[0].station)"
+        case 2: return "\(foods[0].name) and \(foods[1].name) are \(on)"
+        default: return "\(foods[0].name) and \(foods.count - 1) more of your foods are \(on)"
         }
     }
 

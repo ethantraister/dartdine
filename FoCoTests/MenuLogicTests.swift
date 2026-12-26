@@ -86,6 +86,7 @@ final class MenuLogicTests: XCTestCase {
                        "\"steak\" finds Pepper Steak, like alerts")
         XCTAssertNil(Preferences.yourFoodsLine([]))
         XCTAssertEqual(Preferences.yourFoodsLine([padThai]), "Pad Thai is on, at Herbivore")
+        XCTAssertEqual(Preferences.yourFoodsLine([padThai], now: true), "Pad Thai is on now, at Herbivore", "while it's being served")
         XCTAssertEqual(Preferences.yourFoodsLine([pepper, padThai]), "Pepper Steak and Pad Thai are on")
         XCTAssertEqual(Preferences.yourFoodsLine([pepper, padThai, dish("Steak Fries")]), "Pepper Steak and 2 more of your foods are on")
         XCTAssertEqual(Preferences.yourFoodsLine([padThai, padThai]), "Pad Thai is on, at Herbivore", "a dish at two stations is one food")

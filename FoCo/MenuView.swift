@@ -198,7 +198,7 @@ struct MenuView: View {
                 .listRowBackground(Color.surface)
             }
             // A food you follow is on this meal: say so first, the one moment the bell was for.
-            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible)) {
+            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible), now: meal.status(on: date).live) {
                 Section {
                     HStack(spacing: Space.m) {
                         Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).accessibilityHidden(true)
