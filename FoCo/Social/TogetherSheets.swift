@@ -392,6 +392,8 @@ struct FriendsView: View {
 private struct FriendRequestRow: View {
     @Environment(SocialStore.self) private var social
     let person: Person
+    /// Accepting is a good moment: it gets the success tap.
+    @State private var accepted = 0
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -405,10 +407,14 @@ private struct FriendRequestRow: View {
             .accessibilityElement(children: .combine)
             .opensProfile(person)
             HStack(spacing: 10) {
-                Button { Task { await social.accept(person) } } label: {
+                Button {
+                    accepted += 1
+                    Task { await social.accept(person) }
+                } label: {
                     Text("Accept").frame(maxWidth: .infinity, minHeight: 34)
                 }
                 .buttonStyle(.primaryCompact)
+                .sensoryFeedback(.success, trigger: accepted)
                 .accessibilityLabel("Accept \(person.firstName)")
                 Button { Task { await social.removeFriend(person) } } label: {
                     Text("Decline").frame(maxWidth: .infinity, minHeight: 34)

@@ -7,6 +7,8 @@ struct FoodAlertsView: View {
     @Environment(\.openURL) private var openURL
     @State private var draft = ""
     @State private var status: NotificationStatus = .unknown
+    /// Following a food gets the success tap, as it does on a dish's page.
+    @State private var followed = 0
 
     private var matches: [MenuMatch] { store.matches(for: prefs.alertKeywords) }
     private var suggestions: [String] { Suggestions.foods.filter { !prefs.isWatching($0) } }
@@ -92,6 +94,7 @@ struct FoodAlertsView: View {
             .listRowBackground(Color.surface)
         }
         .onPage()
+        .sensoryFeedback(.success, trigger: followed)
         .navigationTitle("Food alerts")
         .navigationBarTitleDisplayMode(.large)
         .task {
@@ -112,6 +115,7 @@ struct FoodAlertsView: View {
         let food = text.trimmingCharacters(in: .whitespaces)
         guard !food.isEmpty else { return }
         prefs.follow(food)
+        followed += 1
         draft = ""
         Task {
             await AlertScheduler.requestPermission()
