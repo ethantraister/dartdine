@@ -90,6 +90,8 @@ struct HeadingSheet: View {
     @State private var spot: String?
     @State private var closedAlert: Date?
     @State private var tooLate = false
+    /// The side you picked last time: most people sit in the same place, so it's picked for you next time.
+    @AppStorage("headingSide") private var lastSide = ""
     /// Checking in by hand, for when automatic check-in is off: it lives here, not on the home screen, since most
     /// people never need it.
     private let alreadyHere: (() -> Void)?
@@ -179,6 +181,7 @@ struct HeadingSheet: View {
                     spot = mine.spot
                 } else {
                     minutes = Self.defaultMinutes(now: .now)
+                    if FoCoRoom.all.contains(lastSide) { spot = lastSide }
                 }
             }
             .toolbar {
@@ -188,6 +191,7 @@ struct HeadingSheet: View {
                         let when = eta
                         guard FoCoHours.isOpen(at: when) else { closedAlert = when; return }
                         guard when < Date.now.addingTimeInterval(150 * 60) else { tooLate = true; return }
+                        lastSide = spot ?? ""
                         Task {
                             await social.headOver(at: when, spot: spot, notify: true)
                             // So you hear when someone's coming too (asks once; iOS remembers the answer).
