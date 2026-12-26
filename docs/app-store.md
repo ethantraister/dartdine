@@ -9,7 +9,7 @@ As of 25 Dec 2026 (branch `release-audit`, version 1.1). Meal plans and groups a
 - The app works end to end against a local copy of the server: sign-in, the menu with diet filters, food alerts, friends and close friends, automatic and manual check-in, heading over, notifications, report and block, account deletion. See `docs/release-1.1/report.md` for what was tested and how.
 - Privacy policy and support pages are at https://dartdine.com/privacy and https://dartdine.com/support; the privacy policy is linked inside the app (Me → Settings → Privacy policy) and Contact us emails support@dartdine.com.
 - The server only lets Dartmouth emails sign up, and only the App Review account signs in with a password (Supabase Auth hooks, on since 17 Nov).
-- Privacy manifest, export compliance (HTTPS only), account deletion in the app, report and block, the "keep it kind" agreement at sign-up.
+- Privacy manifest, export compliance (HTTPS only), account deletion in the app, report and block, the rules agreement at sign-up ("Agree and join": no harassment or hate).
 
 ## App Store listing (paste into App Store Connect)
 

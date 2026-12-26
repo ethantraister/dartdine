@@ -273,7 +273,7 @@ struct ProfileSetupView: View {
                     }
                 } label: {
                     ZStack {
-                        Text("Join Dart Dine").font(.headline).opacity(working ? 0 : 1)
+                        Text("Agree and join").font(.headline).opacity(working ? 0 : 1)
                         if working { ProgressView() }
                     }
                     .frame(maxWidth: .infinity, minHeight: 44)
@@ -283,12 +283,14 @@ struct ProfileSetupView: View {
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)
             } footer: {
-                // The App Store asks that people agree to the rules for what they post; joining is agreeing.
-                VStack(alignment: .leading, spacing: 10) {
-                    Text("By joining, you agree to keep it kind: no harassment or hate.")
+                // The App Store asks that people agree to the rules for what they post: the button says so, and the
+                // rule is the one line under it.
+                VStack(spacing: 14) {
+                    Text("No harassment or hate.")
                     Button("Use a different NetID") { social.signOut() }
                 }
                 .font(.footnote)
+                .frame(maxWidth: .infinity)
                 .padding(.top, 8)
             }
             .listRowBackground(Color.surface)

@@ -108,7 +108,7 @@ final class FeedbackTests: XCTestCase {
         name.typeText("Feedback User\n")
         sleep(1)
         app.swipeUp()
-        app.buttons["Join Dart Dine"].tap()
+        app.buttons["Agree and join"].tap()
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
     }
 

@@ -118,9 +118,10 @@ final class SocialTourTests: XCTestCase {
         name.typeText("Ethan T.\n")
         sleep(1)
         app.swipeUp()
-        XCTAssertTrue(text(containing: "By joining, you agree").exists, "joining is agreeing to the community rules")
+        XCTAssertTrue(app.buttons["Agree and join"].exists && app.staticTexts["No harassment or hate."].exists,
+                      "joining is agreeing to the community rules")
         snap("profile-setup")
-        app.buttons["Join Dart Dine"].tap()
+        app.buttons["Agree and join"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         XCTAssertTrue(app.textFields["friendSearch"].exists, "with search by name")
@@ -330,7 +331,7 @@ final class SocialTourTests: XCTestCase {
         name.typeText("Audit User\n")
         sleep(1)
         app.swipeUp()
-        app.buttons["Join Dart Dine"].tap()
+        app.buttons["Agree and join"].tap()
         // Signing up ends on adding friends (it can wait).
         XCTAssertTrue(app.navigationBars["Add your friends"].waitForExistence(timeout: 8), "signing up ends on adding friends")
         app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
@@ -365,7 +366,7 @@ final class SocialTourTests: XCTestCase {
             name.typeText("App Review\n")
             sleep(1)
             app.swipeUp()
-            app.buttons["Join Dart Dine"].tap()
+            app.buttons["Agree and join"].tap()
             // Signing up ends on adding friends (it can wait).
             if app.navigationBars["Add your friends"].waitForExistence(timeout: 8) {
                 app.navigationBars.buttons.matching(NSPredicate(format: "label IN {'Later', 'Done'}")).firstMatch.tap()
