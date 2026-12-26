@@ -96,6 +96,9 @@ asked for. Found and fixed while re-auditing:
 | B5 | Tests | Saved menus outlive a test now, so a later test saw an earlier test's menu. | low | **fixed** (debug builds: the tests' reset clears saved menus) |
 | B6 | Foco | "I'm coming" on a friend at 8:25 PM posts that you'll arrive at 8:35, after Foco closes. The heading-over sheet checks for this; joining doesn't (it didn't before either). | low | known issue |
 | B7 | iOS 18 | The app supported iOS 18, but no iOS 18 simulator can be downloaded with this Xcode (27.2: Apple offers none of 18.0–18.6), so the pre-iOS 26 tab bar had not run in any test. | medium | **fixed**: the app requires iOS 26 (Ethan's call) |
+| B8 | Accessibility | Apple's accessibility audit flags one piece of text on the Foco page with a bubble open that it can't match to VoiceOver, most likely the first name under each pin (VoiceOver reads it as part of the pin's label). | low | known issue |
+| B9 | Foco | At the largest text size a long name in the bubble was cut off ("Sam O…."). | low | **fixed** eac1c87 (two lines), with "Here now" and "On their way" read as headings |
+| B10 | Foco | Opening a friend's photo from their page (reached through the bubble) logs a SwiftUI warning, "Invalid frame dimension (negative or non-finite)", in the screenshot tours; none in the morning's baseline. Both screens look right. | low | known issue |
 
 Checked and clean: tapping a friend opens their bubble and tapping their name opens their page; your own pin opens
 your page; the bubble's I'm coming fits at the largest text size; pins, chips and the badge have VoiceOver labels,

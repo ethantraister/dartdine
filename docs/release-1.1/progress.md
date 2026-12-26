@@ -37,3 +37,9 @@ Run on `0aa7bf0`, Dec 25 02:33–02:55 ET, iPhone 17 / iOS 26.5, from a clean bu
 - Run separately: the notification-tap test passed with pushes sent by `xcrun simctl push`; iPhone SE and Pro Max
   runs (see `docs/release-1.1/report.md`).
 - Release: a signed archive (`xcodebuild archive`, kept in the job's tmp folder, not uploaded) succeeds.
+
+## After Ethan's design changes (Dec 25 evening)
+
+Run on `d673f18` (main), 18:46–19:15 ET, iPhone 17 Pro Max / iOS 26.5, clean build, Mac kept awake:
+- Unit tests **21 / 21**; UI tests **33: 32 passed, 1 skipped** (notification tap), 0 failed; automatic check-in ran
+  (dinner) and passed. API and privacy rules **200 / 200**. Signed Release archive: builds, 0 warnings, iOS 26.0.
