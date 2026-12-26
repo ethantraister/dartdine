@@ -13,6 +13,8 @@ How to resume: read this file and `DECISIONS.md`, then continue from the first u
 - [x] 4. Research (RESEARCH.md)
 - [x] 5. Ideas, scored (IDEAS.md): building 2–10 first
 - [ ] 6. Build rounds (one commit each)
+      Round 1 done: meal status line (3fddde5), card press (6eca917), card-to-page zoom (5d61955), followed foods +
+      bell (8468957), empty room (09778ed), SE tab bar clearance (d1d3e36). Next: round 2, walk the app again.
 - [ ] 7. Final: full suite, Release build, every feature again, push, MORNING_REPORT.md
 
 ## Test setup
