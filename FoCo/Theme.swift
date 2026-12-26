@@ -159,6 +159,20 @@ struct ChunkyActionStyle: ButtonStyle {
     }
 }
 
+/// A card you tap (a dish, a dessert): it gives a little the instant a finger lands and springs back, so the tap is
+/// felt before the page opens. With Reduce Motion it dims instead.
+struct CardPressStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        let pressed = configuration.isPressed
+        configuration.label
+            .scaleEffect(pressed && !reduceMotion ? 0.96 : 1)
+            .opacity(pressed && reduceMotion ? 0.7 : 1)
+            .animation(.spring(response: 0.24, dampingFraction: 0.62), value: pressed)
+    }
+}
+
 /// A smaller action beside something ("I'm coming", "Leave"): Dartmouth Green text in an outlined capsule.
 struct SecondaryActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -206,6 +220,10 @@ struct IconActionStyle: ButtonStyle {
 extension ButtonStyle where Self == PrimaryActionStyle {
     static var primaryAction: PrimaryActionStyle { PrimaryActionStyle() }
     static var primaryCompact: PrimaryActionStyle { PrimaryActionStyle(compact: true) }
+}
+
+extension ButtonStyle where Self == CardPressStyle {
+    static var cardPress: CardPressStyle { CardPressStyle() }
 }
 
 extension ButtonStyle where Self == ChunkyActionStyle {

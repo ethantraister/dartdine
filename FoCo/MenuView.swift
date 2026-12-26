@@ -428,7 +428,7 @@ private struct DessertStrip: View {
                         .frame(minHeight: 128, maxHeight: .infinity, alignment: .bottomLeading)
                         .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.cardPress)
                     .accessibilityLabel(item.accessibilitySummary)
                     .accessibilityValue(prefs.accessibilityNotes(item))
                     .watchSwipe(item.name)
@@ -466,14 +466,14 @@ private struct DishStrip: View {
                     NavigationLink(value: FoodRoute(item: item, date: date, meal: meal)) {
                         DishCard(item: item)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.cardPress)
                     .watchSwipe(item.name)
                 }
                 if let seeAll {
                     NavigationLink(value: seeAll) {
                         SeeAllCard(count: seeAll.count)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.cardPress)
                     .accessibilityLabel("See all of \(seeAll.name)")
                     .accessibilityValue("\(seeAll.count) dishes")
                 }
