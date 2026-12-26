@@ -330,15 +330,33 @@ struct LogoTile: View {
 struct BrandHeader: View {
     let title: String
     var subtitle: String? = nil
+    /// The app's first screen: the logo drops into place like a pin on Foco, and the words follow it in. Seen once.
+    var dropsIn = false
+    @State private var landed = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let hidden = dropsIn && !landed
         VStack(alignment: .leading, spacing: Space.m) {
             LogoTile()
-            Text(title).font(.display).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
-            if let subtitle { Text(subtitle).foregroundStyle(Color.inkSoft) }
+                .offset(y: hidden && !reduceMotion ? -28 : 0)
+                .opacity(hidden ? 0 : 1)
+            VStack(alignment: .leading, spacing: Space.m) {
+                Text(title).font(.display).foregroundStyle(Color.ink).fixedSize(horizontal: false, vertical: true)
+                if let subtitle { Text(subtitle).foregroundStyle(Color.inkSoft) }
+            }
+            .opacity(hidden ? 0 : 1)
+            .animation(reduceMotion ? .easeOut(duration: 0.2) : .easeOut(duration: 0.35).delay(0.15), value: landed)
         }
+        .animation(Motion.moment(reduced: reduceMotion), value: landed)
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
+        // After the welcome screen has slid into place, so the drop isn't lost in that bigger motion.
+        .task {
+            guard dropsIn else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            landed = true
+        }
     }
 }
 
