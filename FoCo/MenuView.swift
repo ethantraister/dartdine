@@ -420,45 +420,57 @@ private struct DessertStrip: View {
     let date: Date
     let meal: Meal
     let zoom: Namespace.ID
-    /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
-    @ScaledMetric(relativeTo: .headline) private var width: CGFloat = 156
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .top, spacing: 10) {
                 ForEach(items) { item in
                     NavigationLink(value: FoodRoute(item: item, date: date, meal: meal, card: "dessert-\(item.id)")) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Spacer(minLength: 0)
-                            Text(item.name)
-                                .font(.headline)
-                                .foregroundStyle(.white)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                            if let cal = item.calories {
-                                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
-                            }
-                            if prefs.notLabeled(item) {
-                                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(.white)
-                            }
-                        }
-                        .padding(14)
-                        // Every tile as tall as the tallest, so long names wrap instead of being cut off.
-                        .frame(width: width, alignment: .bottomLeading)
-                        .frame(minHeight: 128, maxHeight: .infinity, alignment: .bottomLeading)
-                        .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
-                        .zoomSource("dessert-\(item.id)", in: zoom)
+                        DessertTile(item: item)
+                            // Every tile as tall as the tallest, so long names wrap instead of being cut off.
+                            .frame(maxHeight: .infinity, alignment: .bottomLeading)
+                            .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
+                            .zoomSource("dessert-\(item.id)", in: zoom)
                     }
                     .buttonStyle(.cardPress)
                     .accessibilityLabel(item.accessibilitySummary)
                     .accessibilityValue(prefs.accessibilityNotes(item))
-                    .watchSwipe(item.name)
+                    .watchMenu(item.name, preview: DessertTile(item: item)
+                        .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous)))
                 }
             }
             .padding(.horizontal, Space.page)
             .fixedSize(horizontal: false, vertical: true)
         }
         .noTabBarMargin()
+    }
+}
+
+/// A dessert's tile: its name and calories in white, bottom left.
+private struct DessertTile: View {
+    @Environment(Preferences.self) private var prefs
+    let item: FoodItem
+    /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
+    @ScaledMetric(relativeTo: .headline) private var width: CGFloat = 156
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Spacer(minLength: 0)
+            Text(item.name)
+                .font(.headline)
+                .foregroundStyle(.white)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+            if let cal = item.calories {
+                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+            }
+            if prefs.notLabeled(item) {
+                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(.white)
+            }
+        }
+        .padding(14)
+        .frame(width: width, alignment: .bottomLeading)
+        .frame(minHeight: 128, alignment: .bottomLeading)
     }
 }
 
@@ -489,7 +501,7 @@ private struct DishStrip: View {
                         DishCard(item: item).zoomSource("dish-\(item.id)", in: zoom)
                     }
                     .buttonStyle(.cardPress)
-                    .watchSwipe(item.name)
+                    .watchMenu(item.name, preview: DishCard(item: item))
                 }
                 if let seeAll {
                     NavigationLink(value: seeAll) {

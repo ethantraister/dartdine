@@ -107,20 +107,20 @@ struct WatchSwipe: ViewModifier {
         let on = prefs.isWatching(name)
         content
             .swipeActions(edge: .leading) {
-                Button { toggle() } label: {
+                Button { Self.toggle(name, prefs) } label: {
                     Label(on ? "Stop alerts" : "Alert me", systemImage: on ? "bell.slash" : "bell")
                 }
                 .tint(on ? .gray : .dartmouthGreen)
             }
             .contextMenu {
-                Button { toggle() } label: {
+                Button { Self.toggle(name, prefs) } label: {
                     Label(on ? "Stop alerts for \(name)" : "Alert me when \(name) is served", systemImage: on ? "bell.slash" : "bell")
                 }
             }
-            .accessibilityAction(named: on ? "Stop alerts" : "Alert me when served") { toggle() }
+            .accessibilityAction(named: on ? "Stop alerts" : "Alert me when served") { Self.toggle(name, prefs) }
     }
 
-    private func toggle() {
+    static func toggle(_ name: String, _ prefs: Preferences) {
         prefs.toggleWatch(name)
         Task {
             await AlertScheduler.requestPermission()
@@ -129,8 +129,36 @@ struct WatchSwipe: ViewModifier {
     }
 }
 
+/// The same alert on a card in a row of cards, holding up that card alone: inside a List, iOS otherwise lifts the
+/// whole row (every card in the station).
+struct CardWatchMenu<Preview: View>: ViewModifier {
+    @Environment(Preferences.self) private var prefs
+    let name: String
+    let preview: Preview
+
+    func body(content: Content) -> some View {
+        let on = prefs.isWatching(name)
+        content
+            .swipeActions(edge: .leading) {
+                Button { WatchSwipe.toggle(name, prefs) } label: {
+                    Label(on ? "Stop alerts" : "Alert me", systemImage: on ? "bell.slash" : "bell")
+                }
+                .tint(on ? .gray : .dartmouthGreen)
+            }
+            .contextMenu {
+                Button { WatchSwipe.toggle(name, prefs) } label: {
+                    Label(on ? "Stop alerts for \(name)" : "Alert me when \(name) is served", systemImage: on ? "bell.slash" : "bell")
+                }
+            } preview: {
+                preview.environment(prefs)
+            }
+            .accessibilityAction(named: on ? "Stop alerts" : "Alert me when served") { WatchSwipe.toggle(name, prefs) }
+    }
+}
+
 extension View {
     func watchSwipe(_ name: String) -> some View { modifier(WatchSwipe(name: name)) }
+    func watchMenu(_ name: String, preview: some View) -> some View { modifier(CardWatchMenu(name: name, preview: preview)) }
 }
 
 /// Wraps chips onto new lines like text.

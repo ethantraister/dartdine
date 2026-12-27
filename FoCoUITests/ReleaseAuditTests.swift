@@ -114,4 +114,32 @@ final class ReleaseAuditTests: XCTestCase {
         XCTAssertTrue(line.label.contains("Chicken Parmesan is on"), line.label)
         snap("your-foods")
     }
+
+    /// Holding a dish card lifts that card alone (not the station's whole row) with "Alert me when … is served".
+    func testHoldingACardOffersItsAlert() {
+        app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-sampleMenu", "-meal", "dinner"]
+        app.launch()
+        tab("Menu")
+        XCTAssertTrue(dish("Chicken Parmesan").waitForExistence(timeout: 10))
+        dish("Chicken Parmesan").press(forDuration: 1.2)
+        let alert = app.buttons["Alert me when Chicken Parmesan is served"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 3), "holding a card offers its alert")
+        sleep(1)
+        if let dir = ProcessInfo.processInfo.environment["SHOTS"] {
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("r-held-card.png"))
+        }
+        alert.tap()
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if springboard.buttons["Allow"].waitForExistence(timeout: 3) { springboard.buttons["Allow"].tap() }
+        XCTAssertTrue(app.descendants(matching: .any)["yourFoods"].waitForExistence(timeout: 5), "and following it from there works")
+        // A dessert tile too.
+        let cookie = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Vegan Oatmeal Craisin Cookie'")).firstMatch
+        XCTAssertTrue(cookie.waitForExistence(timeout: 3))
+        cookie.press(forDuration: 1.2)
+        XCTAssertTrue(app.buttons["Alert me when Vegan Oatmeal Craisin Cookie is served"].waitForExistence(timeout: 3))
+        sleep(1)
+        if let dir = ProcessInfo.processInfo.environment["SHOTS"] {
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("r-held-dessert.png"))
+        }
+    }
 }
