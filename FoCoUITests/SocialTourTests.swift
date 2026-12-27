@@ -379,7 +379,7 @@ final class SocialTourTests: XCTestCase {
         // Report and block are only in the ⋯ menu on someone's page (the App Store asks for both); unblocking is in
         // Me → Settings → Blocked people.
         button("Friends").tap()
-        let friend = app.staticTexts["Maya R. '28"].exists ? app.staticTexts["Maya R. '28"] : text(containing: "Maya R.")
+        let friend = text(containing: "Maya R.")
         for _ in 0..<3 where !(friend.exists && friend.isHittable) { app.swipeUp(); sleep(1) }
         XCTAssertTrue(friend.waitForExistence(timeout: 6), "a friend to report")
         XCTAssertFalse(app.buttons["Blocked people"].exists, "not in Friends anymore")

@@ -417,7 +417,7 @@ struct FriendBubble: View {
                     Avatar(person: checkin.user, size: 48)
                     VStack(alignment: .leading, spacing: 2) {
                         HStack(spacing: 4) {
-                            Text(checkin.user.displayName).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
+                            Text(checkin.user.name).font(.headline).foregroundStyle(Color.ink).lineLimit(2)
                             Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(Color.inkSoft)
                         }
                         Text(Self.detail(checkin, now: now)).font(.subheadline).foregroundStyle(Color.inkSoft)
@@ -429,7 +429,7 @@ struct FriendBubble: View {
                 .contentShape(.rect)
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("\(checkin.user.displayName), \(Self.detail(checkin, now: now))")
+            .accessibilityLabel("\(checkin.user.name), \(Self.detail(checkin, now: now))")
             .accessibilityHint("Opens their page")
 
             if canJoin {

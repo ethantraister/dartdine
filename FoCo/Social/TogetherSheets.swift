@@ -398,7 +398,7 @@ private struct FriendRequestRow: View {
             HStack(spacing: 12) {
                 Avatar(person: person, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(person.displayName).font(.headline).lineLimit(1)
+                    Text(person.name).font(.headline).lineLimit(1)
                     Text("Wants to be friends").font(.subheadline).foregroundStyle(Color.inkSoft)
                 }
             }
@@ -465,7 +465,7 @@ struct PersonRow<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 12) {
             // Their photo and name open their page.
-            ListRow(title: person.displayName, subtitle: subtitle, live: live) {
+            ListRow(title: person.name, subtitle: subtitle, live: live) {
                 Avatar(person: person, size: RowSize.avatar)
             }
                 .opensProfile(person)

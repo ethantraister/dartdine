@@ -19,8 +19,6 @@ struct Person: Codable, Identifiable, Hashable {
     /// You marked them as a close friend (only in your own friends list).
     var close: Bool? = nil
 
-    var classLabel: String? { classYear.map { "’" + String(String($0).suffix(2)) } }
-    var displayName: String { [name, classLabel].compactMap { $0 }.joined(separator: " ") }
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
     var isClose: Bool { close == true }
 }

@@ -55,7 +55,7 @@ struct PhotoViewer: View {
                         .clipShape(.circle)
                         .overlay(Circle().strokeBorder(.white.opacity(0.25), lineWidth: 1))
                         .shadow(color: .black.opacity(0.35), radius: 24, y: 10)
-                    Text(person.displayName)
+                    Text(person.name)
                         .font(.title2.weight(.bold))
                         .foregroundStyle(.white)
                 }
