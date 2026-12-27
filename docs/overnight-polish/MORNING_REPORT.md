@@ -2,7 +2,8 @@
 
 **Updated Dec 27, after your first look:** the meal slider is back to the ink thumb, and only the label changes, so
 it stays readable while held. Holding a card lifts that card alone. The "Serving now · until 8:30 PM" line is gone.
-Your page says "In 29 min", and the Friends sheet doesn't say "Friends" twice. Details are under "Every change".
+Your page says "In 29 min", and the Friends sheet doesn't say "Friends" twice. Then: Foco's countdown and the
+empty room's "Quiet in here" are gone, and names no longer show the class year. Details are under "Every change".
 
 ## First
 
@@ -74,13 +75,10 @@ the side you sat on last time, and signing out forgets it.
 
 ### Also tonight
 
-- **An empty room says so.** It reads "Quiet in here" while Foco's open and "Closed till breakfast" or "Closed till
-  Late Night" when it isn't. Before, it was a silent box. ![Empty room](shots/empty-room.jpg)
 - **Small iPhones:** the "I'm heading over" button used to sit under the tab bar on the SE. It now clears it, and
   so does the end of every page. ![SE, before and after](shots/small-iphone-before-after.jpg)
 - **First launch:** the logo drops into place like a pin on Foco, and the name follows it in. It settles in under
   half a second, and the screen works the whole time. ![Logo drop frames](shots/logo-drop-frames.jpg)
-- **Foco's line counts down** in a meal's last half hour ("Dinner · ends in 18 min").
 - **"Everyone's at Foco"** replaces the count when every one of your friends (at least three) is inside.
 - **Success taps** now play when you accept a friend request or add a food on Food alerts. These were the only
   good moments that had no haptic.
@@ -127,10 +125,11 @@ can't recolor it, and Increase Contrast darkens it. It's on the checklist below.
 | 3f3daa2 | Removed the "Serving now · until 8:30 PM" line (3fddde5, 9057d04, and the menu half of fb85799) | `MealTimesTests.testWhetherAMealIsBeingServed`; `testDietLineUnderTheMealPicker` |
 | aa95206 | Your page: "Heading to Foco · In 29 min" | New `FocoTextTests.testProfileStatus` |
 | f8faf28 | Friends sheet: "Friends" once | Light and dark tours, `testSocialTour` |
+| ce897de | Removed Foco's countdown and the empty room's "Quiet in here" (fb85799, 09778ed) | Unit tests; `SocialTourTests` (10/10), light and dark tours |
+| e52717f | Names without the class year (still on someone's page) | Unit tests; `testSocialTour`, `testReleaseFlows`, `testSocialAccessibilityAndQuietMenu`, light tour |
 | 6eca917 | Cards give a little when pressed | Recorded; tours pass |
 | 5d61955 | Card grows into its dish page | Recorded frame by frame, opening and going back; tours pass |
 | 8468957 | Followed foods called out; bell fills and rings | `MenuLogicTests.testYourFoodsLine`, `ReleaseAuditTests.testAFoodYouFollowIsCalledOut` |
-| 09778ed | Empty room says so | `FocoTextTests.testEmptyRoom`; seen on the Pro Max and SE |
 | d1d3e36 | SE: pages and the heading-over button clear the tab bar | SE screenshots before and after; SE tours pass |
 | 6a9be04 | Heading over opens on a time Foco is open | `FocoTextTests.testHeadingOverPicksATimeFocoIsOpen`; seen at 1:08 AM |
 | 9da893f | Heading over remembers your side | `testSocialTour` and the heading-over tests |
@@ -139,7 +138,6 @@ can't recolor it, and Increase Contrast darkens it. It's on the checklist below.
 | bcb7bb3 | "Everyone's at Foco" | `FocoTextTests.testFocoTitle` |
 | 57dc71c | "is on now" for a followed food being served | `MenuLogicTests.testYourFoodsLine` |
 | 2f30a92 | Success taps: accepting a friend, adding a food alert | `testSocialTour`, `testFullTour` (the simulator can't play haptics: on the checklist) |
-| fb85799 | Foco's line counts down a meal's last half hour | `FocoTextTests.testFocoStatusCountsDownTheLastHalfHour` |
 | fde671e | Meal-switch fade: tried, recorded, removed | Frames showed two times on top of each other mid-fade |
 
 Notes and logs: `PROGRESS.md`, `DECISIONS.md` (every call I made on my own), `RESEARCH.md`, `IDEAS.md`. Where one working copy held two
@@ -173,8 +171,6 @@ says. Build 17 is already in App Store Connect.
   Dining, which the menu feed doesn't carry.
 - **The red "Block" in the ⋯ list is 2.5:1** (Apple's color, can't be changed). Check it on your phone.
 - **iPhone Duo (B11)** and **the photo-viewer layout warning (B10)**, both from the Dec 25 audit, are unchanged.
-- **Seen only in tests, not on screen:** Foco's last-half-hour countdown. It's covered by unit tests, and it's on
-  the checklist.
 - **Haptics can't be felt in the simulator.** Every haptic is on the checklist.
 
 ## Ideas not built
@@ -222,9 +218,8 @@ Install a debug build from Xcode, or wait for the next TestFlight build.
 5. **Reduce Motion (1 min).** In Settings → Accessibility → Motion, turn on Reduce Motion. Pressing a card should
    dim it rather than shrink it, the bell shouldn't ring, and the first-launch logo fades in without dropping. Then
    turn it off.
-6. **Foco (1 min).** If no friends are in, the room should say "Quiet in here" or "Closed till…". Open "I'm heading
-   over" in the last half hour of a meal: it should open on 15 minutes, and Foco's line should count down.
-   Post with a side, then open it again: the side should be picked for you.
+6. **Foco (1 min).** Open "I'm heading over" in the last half hour of a meal: it should open on 15 minutes. Post
+   with a side, then open it again: the side should be picked for you. Names show without the class year.
 7. **First launch (1 min).** Delete the app and install it again. The logo should drop in on the welcome screen,
    and Continue should work right away.
 8. **The ⋯ list's red Block (30 s).** On a friend's page, tap ⋯. Is "Block" easy enough to read in light mode?
