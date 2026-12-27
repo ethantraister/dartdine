@@ -84,6 +84,14 @@ struct PhotoViewer: View {
 /// Someone's page, opened by tapping their photo or name (like Instagram): their photo big (tap it to see it full
 /// screen), where they are right now, and being friends. Yours has Edit profile.
 struct PersonProfileView: View {
+    /// The words in their status capsule: "Heading to Foco · In 29 min · Light side", or "At Foco now · Dark side".
+    /// Each part after a dot starts with a capital (Ethan), like the line under "You're heading over".
+    static func statusText(_ checkin: Checkin) -> String {
+        guard checkin.isHeading else { return "At Foco now · \(checkin.spot ?? "inside")" }
+        let arriving = arrivalText(checkin)
+        return "Heading to Foco · " + arriving.prefix(1).uppercased() + arriving.dropFirst()
+    }
+
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -173,7 +181,7 @@ struct PersonProfileView: View {
     /// Where they are right now, if they're at Foco or on the way. Just the words, centered in their capsule (a dot
     /// beside them pushed them off center).
     private func status(_ checkin: Checkin) -> some View {
-        Text(checkin.isHeading ? "Heading to Foco · \(arrivalText(checkin))" : "At Foco now · \(checkin.spot ?? "inside")")
+        Text(Self.statusText(checkin))
             .font(.subheadline.weight(.medium))
             .padding(.horizontal, 14)
             .padding(.vertical, 6)

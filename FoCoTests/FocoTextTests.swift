@@ -107,4 +107,16 @@ final class FocoTextTests: XCTestCase {
         SocialStore.forgetAccountDefaults()
         XCTAssertNil(UserDefaults.standard.string(forKey: "headingSide"))
     }
+
+    /// The status capsule on someone's page (yours too, while you're heading over).
+    func testProfileStatus() {
+        let sam = Person(id: UUID(), name: "Sam O.", emoji: "")
+        let now = Date.now
+        let coming = Checkin(user: sam, spot: "Light side", eta: now.addingTimeInterval(29 * 60 + 30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(PersonProfileView.statusText(coming), "Heading to Foco · In 29 min · Light side")
+        let soon = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(PersonProfileView.statusText(soon), "Heading to Foco · Any minute")
+        let here = Checkin(user: sam, spot: "Dark side", eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
+        XCTAssertEqual(PersonProfileView.statusText(here), "At Foco now · Dark side")
+    }
 }
