@@ -349,3 +349,67 @@ struct SearchField: View {
         .animation(Motion.quick, value: focused.wrappedValue || !text.isEmpty)
     }
 }
+
+/// The app's segmented picker (the menu's meals, how long you're staying): Apple's Liquid Glass control, the picked
+/// label in the page color on an ink thumb. While a finger is on it, iOS 26 turns the thumb into a clear lens with no
+/// ink behind the label, so for that moment the picked label is ink too. It goes back 50 ms after the finger lifts,
+/// once the lens has started darkening back into the thumb (measured frame by frame: switching at once left a
+/// moment of white on clear glass; at 250 ms, dark on the ink thumb).
+struct Segments<Value: Hashable>: UIViewRepresentable {
+    @Binding var selection: Value
+    let options: [(value: Value, title: String)]
+    let label: String
+
+    func makeUIView(context: Context) -> UISegmentedControl {
+        let control = UISegmentedControl(items: options.map(\.title))
+        control.accessibilityLabel = label
+        control.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .valueChanged)
+        let press = UILongPressGestureRecognizer(target: context.coordinator, action: #selector(Coordinator.pressed(_:)))
+        press.minimumPressDuration = 0
+        press.cancelsTouchesInView = false
+        press.delaysTouchesEnded = false
+        press.delegate = context.coordinator
+        control.addGestureRecognizer(press)
+        return control
+    }
+
+    func updateUIView(_ control: UISegmentedControl, context: Context) {
+        context.coordinator.parent = self
+        if let index = options.firstIndex(where: { $0.value == selection }), control.selectedSegmentIndex != index {
+            control.selectedSegmentIndex = index
+        }
+    }
+
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UISegmentedControl, context: Context) -> CGSize? {
+        CGSize(width: proposal.width ?? uiView.intrinsicContentSize.width, height: uiView.intrinsicContentSize.height)
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var parent: Segments
+        private var settling: DispatchWorkItem?
+
+        init(_ parent: Segments) { self.parent = parent }
+
+        @objc func changed(_ control: UISegmentedControl) {
+            parent.selection = parent.options[control.selectedSegmentIndex].value
+        }
+
+        @objc func pressed(_ press: UILongPressGestureRecognizer) {
+            guard let control = press.view as? UISegmentedControl else { return }
+            switch press.state {
+            case .began:
+                settling?.cancel()
+                control.setTitleTextAttributes([.foregroundColor: UIColor(Color.ink)], for: .selected)
+            case .ended, .cancelled, .failed:
+                let back = DispatchWorkItem { control.setTitleTextAttributes([.foregroundColor: UIColor(Color.page)], for: .selected) }
+                settling = back
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.05, execute: back)
+            default: break
+            }
+        }
+
+        func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+    }
+}

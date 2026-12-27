@@ -22,10 +22,7 @@ struct CheckInSheet: View {
                 }
                 .listRowBackground(Color.surface)
                 Section {
-                    Picker("Duration", selection: $minutes) {
-                        ForEach([30, 45, 60], id: \.self) { Text("\($0) min").tag($0) }
-                    }
-                    .pickerStyle(.segmented)
+                    Segments(selection: $minutes, options: [30, 45, 60].map { ($0, "\($0) min") }, label: "Duration")
                 } header: {
                     Text("For about")
                 } footer: {

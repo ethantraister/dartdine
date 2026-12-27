@@ -141,10 +141,7 @@ struct MenuView: View {
             }
             .pickerStyle(.menu)
         } else {
-            Picker("Meal", selection: $meal) {
-                ForEach(Meal.allCases) { Text($0.title).tag($0) }
-            }
-            .pickerStyle(.segmented)
+            Segments(selection: $meal, options: Meal.allCases.map { ($0, $0.title) }, label: "Meal")
         }
     }
 
