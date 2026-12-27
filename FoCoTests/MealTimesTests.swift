@@ -74,26 +74,17 @@ final class MealTimesTests: XCTestCase {
     }
 
     /// The menu says whether the meal on screen is on: being served, later today, over, or another day's hours.
-    func testTheMenuSaysWhetherAMealIsOn() {
-        // Times come with a narrow space before AM/PM, as iOS writes them.
-        func plain(_ s: String) -> String { s.replacingOccurrences(of: "\u{202F}", with: " ") }
+    /// Whether a meal on the menu is being served (for "Pad Thai is on now").
+    func testWhetherAMealIsBeingServed() {
         let evening = foco("2026-12-22", 18, 12)
         let dec22 = FoCoCalendar.startOfDay(evening)
-        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: evening).text), "Serving now · until 8:30 PM")
-        XCTAssertTrue(Meal.dinner.status(on: dec22, now: evening).live)
-        XCTAssertEqual(plain(Meal.lunch.status(on: dec22, now: evening).text), "Ended at 4:00 PM")
-        XCTAssertEqual(plain(Meal.lateNight.status(on: dec22, now: evening).text), "Starts at 9:30 PM")
-        XCTAssertFalse(Meal.lateNight.status(on: dec22, now: evening).live)
-        let dec23 = FoCoCalendar.adding(days: 1, to: dec22)
-        XCTAssertEqual(plain(Meal.breakfast.status(on: dec23, now: evening).text), "7:30 AM – 11:00 AM", "another day: its hours")
+        XCTAssertTrue(Meal.dinner.isServing(on: dec22, now: evening))
+        XCTAssertFalse(Meal.lunch.isServing(on: dec22, now: evening), "over")
+        XCTAssertFalse(Meal.lateNight.isServing(on: dec22, now: evening), "later")
+        XCTAssertFalse(Meal.dinner.isServing(on: FoCoCalendar.adding(days: 1, to: dec22), now: evening), "another day")
         // 12:40 AM: the evening before's Late Night is still on, until 1:30.
-        XCTAssertEqual(plain(Meal.lateNight.status(on: dec22, now: foco("2026-12-23", 0, 40)).text), "Serving now · until 1:30 AM")
-        // The last half hour counts down (rounded up: 30 seconds left is "1 min").
-        XCTAssertEqual(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 0)).text, "Serving now · ends in 30 min")
-        XCTAssertEqual(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 29).addingTimeInterval(30)).text, "Serving now · ends in 1 min")
-        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 19, 59)).text), "Serving now · until 8:30 PM")
-        // Between dinner and Late Night nothing is live.
-        XCTAssertEqual(plain(Meal.dinner.status(on: dec22, now: foco("2026-12-22", 20, 45)).text), "Ended at 8:30 PM")
+        XCTAssertTrue(Meal.lateNight.isServing(on: dec22, now: foco("2026-12-23", 0, 40)))
+        XCTAssertFalse(Meal.dinner.isServing(on: dec22, now: foco("2026-12-22", 20, 45)), "between dinner and Late Night")
     }
 
     func testFoodAlertTimes() {

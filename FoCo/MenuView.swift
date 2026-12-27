@@ -94,14 +94,8 @@ struct MenuView: View {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: Space.page)
                         mealPicker.padding(.horizontal, Space.page)
-                        // The diet line stays right under the picker (Ethan); whether the meal is on comes after it.
                         if prefs.hasFilters {
                             filterLine.padding(.horizontal, Space.page)
-                        }
-                        // Only once Dining has posted this meal: the hours are the regular term's, so with nothing
-                        // posted (a break, a holiday) "Serving now" could say a closed meal is on.
-                        if allItems?.isEmpty == false {
-                            mealStatus.padding(.horizontal, Space.page)
                         }
                     }
                     .padding(.bottom, 8)
@@ -145,28 +139,6 @@ struct MenuView: View {
         }
     }
 
-    /// Whether the meal on screen is on: "Serving now · until 8:30 PM" with the marigold dot, like Foco's status, or
-    /// when it starts, when it ended, or its hours on another day. The first thing a hungry student asks.
-    private var mealStatus: some View {
-        TimelineView(.everyMinute) { context in
-            let status = meal.status(on: date, now: context.date)
-            HStack(spacing: Space.s) {
-                Circle()
-                    .fill(status.live ? Color.live : Color.inkSoft.opacity(0.45))
-                    .frame(width: 7, height: 7)
-                    .accessibilityHidden(true)
-                Text(status.text)
-                    .font(.subheadline.weight(status.live ? .semibold : .regular))
-                    .foregroundStyle(status.live ? Color.ink : Color.inkSoft)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("mealStatus")
-        }
-    }
-
     /// The diet filter as one quiet line under the meal picker, lined up with it: what it hides, and a tap to show
     /// everything (tap again to filter). Not a button shape: a floating chip here looked out of place.
     private var filterLine: some View {
@@ -199,7 +171,7 @@ struct MenuView: View {
                 .listRowBackground(Color.surface)
             }
             // A food you follow is on this meal: say so first, the one moment the bell was for.
-            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible), now: meal.status(on: date).live) {
+            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible), now: meal.isServing(on: date)) {
                 Section {
                     HStack(spacing: Space.m) {
                         Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).accessibilityHidden(true)

@@ -85,20 +85,10 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
                 FoCoCalendar.cal.date(byAdding: .minute, value: endMinute, to: midnight) ?? midnight)
     }
 
-    /// The menu's line about this meal on a day, so it answers "is it on?": "Serving now · until 8:30 PM" (live),
-    /// "Starts at 4:00 PM" later today, "Ended at 4:00 PM", or its hours on another day.
-    func status(on day: Date, now: Date = .now) -> (text: String, live: Bool) {
+    /// Whether this meal is being served at `now`, on a day's menu (Late Night runs past midnight).
+    func isServing(on day: Date, now: Date = .now) -> Bool {
         let (start, end) = hours(on: day)
-        let time = Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz)
-        if now >= start && now < end {
-            // The last half hour counts down, since that's when "is it still open?" matters.
-            let left = Int((end.timeIntervalSince(now) / 60).rounded(.up))
-            if left <= 30 { return ("Serving now · ends in \(left) min", true) }
-            return ("Serving now · until \(end.formatted(time))", true)
-        }
-        if now >= end { return ("Ended at \(end.formatted(time))", false) }
-        if FoCoCalendar.cal.isDate(start, inSameDayAs: now) { return ("Starts at \(start.formatted(time))", false) }
-        return ("\(start.formatted(time)) – \(end.formatted(time))", false)
+        return now >= start && now < end
     }
 
     /// The meal Foco serves at a time, or nil when it's closed (8:30–9:30 PM and 1:30–7:30 AM).
