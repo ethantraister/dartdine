@@ -335,7 +335,8 @@ struct FriendsView: View {
                         }
                     }
                 } header: {
-                    SectionTitle("Friends")
+                    // Not under a "Friends" title: once is enough (Ethan). Signing up, the title is "Add your friends".
+                    if welcome { SectionTitle("Friends") }
                 }
                 .listRowBackground(Color.surface)
 
