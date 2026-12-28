@@ -314,18 +314,15 @@ final class Preferences {
         return items.filter { item in keywords.contains { FoodClassifier.matches(item.name, keyword: $0) } }
     }
 
-    /// The line at the top of the menu when foods you follow are on: "Pad Thai is on, at Herbivore", "Pad Thai and
-    /// Steak are on", "Pad Thai and 2 more of your foods are on".
-    /// `now` while the meal is being served: "Pad Thai is on now, at Herbivore".
-    static func yourFoodsLine(_ items: [FoodItem], now: Bool = false) -> String? {
+    /// The line at the top of the menu when foods you follow are on, just what and where (Ethan): "Pad Thai at
+    /// Herbivore", "Pepper Steak at Grill, Pad Thai at Herbivore", "Pepper Steak at Grill, and 2 more".
+    static func yourFoodsLine(_ items: [FoodItem]) -> String? {
         var seen = Set<String>()
-        let foods = items.filter { seen.insert($0.name.lowercased()).inserted }
-        let on = now ? "on now" : "on"
+        let foods = items.filter { seen.insert($0.name.lowercased()).inserted }.map { "\($0.name) at \($0.station)" }
         switch foods.count {
         case 0: return nil
-        case 1: return "\(foods[0].name) is \(on), at \(foods[0].station)"
-        case 2: return "\(foods[0].name) and \(foods[1].name) are \(on)"
-        default: return "\(foods[0].name) and \(foods.count - 1) more of your foods are \(on)"
+        case 1, 2: return foods.joined(separator: ", ")
+        default: return "\(foods[0]), and \(foods.count - 1) more"
         }
     }
 

@@ -73,20 +73,6 @@ final class MealTimesTests: XCTestCase {
         XCTAssertEqual(dayString(Meal.menuToOpen(at: foco("2026-12-25", 0, 30)).day), "2026-12-24")
     }
 
-    /// The menu says whether the meal on screen is on: being served, later today, over, or another day's hours.
-    /// Whether a meal on the menu is being served (for "Pad Thai is on now").
-    func testWhetherAMealIsBeingServed() {
-        let evening = foco("2026-12-22", 18, 12)
-        let dec22 = FoCoCalendar.startOfDay(evening)
-        XCTAssertTrue(Meal.dinner.isServing(on: dec22, now: evening))
-        XCTAssertFalse(Meal.lunch.isServing(on: dec22, now: evening), "over")
-        XCTAssertFalse(Meal.lateNight.isServing(on: dec22, now: evening), "later")
-        XCTAssertFalse(Meal.dinner.isServing(on: FoCoCalendar.adding(days: 1, to: dec22), now: evening), "another day")
-        // 12:40 AM: the evening before's Late Night is still on, until 1:30.
-        XCTAssertTrue(Meal.lateNight.isServing(on: dec22, now: foco("2026-12-23", 0, 40)))
-        XCTAssertFalse(Meal.dinner.isServing(on: dec22, now: foco("2026-12-22", 20, 45)), "between dinner and Late Night")
-    }
-
     func testFoodAlertTimes() {
         let match = MenuMatch(day: "2026-12-23", meal: .breakfast, keyword: "pancakes", items: [])
         XCTAssertEqual(match.fireDate, foco("2026-12-22", 20, 0), "breakfast alerts come at 8 PM the night before")

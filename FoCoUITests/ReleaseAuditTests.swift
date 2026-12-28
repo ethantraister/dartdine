@@ -111,7 +111,7 @@ final class ReleaseAuditTests: XCTestCase {
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let line = app.descendants(matching: .any)["yourFoods"]
         XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu calls out a food you follow")
-        XCTAssertTrue(line.label.contains("Chicken Parmesan is on"), line.label)
+        XCTAssertEqual(line.label, "Chicken Parmesan at Ma Thayer's")
         snap("your-foods")
     }
 

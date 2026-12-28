@@ -78,19 +78,6 @@ enum Meal: String, CaseIterable, Identifiable, Codable {
         return (meal, date.addingTimeInterval(Double(meal.endMinute - minutes) * 60))
     }
 
-    /// When this meal is served on a day: the day Dining files it under (Late Night ends after midnight).
-    func hours(on day: Date) -> (start: Date, end: Date) {
-        let midnight = FoCoCalendar.startOfDay(day)
-        return (FoCoCalendar.cal.date(byAdding: .minute, value: startMinute, to: midnight) ?? midnight,
-                FoCoCalendar.cal.date(byAdding: .minute, value: endMinute, to: midnight) ?? midnight)
-    }
-
-    /// Whether this meal is being served at `now`, on a day's menu (Late Night runs past midnight).
-    func isServing(on day: Date, now: Date = .now) -> Bool {
-        let (start, end) = hours(on: day)
-        return now >= start && now < end
-    }
-
     /// The meal Foco serves at a time, or nil when it's closed (8:30–9:30 PM and 1:30–7:30 AM).
     static func at(_ date: Date) -> Meal? { serving(at: date)?.meal }
 
