@@ -35,7 +35,7 @@ struct DietForm: View {
                 } header: {
                     Text("Hide food that contains")
                 } footer: {
-                    Text("Dining doesn't label peanuts or tree nuts.")
+                    Text("Dining doesn't label tree nuts.")
                 }
                 .listRowBackground(Color.surface)
 

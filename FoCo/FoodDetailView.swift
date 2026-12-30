@@ -77,7 +77,7 @@ struct FoodDetailView: View {
                 if !item.hasAllergenInfo {
                     Label("Dining didn't label this item", systemImage: "questionmark.circle").font(.body.weight(.semibold)).foregroundStyle(Color.ink)
                 } else if item.allergens.isEmpty {
-                    Text("None of the 11 tracked allergens")
+                    Text("None of the \(Allergen.allCases.count) tracked allergens")
                 } else {
                     Text("Contains " + ListFormatter.localizedString(byJoining: item.allergens.map { $0.title.lowercased() }))
                         .font(.body.weight(.medium))
@@ -85,7 +85,7 @@ struct FoodDetailView: View {
             } header: {
                 Text("Allergens")
             } footer: {
-                Text("Labels come from Dartmouth Dining. Peanuts and tree nuts aren't labeled. With a serious allergy, confirm at the station.")
+                Text("Labels come from Dartmouth Dining. Tree nuts aren't labeled. With a serious allergy, confirm at the station.")
             }
             .listRowBackground(Color.surface)
 

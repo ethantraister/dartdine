@@ -153,8 +153,10 @@ struct FoodItem: Identifiable, Hashable, Codable {
     var hasAllergenInfo: Bool { !tags.isEmpty }
 }
 
+/// Dining's labels, by the slugs its feed uses. Peanuts are labeled (every dish with peanuts as an ingredient carries
+/// it); tree nuts never are.
 enum Allergen: String, CaseIterable, Identifiable {
-    case dairy, egg, soy, wheat, sesame, fish, shellfish, mustard, coconut, pork, alcohol
+    case dairy, egg, peanuts, soy, wheat, sesame, fish, shellfish, mustard, coconut, pork, alcohol
     var id: String { rawValue }
     var title: String { rawValue.capitalized }
 }

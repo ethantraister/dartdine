@@ -47,6 +47,23 @@ final class MenuLogicTests: XCTestCase {
         XCTAssertFalse(dish("Tuscan Chicken", calories: 381, protein: 43).nutritionLooksWrong)
     }
 
+    /// Every allergen label in Dining's feed (four weeks of it, October to January) is one the app knows. Peanuts were
+    /// missing: "Rice Noodle Stir-Fry with Thai Peanut Sauce" read "Contains sesame, soy" and couldn't be hidden.
+    func testEveryAllergenDiningLabelsIsKnown() {
+        let feed: Set<String> = ["dairy", "egg", "peanuts", "soy", "wheat", "sesame", "fish", "shellfish", "mustard", "coconut",
+                                 "pork", "alcohol"]
+        XCTAssertEqual(Set(Allergen.allCases.map(\.rawValue)), feed)
+
+        let prefs = Preferences.shared
+        let saved = (prefs.avoid, prefs.require, prefs.filtersPaused)
+        defer { (prefs.avoid, prefs.require, prefs.filtersPaused) = saved }
+        let stirFry = dish("Rice Noodle Stir-Fry with Thai Peanut Sauce", tags: ["gluten-free", "halal", "peanuts", "sesame", "soy", "vegan"])
+        XCTAssertEqual(stirFry.allergens, [.peanuts, .soy, .sesame])
+        prefs.avoid = ["peanuts"]; prefs.require = []; prefs.filtersPaused = false
+        XCTAssertFalse(prefs.allows(stirFry), "hiding peanuts hides it")
+        XCTAssertEqual(prefs.filterSummary, "no peanuts")
+    }
+
     /// The diet filter: what it hides, and how it treats dishes Dining didn't label.
     func testTheDietFilter() {
         let prefs = Preferences.shared

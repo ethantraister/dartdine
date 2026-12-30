@@ -86,7 +86,7 @@ struct OnboardingView: View {
                     }
                 }
             }
-            Text("Dining doesn't label peanuts or tree nuts. With a serious allergy, always confirm at the station.")
+            Text("Dining doesn't label tree nuts. With a serious allergy, always confirm at the station.")
                 .font(.footnote).foregroundStyle(Color.inkSoft)
         }
     }
