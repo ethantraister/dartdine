@@ -24,6 +24,15 @@ enum AppTab: Int, CaseIterable {
     }
 
     var selectedIcon: String { icon }
+
+    /// Its name under its icon in the bar: "Dart" and "Dine", the app's name across the bar (and labels make the bar
+    /// wider, which a set width on iOS 26 doesn't).
+    var barName: String {
+        switch self {
+        case .together: "Dart"
+        case .menu: "Dine"
+        }
+    }
 }
 
 /// Push notifications from friends: asks once, then hands this phone's token to the server on every launch.

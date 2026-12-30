@@ -628,8 +628,8 @@ final class SocialTourTests: XCTestCase {
         XCTAssertTrue(coming.waitForNonExistence(timeout: 3), "tapping outside closes the bubble")
         XCTAssertTrue(app.buttons["tab.Menu"].isHittable, "and the tabs can be reached again")
 
-        for name in ["Foco", "Menu"] {
-            XCTAssertEqual(app.buttons["tab.\(name)"].label, name, "VoiceOver still hears \(name)")
+        for (name, label) in [("Foco", "Dart"), ("Menu", "Dine")] {
+            XCTAssertEqual(app.buttons["tab.\(name)"].label, label, "VoiceOver hears \(label), as the bar says")
         }
 
         tab("Me")
