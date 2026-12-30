@@ -65,7 +65,7 @@ final class PagerTests: XCTestCase {
         sleep(1)
         snap("dish")
         // Menu is the last page now (Dart, then Dine): swiping right on the dish goes back, not to Foco.
-        swipe(left: false)
+        swipe(left: false, y: 0.5)
         sleep(1)
         XCTAssertTrue(selected("Menu"), "a pushed screen doesn't swipe to the next tab")
         XCTAssertTrue(app.buttons["openSearch"].waitForExistence(timeout: 3), "it went back to the menu instead")
@@ -203,7 +203,9 @@ final class PagerTests: XCTestCase {
 
     /// A full swipe across the page. By default across the top, under the title: clear of rows that slide sideways
     /// (the dessert cards, day chips).
-    private func swipe(left: Bool, y: Double = 0.17) {
+    /// Across the top bar by default (your photo, the name, friends), which doesn't slide on its own: the days just
+    /// under it scroll sideways, as the dessert cards do.
+    private func swipe(left: Bool, y: Double = 0.105) {
         let start = app.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.85 : 0.15, dy: y))
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: left ? 0.15 : 0.85, dy: y))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)

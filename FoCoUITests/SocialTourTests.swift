@@ -653,7 +653,8 @@ final class SocialTourTests: XCTestCase {
         sleep(3)
         // Who's eating is on Together, not the menu (TestFlight feedback): no "Jordan and 4 others are eating dinner"
         // tonight, or tomorrow.
-        func friendsLine() -> Bool { ["Jordan", "Sam", "Maya", "Theo"].contains { button($0).exists } }
+        // Their names with an initial ("Sam O."), so a dish like "Sambal Chicken" doesn't count.
+        func friendsLine() -> Bool { ["Jordan K.", "Sam O.", "Maya R.", "Theo"].contains { button($0).exists } }
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].exists)
         snap("menu-no-friends-line")
         XCTAssertFalse(friendsLine(), "no friends line on tonight's menu")
