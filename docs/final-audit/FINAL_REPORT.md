@@ -102,7 +102,7 @@ One commit each, on `final-audit`. Full list with file and line: `docs/final-aud
 | F20 | high for launch, not for review | Students may not get the sign-in code (Dartmouth drops Resend mail; Google Workspace setup unfinished); email rate limit | outside the app; your steps (§3.2) |
 | F3 | medium | The App Store version is 1.0, builds are 1.1 | App Store Connect (§3.5.1) |
 | F4 | medium | During breaks and interims the status line uses term hours ("Dinner · until 8:30 PM") | needs an hours source: a feature, not tonight |
-| F21 | medium (review) | Apple may ask for Dining's or Dartmouth's permission (5.2.1, 5.2.2) | yours: keep the permission line only if it's true; description says not affiliated |
+| F21 | **high (review and legal)** | Apple can ask for proof the app may use Dining's menu (5.2.2: "specifically permitted… authorization must be provided upon request"), and Nutrislice's general terms bar using its APIs outside the permitted scope | yours: get Dartmouth Dining's OK in writing (they're Nutrislice's client) before submitting, or be ready to; description says not affiliated with Dartmouth |
 | F24 | medium (review) | Guideline 1.2 asks for filtering of user content; names and photos aren't filtered automatically | a feature; review notes explain the safeguards |
 | F6 | low | Unfollowing a food while an earlier refresh is loading can leave that alert until the app next opens | rare, self-heals; concurrency change not worth it tonight |
 | F7 | low | Report opens an email; with no Mail account it can't send | a server-side report is a feature |
