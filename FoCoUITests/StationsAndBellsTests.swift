@@ -44,7 +44,10 @@ final class StationsAndBellsTests: XCTestCase {
 
         app.openMe()
         app.buttons["Stations"].tap()
-        app.buttons["Use Dining's order"].tap()
+        // Under the last station: off screen on smaller iPhones until the list scrolls to it.
+        let reset = app.buttons["Use Dining's order"]
+        for _ in 0..<4 where !(reset.exists && reset.isHittable) { app.swipeUp() }
+        reset.tap()
         sleep(1)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
