@@ -36,7 +36,7 @@ final class SocialStore {
     private var deviceToken: String? = UserDefaults.standard.string(forKey: "deviceToken")
     var errorMessage: String?
 
-    /// A short note at the bottom of the screen, like "Blocked Maya. You can unblock them in Settings."
+    /// A short note at the bottom of the screen, like "Blocked Maya."
     struct Toast: Identifiable {
         let id = UUID()
         let message: String
@@ -498,7 +498,7 @@ final class SocialStore {
         setRelation(person, nil)
         if !blocked.contains(where: { $0.id == person.id }) { blocked.insert(person, at: 0) }
         let ok = await run { try await client.insert("blocks", ["blocker": id.uuidString, "blocked": person.id.uuidString], upsert: true) }
-        if ok { toast = Toast(message: "Blocked \(person.firstName). You can unblock them in Settings.") }
+        if ok { toast = Toast(message: "Blocked \(person.firstName).") }
         await refreshPeople()
         await refreshTogether()
     }

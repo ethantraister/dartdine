@@ -63,15 +63,15 @@ struct FoodAlertsView: View {
             } header: {
                 SectionTitle("Get alerted when a food is served")
             } footer: {
-                Text("Alerts come at 8 PM the night before breakfast, 9 AM for lunch, 3 PM for dinner, and 7 PM for late night.")
+                Text("You'll get an alert a few hours before the meal.")
             }
             .listRowBackground(Color.surface)
 
             Section {
                 if prefs.alertKeywords.isEmpty {
-                    Text("Add a food above and you'll see every time it's on the menu.").foregroundStyle(Color.inkSoft)
+                    Text("Your foods will show here.").foregroundStyle(Color.inkSoft)
                 } else if matches.isEmpty {
-                    Text("None of your foods are on the posted menus yet. Dining posts about a week ahead.").foregroundStyle(Color.inkSoft)
+                    Text("None this week yet.").foregroundStyle(Color.inkSoft)
                 } else {
                     ForEach(matches) { m in
                         VStack(alignment: .leading, spacing: 3) {

@@ -212,8 +212,6 @@ struct MeView: View {
                     Label(social.phase == .needsProfile ? "Finish setting up your profile" : "Sign in with your NetID",
                           systemImage: "person.crop.circle.badge.plus")
                 }
-            } footer: {
-                Text("The menu, alerts, and diet tools work without an account.")
             }
             .listRowBackground(Color.surface)
         }
@@ -277,8 +275,6 @@ struct SettingsView: View {
         .alert("Sign out?", isPresented: $confirmSignOut) {
             Button("Cancel", role: .cancel) {}
             Button("Sign out", role: .destructive) { social.signOut(); dismiss() }
-        } message: {
-            Text("You can sign back in with your NetID anytime.")
         }
         .alert("Delete your account?", isPresented: $confirmDelete) {
             Button("Cancel", role: .cancel) {}
@@ -291,7 +287,7 @@ struct SettingsView: View {
                 }
             }
         } message: {
-            Text("Your profile, photos, and friends are removed for good. This can't be undone.")
+            Text("This can't be undone.")
         }
     }
 }

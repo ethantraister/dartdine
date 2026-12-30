@@ -534,7 +534,7 @@ struct AutoCheckinSetting: View {
             } label: {
                 Label(presence.isDenied
                       ? "Location is off for this app, so this can't work. Tap to turn it on in Settings."
-                      : "Set Location to “Always” in Settings so the app can check you in when it's closed.",
+                      : "Turn on Location (Always) to check in automatically.",
                       systemImage: "location.slash")
                     .font(.subheadline)
             }

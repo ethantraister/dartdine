@@ -344,7 +344,7 @@ struct MenuView: View {
                 ContentUnavailableView(
                     "No \(meal.title.lowercased()) posted",
                     systemImage: meal.symbol,
-                    description: Text("Dining hasn't posted a \(meal.title.lowercased()) menu \(FoCoCalendar.phrase(date)). Try another meal or day.")
+                    description: Text("Not posted yet.")
                 )
             }
             .listRowBackground(Color.surface)
@@ -636,8 +636,6 @@ struct StationDishesView: View {
                     ForEach(route.more) { row($0, prominent: false) }
                 } header: {
                     if !route.mains.isEmpty { SectionTitle("More from \(route.name)") }
-                } footer: {
-                    Text("Swipe right on any dish to get an alert when it’s served.")
                 }
                 .listRowBackground(Color.surface)
             }

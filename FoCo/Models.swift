@@ -227,9 +227,9 @@ enum FoCoHours {
         let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: date)
         let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
         if minutes >= 20 * 60 + 30 && minutes < 21 * 60 + 30 {
-            return "Dinner ends at 8:30 PM and Late Night starts at 9:30 PM. Pick a time when Foco is open."
+            return "Late Night starts at 9:30 PM."
         }
-        return "Foco is closed overnight, after Late Night ends at 1:30 AM. It opens at 7:30 AM."
+        return "Opens at 7:30 AM."
     }
 
     /// What opens next while Foco is closed: "Late Night at 9:30 PM" between dinner and late night, else breakfast.

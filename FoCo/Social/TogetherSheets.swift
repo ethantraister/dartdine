@@ -15,14 +15,12 @@ struct CheckInSheet: View {
                     Segments(selection: $minutes, options: [30, 45, 60].map { ($0, "\($0) min") }, label: "Duration")
                 } header: {
                     Text("For about")
-                } footer: {
-                    Text("It disappears on its own after \(minutes) minutes.")
                 }
                 .listRowBackground(Color.surface)
                 Section {
                     Toggle("Check me in automatically", isOn: $presence.enabled)
                 } footer: {
-                    Text("When you walk into Foco during a meal, your friends see you're there, and you're checked out when you leave. Uses your location only near Foco.")
+                    Text("Checks you in and out when you walk in and leave.")
                 }
                 .listRowBackground(Color.surface)
                 if social.myCheckin != nil {
@@ -192,7 +190,7 @@ struct HeadingSheet: View {
             .alert("That's a while from now", isPresented: $tooLate) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Going soon is for the next couple of hours.")
+                Text("Pick a time in the next 2 hours.")
             }
         }
         // Opens halfway up, over the room; drag it up for a custom time or I'm already here.
@@ -254,7 +252,7 @@ struct FriendsView: View {
                     .listRowSeparator(.hidden)
             } header: {
                 if welcome {
-                    Text("Add the people you eat with. You'll see when they're at Foco, and they'll see you.")
+                    Text("See when friends are at Foco.")
                         .font(.subheadline)
                         .foregroundStyle(Color.inkSoft)
                         .textCase(nil)
@@ -313,7 +311,7 @@ struct FriendsView: View {
 
                 Section {
                     if social.friends.isEmpty {
-                        Text("Search for people by name above to add them.").foregroundStyle(Color.inkSoft)
+                        Text("Search above to add friends.").foregroundStyle(Color.inkSoft)
                     }
                     // Who's at Foco or on the way first, saying so in green. Removing a friend is on their page.
                     ForEach(sortedFriends) { person in

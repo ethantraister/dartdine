@@ -52,7 +52,7 @@ enum APIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .server(let message, _): message
-        case .offline: "Can't connect right now. Check your connection and try again."
+        case .offline: "No connection."
         case .notSignedIn: "Please sign in again."
         }
     }
@@ -242,7 +242,7 @@ final class SupabaseClient {
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let raw = (obj?["message"] ?? obj?["msg"] ?? obj?["error_description"]) as? String ?? "Something went wrong (\(status))."
         if raw.contains("Invalid login credentials") { return "That password didn't work." }
-        if raw.contains("you can only request this after") || raw.contains("over_email_send_rate_limit") { return "A code was just sent. Wait a minute before asking for another." }
+        if raw.contains("you can only request this after") || raw.contains("over_email_send_rate_limit") { return "Wait a minute, then try again." }
         if raw.contains("row-level security") { return "You don't have permission to do that." }
         if raw.contains("duplicate key") || raw.contains("friendships_one_per_pair") { return "That's already done." }
         if raw.contains("expired or is invalid") { return "That code didn't work. Check it or send a new one." }

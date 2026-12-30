@@ -146,7 +146,7 @@ final class MenuStore {
             updatedAt[wk] = .now
             saveCache()
         } catch {
-            errors[wk] = "Couldn't reach the Foco menu. Check your connection and pull down to try again."
+            errors[wk] = "Couldn't load. Pull to retry."
         }
     }
 

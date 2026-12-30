@@ -62,14 +62,14 @@ struct OnboardingView: View {
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 20) {
             BrandHeader(title: "Dart Dine", subtitle: "What's on at '53 Commons, and who you're eating with.", dropsIn: true)
-            Text("Tell us what you eat and the dishes you like. We'll filter the menu and let you know when your favorites are on.")
+            Text("Your diet, your favorite foods.")
                 .foregroundStyle(Color.inkSoft)
         }
     }
 
     private var restrictions: some View {
         VStack(alignment: .leading, spacing: 20) {
-            title("Anything you avoid?", "We'll hide dishes that don't fit. You can change this anytime in Me → My diet.")
+            title("Anything you avoid?", "We'll hide dishes that don't fit.")
             Text("I eat").font(.headline)
             FlowLayout {
                 ForEach(Diet.allCases) { diet in
@@ -99,7 +99,7 @@ struct OnboardingView: View {
                     Chip(title: food, selected: prefs.isWatching(food)) { prefs.toggleWatch(food) }
                 }
             }
-            Text("You can follow any food later: tap the bell on the menu, or press and hold a dish.")
+            Text("You can add more later.")
                 .font(.footnote).foregroundStyle(Color.inkSoft)
         }
     }

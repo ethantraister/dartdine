@@ -111,7 +111,7 @@ final class PresenceMonitor: NSObject, CLLocationManagerDelegate {
         guard UIApplication.shared.applicationState != .active else { return }
         let content = UNMutableNotificationContent()
         content.title = "You're checked in at Foco"
-        content.body = "Friends can see you're at \(meal.title.lowercased()). Open the app to say dark side, light side, or upstairs."
+        content.body = "Friends can see you're at \(meal.title.lowercased())."
         content.interruptionLevel = .passive
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "autoCheckin", content: content, trigger: nil))
     }
