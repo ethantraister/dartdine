@@ -137,7 +137,8 @@ struct MenuView: View {
     @ViewBuilder private var topBar: some View {
         Group {
             if searchOpen || !query.isEmpty {
-                SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
+                SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch",
+                            onCancel: { searchOpen = false })
                     .padding(.horizontal, Space.page)
                     .frame(height: TopBarSize.button + Space.m * 2)
                     .frame(maxWidth: .infinity)
@@ -166,6 +167,10 @@ struct MenuView: View {
         .animation(Motion.quick, value: searchOpen || !query.isEmpty)
         .onChange(of: searchFocused) { _, focused in
             if !focused && query.isEmpty { searchOpen = false }
+        }
+        // Cleared with the keyboard already down (scrolling puts it away): close too, as if the field had lost focus.
+        .onChange(of: query) { _, q in
+            if q.isEmpty && !searchFocused { searchOpen = false }
         }
     }
 
@@ -412,41 +417,49 @@ struct SearchResults: View {
     }
 }
 
-/// The next seven days as tiles you slide through, the picked one in ink.
+/// The next seven days as tiles across the screen, the picked one in ink (Ethan: as wide as the screen, like the meal
+/// picker under them). With the largest text sizes they don't fit, so they slide sideways instead.
 struct DayStrip: View {
     @Binding var selection: Date
     /// Space before the first day (and after the last).
     var inset: CGFloat = Space.page
+    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 54
     /// A week from the menu's opening day (after midnight in Late Night, the evening before).
     private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: Meal.menuToOpen().day) }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(days, id: \.self) { day in
-                    let selected = FoCoCalendar.cal.isDate(day, inSameDayAs: selection)
-                    Button { withAnimation(Motion.quick) { selection = day } } label: {
-                        VStack(spacing: 1) {
-                            Text(label(day)).font(.caption.weight(.semibold))
-                            Text(day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).day()))
-                                .font(.title3.weight(.bold).monospacedDigit())
-                        }
-                        .frame(minWidth: size, minHeight: size)
-                        .padding(.horizontal, 4)
-                        .foregroundStyle(selected ? Color.page : Color.ink)
-                        .solid(in: .rect(cornerRadius: Radius.card, style: .continuous), tint: selected ? Color.ink : nil)
-                        .contentShape(.rect(cornerRadius: Radius.card))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(FoCoCalendar.relativeName(day) + ", " + day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).month(.wide).day()))
-                    .accessibilityAddTraits(selected ? .isSelected : [])
-                }
+        if typeSize.isAccessibilitySize {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) { ForEach(days, id: \.self) { tile($0).frame(minWidth: size) } }
+                    .padding(.horizontal, inset)
+                    .padding(.vertical, 8)
             }
-            .padding(.horizontal, inset)
-            .padding(.vertical, 8)
+            .noTabBarMargin()
+        } else {
+            HStack(spacing: 6) { ForEach(days, id: \.self) { tile($0).frame(maxWidth: .infinity) } }
+                .padding(.horizontal, inset)
+                .padding(.vertical, 8)
         }
-        .noTabBarMargin()
+    }
+
+    private func tile(_ day: Date) -> some View {
+        let selected = FoCoCalendar.cal.isDate(day, inSameDayAs: selection)
+        return Button { withAnimation(Motion.quick) { selection = day } } label: {
+            VStack(spacing: 1) {
+                Text(label(day)).font(.caption.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.8)
+                Text(day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).day()))
+                    .font(.title3.weight(.bold).monospacedDigit())
+            }
+            .frame(maxWidth: .infinity, minHeight: size)
+            .padding(.horizontal, 2)
+            .foregroundStyle(selected ? Color.page : Color.ink)
+            .solid(in: .rect(cornerRadius: Radius.card, style: .continuous), tint: selected ? Color.ink : nil)
+            .contentShape(.rect(cornerRadius: Radius.card))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(FoCoCalendar.relativeName(day) + ", " + day.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).month(.wide).day()))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func label(_ d: Date) -> String {
