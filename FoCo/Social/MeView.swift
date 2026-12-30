@@ -84,12 +84,16 @@ struct AddFriendsButton: View {
 
     var body: some View {
         Button(action: action) {
-            // A person and a plain plus beside it (no circle around the plus), like the friends icon before it.
-            HStack(alignment: .center, spacing: 1) {
-                Image(systemName: "person")
-                Image(systemName: "plus").font(.system(size: 12, weight: .bold)).offset(y: 3)
-            }
-            .offset(x: 2)
+            // A person with a plus at their shoulder, drawn in the same line weight (no circle around the plus),
+            // like the add-friend icons people know from Snapchat and Instagram.
+            Image(systemName: "person")
+                .font(.system(size: 19, weight: .medium))
+                .overlay(alignment: .topTrailing) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 10.5, weight: .bold))
+                        .offset(x: 8, y: 1)
+                }
+                .offset(x: -3)
         }
             .buttonStyle(.iconAction)
             .overlay(alignment: .topTrailing) { CountBadge(count: requests).offset(x: 4, y: -4).allowsHitTesting(false) }
