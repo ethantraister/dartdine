@@ -5,7 +5,9 @@ struct OnboardingView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("onboarded") private var onboarded = false
     @State private var step = 0
-    private let steps = 3
+    private let steps = 4
+    /// Ranking stations drags rows, which a list does and a scroll view around it doesn't.
+    private let stationsStep = 2
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,18 +23,28 @@ struct OnboardingView: View {
             .padding(.horizontal)
             .frame(height: 44)
 
-            ScrollView {
-                Group {
-                    switch step {
-                    case 0: welcome
-                    case 1: restrictions
-                    default: favorites
-                    }
+            if step == stationsStep {
+                VStack(alignment: .leading, spacing: 0) {
+                    title("Your stations", "Drag the ones you go to first to the top. Dine shows them in this order.")
+                        .padding(.horizontal, Space.page)
+                        .padding(.top, Space.m)
+                    StationRanking()
                 }
-                .padding(.horizontal, Space.page)
-                .padding(.top, Space.m)
-                .frame(maxWidth: .infinity, alignment: .leading)
                 .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+            } else {
+                ScrollView {
+                    Group {
+                        switch step {
+                        case 0: welcome
+                        case 1: restrictions
+                        default: favorites
+                        }
+                    }
+                    .padding(.horizontal, Space.page)
+                    .padding(.top, Space.m)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(.asymmetric(insertion: .move(edge: .trailing).combined(with: .opacity), removal: .opacity))
+                }
             }
 
             VStack(spacing: 12) {

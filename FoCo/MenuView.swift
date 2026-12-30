@@ -61,6 +61,57 @@ struct MenuView: View {
         return order.compactMap { byName[$0] }
     }
 
+    /// One section of the menu: desserts, a station, or the salad bar.
+    private enum Row: Identifiable {
+        case desserts([FoodItem])
+        case station(Station)
+        case saladBar([FoodItem])
+
+        var id: String { "\(title)|\(rankKey)" }
+        var title: String {
+            switch self {
+            case .desserts: "Desserts"
+            case .station(let station): station.name
+            case .saladBar: "Salad Bar"
+            }
+        }
+        var rankKey: String {
+            switch self {
+            case .desserts: "Desserts"
+            case .station(let station): StationOrder.key(for: station.name)
+            case .saladBar: "Salad Bar"
+            }
+        }
+
+        /// Its dishes as a row of cards. A station's main dishes come first, then See all for the rest; a station
+        /// with only sides and everyday things (and the salad bar) shows the first few.
+        @ViewBuilder func strip(date: Date, meal: Meal, zoom: Namespace.ID) -> some View {
+            switch self {
+            case .desserts(let items):
+                DishStrip(items: items, date: date, meal: meal, zoom: zoom)
+            case .station(let station) where !station.mains.isEmpty:
+                DishStrip(items: station.mains, date: date, meal: meal, zoom: zoom,
+                          seeAll: station.more.isEmpty ? nil : StationRoute(name: station.name, mains: station.mains, more: station.more, date: date, meal: meal))
+            case .station(let station):
+                DishStrip(items: Array(station.more.prefix(MenuView.stripLimit)), date: date, meal: meal, zoom: zoom,
+                          seeAll: station.more.count > MenuView.stripLimit ? StationRoute(name: station.name, mains: [], more: station.more, date: date, meal: meal) : nil)
+            case .saladBar(let items):
+                DishStrip(items: Array(items.prefix(MenuView.stripLimit)), date: date, meal: meal, zoom: zoom,
+                          seeAll: items.count > MenuView.stripLimit ? StationRoute(name: "Salad Bar", mains: [], more: items, date: date, meal: meal) : nil)
+            }
+        }
+    }
+
+    /// Dine's own order (desserts, stations with main dishes, the rest, the salad bar), then sorted into yours.
+    private var rows: [Row] {
+        var out: [Row] = []
+        if !desserts.isEmpty { out.append(.desserts(desserts)) }
+        out += stations.filter { !$0.mains.isEmpty }.map(Row.station)
+        out += stations.filter { $0.mains.isEmpty && !$0.more.isEmpty }.map(Row.station)
+        if !saladBar.isEmpty { out.append(.saladBar(saladBar)) }
+        return StationOrder.sorted(out, by: prefs.stationOrder, key: \.rankKey)
+    }
+
     var body: some View {
         NavigationStack {
             menuList
@@ -231,7 +282,7 @@ struct MenuView: View {
                 }
                 .listRowBackground(Color.surface)
             }
-            // One tile above the desserts (Ethan: a line under the picker and a tile was too much): your diet, with
+            // One tile above the stations (Ethan: a line under the picker and a tile was too much): your diet, with
             // a switch to show everything, and a food you follow that's on this meal.
             let foodsLine = Preferences.yourFoodsLine(prefs.followedFoods(in: visible))
             if prefs.hasFilters || foodsLine != nil {
@@ -248,24 +299,7 @@ struct MenuView: View {
                 }
                 .listRowBackground(Color.surface)
             }
-            if !desserts.isEmpty {
-                Section {
-                    DessertStrip(items: desserts, date: date, meal: meal, zoom: dishes)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } header: {
-                    Text("Desserts")
-                        .font(.displaySmall)
-                        .foregroundStyle(Color.ink)
-                        .textCase(nil)
-                        .accessibilityAddTraits(.isHeader)
-                }
-                .listRowBackground(Color.surface)
-            }
-
-            let withMains = stations.filter { !$0.mains.isEmpty }
-            if withMains.isEmpty && !visible.isEmpty {
+            if stations.allSatisfy({ $0.mains.isEmpty }) && !visible.isEmpty {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text("No main dishes fit your diet this meal.")
@@ -276,45 +310,17 @@ struct MenuView: View {
                 .listRowBackground(Color.surface)
             }
 
-            // Every station slides sideways, like the desserts: its main dishes first, then See all for the rest.
-            ForEach(withMains) { station in
+            // Desserts, every station, and the salad bar, in your order (Me → Stations), all as the same cards.
+            ForEach(rows) { row in
                 Section {
-                    DishStrip(items: station.mains, date: date, meal: meal, zoom: dishes,
-                              seeAll: station.more.isEmpty ? nil : StationRoute(name: station.name, mains: station.mains, more: station.more, date: date, meal: meal))
+                    row.strip(date: date, meal: meal, zoom: dishes)
                         .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    SectionTitle(station.name)
-                }
-                .listRowBackground(Color.surface)
-            }
-
-            // Stations with only sides and everyday items (bakery, deli…): the first few, then See all.
-            ForEach(stations.filter { $0.mains.isEmpty && !$0.more.isEmpty }) { station in
-                Section {
-                    DishStrip(items: Array(station.more.prefix(Self.stripLimit)), date: date, meal: meal, zoom: dishes,
-                              seeAll: station.more.count > Self.stripLimit ? StationRoute(name: station.name, mains: [], more: station.more, date: date, meal: meal) : nil)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } header: {
-                    SectionTitle(station.name)
-                }
-                .listRowBackground(Color.surface)
-            }
-
-            if !saladBar.isEmpty {
-                Section {
-                    DishStrip(items: Array(saladBar.prefix(Self.stripLimit)), date: date, meal: meal, zoom: dishes,
-                              seeAll: saladBar.count > Self.stripLimit ? StationRoute(name: "Salad Bar", mains: [], more: saladBar, date: date, meal: meal) : nil)
-                        .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } header: {
-                    SectionTitle("Salad Bar")
+                    SectionTitle(row.title)
                 } footer: {
-                    Text("Open all day")
+                    if case .saladBar = row { Text("Open all day") }
                 }
                 .listRowBackground(Color.surface)
             }
@@ -352,7 +358,7 @@ struct MenuView: View {
     }
 
     /// How many cards a station without main dishes shows before See all.
-    private static let stripLimit = 8
+    static let stripLimit = 8
 }
 
 /// What a search finds this week, as sections of the menu's list (under its search field).
@@ -445,67 +451,6 @@ struct DayStrip: View {
 
     private func label(_ d: Date) -> String {
         FoCoCalendar.cal.isDateInToday(d) ? "Today" : d.formatted(Date.FormatStyle(timeZone: FoCoCalendar.tz).weekday(.abbreviated))
-    }
-}
-
-/// Desserts as big sand-colored tiles that you scroll sideways through, at the top of the menu.
-private struct DessertStrip: View {
-    @Environment(Preferences.self) private var prefs
-    let items: [FoodItem]
-    let date: Date
-    let meal: Meal
-    let zoom: Namespace.ID
-
-    var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(alignment: .top, spacing: 10) {
-                ForEach(items) { item in
-                    NavigationLink(value: FoodRoute(item: item, date: date, meal: meal, card: "dessert-\(item.id)")) {
-                        DessertTile(item: item)
-                            // Every tile as tall as the tallest, so long names wrap instead of being cut off.
-                            .frame(maxHeight: .infinity, alignment: .bottomLeading)
-                            .background(Color.dessertTile, in: .rect(cornerRadius: Radius.card, style: .continuous))
-                            .zoomSource("dessert-\(item.id)", in: zoom)
-                    }
-                    .buttonStyle(.cardPress)
-                    .accessibilityLabel(item.accessibilitySummary)
-                    .accessibilityValue(prefs.accessibilityNotes(item))
-                    .watchMenu(item.name, preview: DessertTile(item: item)
-                        .background(Color.dessertTile, in: .rect(cornerRadius: Radius.card, style: .continuous)))
-                }
-            }
-            .padding(.horizontal, Space.page)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .noTabBarMargin()
-    }
-}
-
-/// A dessert's tile: its name and calories, bottom left.
-private struct DessertTile: View {
-    @Environment(Preferences.self) private var prefs
-    let item: FoodItem
-    /// Wider with bigger text, so names wrap at words instead of breaking mid-word.
-    @ScaledMetric(relativeTo: .headline) private var width: CGFloat = 156
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Spacer(minLength: 0)
-            Text(item.name)
-                .font(.headline)
-                .foregroundStyle(Color.ink)
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-            if let cal = item.calories {
-                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(Color.inkSoft)
-            }
-            if prefs.notLabeled(item) {
-                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(Color.ink)
-            }
-        }
-        .padding(14)
-        .frame(width: width, alignment: .bottomLeading)
-        .frame(minHeight: 128, alignment: .bottomLeading)
     }
 }
 

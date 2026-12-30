@@ -78,6 +78,15 @@ final class MenuStore {
         menus[Self.key(FoCoCalendar.dayString(date), meal.rawValue)]
     }
 
+    /// Every station in the saved menus, by the name it's ranked by (for Me → Stations).
+    var stationKeys: [String] {
+        var seen = Set<String>()
+        return menus.filter { !$0.key.hasSuffix("|" + MenuSource.saladBar) }.values.joined()
+            .map { StationOrder.key(for: $0.station) }
+            .filter { $0 != "Foco" && seen.insert($0.lowercased()).inserted }
+            .sorted()
+    }
+
     func saladBar(on date: Date) -> [FoodItem] {
         menus[Self.key(FoCoCalendar.dayString(date), MenuSource.saladBar)] ?? []
     }
@@ -223,6 +232,8 @@ final class Preferences {
     var avoid: Set<String> { didSet { save() } }
     var require: Set<String> { didSet { save() } }
     var watches: [String] { didSet { save() } }
+    /// Your order for Foco's stations (StationOrder); nil until you move one, and Dine keeps its own order.
+    var stationOrder: [String]? { didSet { save() } }
     /// Requests from before they went to Dining through the server. Only read once, to follow those foods.
     private var requests: [FoodRequest] { didSet { save() } }
     /// Lets you peek at the full menu without losing your diet settings.
@@ -233,9 +244,17 @@ final class Preferences {
         var require: Set<String> = []
         var watches: [String] = []
         var requests: [FoodRequest] = []
+        /// Optional, so a copy saved before stations could be ranked still loads (a missing key would fail the whole
+        /// snapshot, and with it your diet).
+        var stationOrder: [String]? = nil
     }
 
     private static let defaultsKey = "preferences.v1"
+
+    /// What a saved copy holds, for tests: an older one (without newer settings) has to keep its diet.
+    static func decodedForTests(_ data: Data) -> (avoid: Set<String>, watches: [String], stationOrder: [String]?)? {
+        (try? JSONDecoder().decode(Snapshot.self, from: data)).map { ($0.avoid, $0.watches, $0.stationOrder) }
+    }
 
     private init() {
         #if DEBUG
@@ -251,6 +270,7 @@ final class Preferences {
         avoid = s.avoid
         require = s.require
         watches = s.watches
+        stationOrder = s.stationOrder
         requests = s.requests
         // Requested foods used to be followed invisibly, so they couldn't be unfollowed. Move them into the visible list once.
         if !UserDefaults.standard.bool(forKey: "requestsFoldedIntoWatches") {
@@ -261,7 +281,7 @@ final class Preferences {
     }
 
     private func save() {
-        let s = Snapshot(avoid: avoid, require: require, watches: watches, requests: requests)
+        let s = Snapshot(avoid: avoid, require: require, watches: watches, requests: requests, stationOrder: stationOrder)
         if let data = try? JSONEncoder().encode(s) {
             UserDefaults.standard.set(data, forKey: Self.defaultsKey)
         }

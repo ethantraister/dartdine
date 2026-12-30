@@ -23,6 +23,7 @@ final class NotificationTapTests: XCTestCase {
         XCTAssertTrue(app.buttons["Continue"].waitForExistence(timeout: 10))
         app.buttons["Continue"].tap()
         app.buttons["Continue"].tap()
+        app.buttons["Continue"].tap()   // stations
         app.buttons["Steak"].tap()
         app.buttons["Start eating"].tap()
         let allow = springboard.buttons["Allow"]

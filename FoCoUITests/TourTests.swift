@@ -48,6 +48,11 @@ final class TourTests: XCTestCase {
         app.buttons["Continue"].tap()
         sleep(1)
 
+        XCTAssertTrue(app.staticTexts["Your stations"].waitForExistence(timeout: 3), "setup asks for your stations")
+        snap("onboarding-stations")
+        app.buttons["Continue"].tap()
+        sleep(1)
+
         app.buttons["Steak"].tap()
         app.buttons["Pad Thai"].tap()
         sleep(1)

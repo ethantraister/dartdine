@@ -64,6 +64,37 @@ final class MenuLogicTests: XCTestCase {
         XCTAssertEqual(prefs.filterSummary, "no peanuts")
     }
 
+    /// Stations in your order (Me → Stations): Dining's split names rank together, unranked ones keep Dine's order, and
+    /// a station Dining adds later shows up at the end of the list to rank.
+    func testStationOrder() {
+        XCTAssertEqual(StationOrder.key(for: "Farmstand North"), "Farmstand")
+        XCTAssertEqual(StationOrder.key(for: "Late Night Grill"), "Grill")
+        XCTAssertEqual(StationOrder.key(for: "Late Night Ma's"), "Ma Thayer's")
+        XCTAssertEqual(StationOrder.key(for: "Hearth"), "Hearth")
+
+        let dine = ["Desserts", "Ma Thayer's", "Grill", "Bakery", "Salad Bar"]
+        XCTAssertEqual(StationOrder.sorted(dine, by: nil) { $0 }, dine, "until you move one, Dine keeps its own order")
+        XCTAssertEqual(StationOrder.sorted(dine, by: ["Grill", "Bakery"]) { $0 }, ["Grill", "Bakery", "Desserts", "Ma Thayer's", "Salad Bar"])
+        XCTAssertEqual(StationOrder.sorted(["Late Night Grill", "Hearth"], by: ["hearth", "grill"]) { StationOrder.key(for: $0) }, ["Hearth", "Late Night Grill"])
+
+        XCTAssertEqual(StationOrder.list(saved: nil), StationOrder.defaults)
+        XCTAssertEqual(StationOrder.list(saved: ["Grill"], seen: ["Waffle Bar"]).prefix(1), ["Grill"])
+        XCTAssertEqual(StationOrder.list(saved: ["Grill"], seen: ["Waffle Bar"]).last, "Waffle Bar")
+        XCTAssertEqual(Set(StationOrder.list(saved: ["Grill"])), Set(StationOrder.defaults), "nothing goes missing")
+    }
+
+    /// A phone's saved settings from before stations could be ranked still load, diet and foods included: a new
+    /// setting missing from the saved copy must not fail the whole thing.
+    func testOlderSavedSettingsStillLoad() {
+        let old = #"{"avoid":["dairy"],"require":[],"watches":["Steak"],"requests":[]}"#.data(using: .utf8)!
+        let loaded = Preferences.decodedForTests(old)
+        XCTAssertEqual(loaded?.avoid, ["dairy"])
+        XCTAssertEqual(loaded?.watches, ["Steak"])
+        XCTAssertNil(loaded?.stationOrder ?? nil)
+        let new = #"{"avoid":[],"require":[],"watches":[],"requests":[],"stationOrder":["Grill","Desserts"]}"#.data(using: .utf8)!
+        XCTAssertEqual(Preferences.decodedForTests(new)?.stationOrder, ["Grill", "Desserts"])
+    }
+
     /// The diet filter: what it hides, and how it treats dishes Dining didn't label.
     func testTheDietFilter() {
         let prefs = Preferences.shared

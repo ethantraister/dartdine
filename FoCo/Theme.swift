@@ -30,8 +30,6 @@ extension Color {
     static let hairline = Color(light: 0xE2DFD8, dark: 0x2C3833)
     /// Marigold, the rare accent: only for what's live right now (a meal being served).
     static let live = Color(hex: 0xE8A317)
-    /// Dessert tiles: a warm sand a shade off the page, with the page's own text (Ethan: no colors, the app's theme).
-    static let dessertTile = Color(light: 0xF2ECE1, dark: 0x1E2522)
 
     /// The room on the home screen (Foco, with everyone there as a pin), and its edge.
     static let room = Color(light: 0xE6ECE8, dark: 0x18231E)

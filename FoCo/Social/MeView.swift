@@ -117,6 +117,7 @@ struct MeView: View {
 
                 Section {
                     NavigationLink { DietForm() } label: { Label("My diet", systemImage: "carrot").labelStyle(.row) }
+                    NavigationLink { StationsView() } label: { Label("Stations", systemImage: "list.number").labelStyle(.row) }
                     if social.phase == .ready {
                         NavigationLink { NotificationSettingsView() } label: { Label("Notifications", systemImage: "bell").labelStyle(.row) }
                     }

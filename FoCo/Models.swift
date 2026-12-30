@@ -216,6 +216,41 @@ struct SearchHit: Identifiable, Hashable {
     var date: Date { FoCoCalendar.date(from: day) ?? .now }
 }
 
+/// The order you like Foco's stations in (Me → Stations, and a step of setup): Dine shows them that way, desserts and
+/// the salad bar included. Until you move one, Dine keeps its own order.
+enum StationOrder {
+    /// Foco's stations in Dine's own order: desserts, the stations with main dishes, the rest, then the salad bar.
+    static let defaults = ["Desserts", "Ma Thayer's", "Herbivore", "Hearth", "Grill", "Pavilion", "Sauté Fresh", "A9",
+                           "Deli", "Soups", "Bakery", "Farmstand", "Salad Bar"]
+
+    /// The name a station is ranked by. Dining splits some by place or time: Farmstand North, South and East are
+    /// Farmstand; Late Night Grill is the Grill; Late Night Ma's is Ma Thayer's.
+    static func key(for station: String) -> String {
+        let s = station.trimmingCharacters(in: .whitespaces)
+        let lower = s.lowercased()
+        if lower.hasPrefix("farmstand") { return "Farmstand" }
+        if lower == "late night grill" { return "Grill" }
+        if lower == "late night ma's" || lower == "late night ma’s" { return "Ma Thayer's" }
+        return s
+    }
+
+    /// The list to rank: yours, or Dine's own, with any station Dining adds later at the end.
+    static func list(saved: [String]?, seen: [String] = []) -> [String] {
+        var out = saved ?? defaults
+        for name in defaults + seen where !out.contains(where: { same($0, name) }) { out.append(name) }
+        return out
+    }
+
+    /// Things in your order first, then the rest as they came. Stable, so unranked stations keep Dine's order.
+    static func sorted<T>(_ items: [T], by saved: [String]?, key: (T) -> String) -> [T] {
+        guard let saved, !saved.isEmpty else { return items }
+        func rank(_ item: T) -> Int { saved.firstIndex { same($0, key(item)) } ?? saved.count }
+        return items.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
+    }
+
+    private static func same(_ a: String, _ b: String) -> Bool { a.caseInsensitiveCompare(b) == .orderedSame }
+}
+
 /// When Foco is open: 7:30 AM to 8:30 PM, then Late Night 9:30 PM to 1:30 AM.
 enum FoCoHours {
     static func isOpen(at date: Date) -> Bool { Meal.at(date) != nil }
