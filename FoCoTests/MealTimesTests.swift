@@ -73,6 +73,27 @@ final class MealTimesTests: XCTestCase {
         XCTAssertEqual(dayString(Meal.menuToOpen(at: foco("2026-12-25", 0, 30)).day), "2026-12-24")
     }
 
+    /// The calendar's awkward days: the menu week over New Year's, leap day, and both daylight-saving changes.
+    func testNewYearLeapDayAndDaylightSaving() {
+        // Dining's weeks start on Sunday; New Year's Day 2027 is in the week of Dec 27, 2026, fetched by its own date.
+        XCTAssertEqual(dayString(FoCoCalendar.weekStart(foco("2027-01-01", 12))), "2026-12-27")
+        XCTAssertTrue(NutrisliceAPI.url(source: "lunch", date: foco("2027-01-01", 12)).absoluteString.hasSuffix("/lunch/2027/01/01/"))
+        let newYear = Meal.menuToOpen(at: foco("2027-01-01", 0, 30))
+        XCTAssertEqual(newYear.meal, .lateNight)
+        XCTAssertEqual(dayString(newYear.day), "2026-12-31", "New Year's Eve's Late Night")
+
+        XCTAssertEqual(dayString(FoCoCalendar.adding(days: 1, to: foco("2028-02-28", 12))), "2028-02-29")
+        XCTAssertEqual(FoCoCalendar.date(from: "2028-02-29").map(dayString), "2028-02-29")
+
+        // Clocks go forward at 2 AM on Mar 14, 2027 and back at 2 AM on Nov 7, 2027: meals keep their times.
+        for day in ["2027-03-14", "2027-11-07"] {
+            XCTAssertEqual(Meal.serving(at: foco(day, 7, 30))?.meal, .breakfast, day)
+            XCTAssertEqual(Meal.serving(at: foco(day, 18, 0))?.ends, foco(day, 20, 30), day)
+            XCTAssertEqual(Meal.serving(at: foco(day, 1, 0))?.ends, foco(day, 1, 30), "Late Night still ends at 1:30 AM on \(day)")
+            XCTAssertEqual(FoCoHours.nextOpeningTime(after: foco(day, 3, 0)), foco(day, 7, 30), day)
+        }
+    }
+
     func testFoodAlertTimes() {
         let match = MenuMatch(day: "2026-12-23", meal: .breakfast, keyword: "pancakes", items: [])
         XCTAssertEqual(match.fireDate, foco("2026-12-22", 20, 0), "breakfast alerts come at 8 PM the night before")
