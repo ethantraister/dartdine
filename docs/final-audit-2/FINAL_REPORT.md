@@ -71,7 +71,7 @@ permission, F24 no name/photo filter, and the lows); none of them changed.
 | Live, signed out | Supabase | `friend_alerts_off`: read, insert, delete all refused |
 | **Final suite at `a395b2d`, clean build** | iPhone 17 Pro Max | **unit 37/37; UI 43 passed, 1 skipped (push tap), 0 failed**; warnings: AppIntents note only |
 | API and privacy, final | local copy | 211/211 |
-| Release archive + export | this Mac | ⏳ |
+| Release archive from `main` (`c464074`) + App Store export | this Mac | succeeded, 0 warnings, 0 errors; 1.1 (21); signed Apple Distribution; push production; coarse location in the manifest; no test-only switches or keys in the binary. **Uploaded to App Store Connect 30 Dec 14:03 PST** (Ethan's word), tag `v1.1-b21` |
 
 
 ## 8. What I couldn't test
