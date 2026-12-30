@@ -233,6 +233,17 @@ enum FoCoHours {
     }
 
     /// What opens next while Foco is closed: "Late Night at 9:30 PM" between dinner and late night, else breakfast.
+    /// When Foco next opens: 9:30 PM between dinner and Late Night, otherwise 7:30 AM (today before breakfast,
+    /// tomorrow after Late Night ends).
+    static func nextOpeningTime(after date: Date) -> Date {
+        let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: date)
+        let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+        let lateNight = minutes >= 20 * 60 + 30 && minutes < 21 * 60 + 30
+        var opens = FoCoCalendar.cal.date(bySettingHour: lateNight ? 21 : 7, minute: 30, second: 0, of: date) ?? date
+        if opens <= date { opens = FoCoCalendar.adding(days: 1, to: opens) }
+        return opens
+    }
+
     static func nextOpening(after date: Date) -> String {
         let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: date)
         let minutes = (c.hour ?? 0) * 60 + (c.minute ?? 0)

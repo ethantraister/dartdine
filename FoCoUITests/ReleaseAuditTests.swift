@@ -18,6 +18,7 @@ final class ReleaseAuditTests: XCTestCase {
     }
 
     private func tab(_ name: String) {
+        if name == "Me" { app.openMe(); return }
         let item = app.buttons["tab.\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) tab")
         item.tap()
@@ -78,7 +79,7 @@ final class ReleaseAuditTests: XCTestCase {
         sleep(2)
         XCTAssertFalse(note.exists, "a 3-hour-old copy isn't fetched again on its own")
         // From the top of the list (the desserts' heading), well past where a refresh starts, on any size of iPhone.
-        let top = app.staticTexts["Desserts today"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let top = app.staticTexts["Desserts"].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 420)), withVelocity: .slow, thenHoldForDuration: 0.5)
         snap("pulled-down")
         XCTAssertTrue(note.waitForExistence(timeout: 8), "pulling down fails, and the note says so")

@@ -12,6 +12,13 @@ struct MenuView: View {
     @State private var query = ""
     @FocusState private var searchFocused: Bool
     @State private var showAlerts = false
+    /// Me is open on top of the menu: set to the menu's stack it was opened on, so tapping the Dine tab again (which
+    /// starts the stack over) closes it instead of opening it again.
+    @State private var meOpenedOn: Int?
+    @State private var showFriends = false
+    @State private var signingIn = false
+    /// The search field, opened from the magnifying glass at the top.
+    @State private var searchOpen = false
     /// Dish and dessert cards grow into their page (and shrink back) through this.
     @Namespace private var dishes
     @State private var bar = TabBarState.shared
@@ -59,37 +66,70 @@ struct MenuView: View {
             menuList
                 .untitledPage("Menu")
                 .navigationDestination(isPresented: $showAlerts) { FoodAlertsView() }
+                .navigationDestination(isPresented: Binding(get: { meOpenedOn == bar.stackID(.menu) },
+                                                            set: { if !$0 { meOpenedOn = nil } })) { MeView() }
+                .sheet(isPresented: $showFriends) { FriendsView() }
+                .sheet(isPresented: $signingIn) { SignInSheet() }
                 .navigationDestination(for: FoodRoute.self) { FoodDetailView(route: $0).zoomsIn(from: $0, in: dishes) }
                 .navigationDestination(for: StationRoute.self) { StationDishesView(route: $0) }
                 .tabRoot()
                 .task(id: active) { if active { socialStore.noteUse(.menu) } }
         }
         .id(bar.stackID(.menu))
-        .onChange(of: bar.stackID(.menu)) { showAlerts = false }
+        .onChange(of: bar.stackID(.menu)) { showAlerts = false; meOpenedOn = nil }
+    }
+
+    private func openSearch() {
+        searchOpen = true
+        Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            searchFocused = true
+        }
     }
 
     private var menuList: some View {
         List {
             // Search, day, and meal at the top, on the page rather than in a card.
             Section {
-                // Search, with the food-alerts bell at the end of its line (it steps aside while you search).
-                HStack(spacing: 10) {
-                    SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
-                    if !searchFocused && query.isEmpty {
-                        Button { showAlerts = true } label: {
-                            Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
-                                .contentTransition(.symbolEffect(.replace))
+                // You and search on the left, the page's name, food alerts and friends on the right (the same
+                // round buttons as on Dart). Search opens its field in place of all that.
+                Group {
+                    if searchOpen || !query.isEmpty {
+                        SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
+                            .transition(.opacity)
+                    } else {
+                        ZStack {
+                            HStack(spacing: 10) {
+                                MeButton { meOpenedOn = bar.stackID(.menu) }
+                                Button { openSearch() } label: { Image(systemName: "magnifyingglass") }
+                                    .buttonStyle(.iconAction)
+                                    .accessibilityLabel("Search this week")
+                                    .accessibilityIdentifier("openSearch")
+                                Spacer(minLength: Space.m)
+                                Button { showAlerts = true } label: {
+                                    Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+                                        .contentTransition(.symbolEffect(.replace))
+                                }
+                                .buttonStyle(.iconAction)
+                                .accessibilityLabel("Food alerts")
+                                .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
+                                AddFriendsButton(requests: socialStore.incoming.count) {
+                                    if socialStore.phase == .ready { showFriends = true } else { signingIn = true }
+                                }
+                            }
+                            PageName("Dine")
                         }
-                        .buttonStyle(.iconAction)
-                        .accessibilityLabel("Food alerts")
-                        .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
-                        .transition(.scale.combined(with: .opacity))
+                        .transition(.opacity)
                     }
                 }
-                .animation(Motion.quick, value: searchFocused || !query.isEmpty)
-                .padding(.vertical, 16)
+                .animation(Motion.quick, value: searchOpen || !query.isEmpty)
+                .padding(.top, Space.s)
+                .padding(.bottom, 16)
                 .padding(.horizontal, Space.page)
                 .listRowInsets(EdgeInsets())
+                .onChange(of: searchFocused) { _, focused in
+                    if !focused && query.isEmpty { searchOpen = false }
+                }
                 if !searching {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: Space.page)
@@ -189,9 +229,9 @@ struct MenuView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } header: {
-                    Label("Desserts \(FoCoCalendar.phrase(date))", systemImage: "birthday.cake.fill")
+                    Text("Desserts")
                         .font(.displaySmall)
-                        .foregroundStyle(Color.dessert)
+                        .foregroundStyle(Color.ink)
                         .textCase(nil)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -382,7 +422,7 @@ struct DayStrip: View {
     }
 }
 
-/// Desserts as big tiles in their own warm colors that you scroll sideways through, at the top of the menu.
+/// Desserts as big sand-colored tiles that you scroll sideways through, at the top of the menu.
 private struct DessertStrip: View {
     @Environment(Preferences.self) private var prefs
     let items: [FoodItem]
@@ -398,14 +438,14 @@ private struct DessertStrip: View {
                         DessertTile(item: item)
                             // Every tile as tall as the tallest, so long names wrap instead of being cut off.
                             .frame(maxHeight: .infinity, alignment: .bottomLeading)
-                            .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous))
+                            .background(Color.dessertTile, in: .rect(cornerRadius: Radius.card, style: .continuous))
                             .zoomSource("dessert-\(item.id)", in: zoom)
                     }
                     .buttonStyle(.cardPress)
                     .accessibilityLabel(item.accessibilitySummary)
                     .accessibilityValue(prefs.accessibilityNotes(item))
                     .watchMenu(item.name, preview: DessertTile(item: item)
-                        .background(DessertFill(seed: item.name), in: .rect(cornerRadius: Radius.card, style: .continuous)))
+                        .background(Color.dessertTile, in: .rect(cornerRadius: Radius.card, style: .continuous)))
                 }
             }
             .padding(.horizontal, Space.page)
@@ -415,7 +455,7 @@ private struct DessertStrip: View {
     }
 }
 
-/// A dessert's tile: its name and calories in white, bottom left.
+/// A dessert's tile: its name and calories, bottom left.
 private struct DessertTile: View {
     @Environment(Preferences.self) private var prefs
     let item: FoodItem
@@ -427,14 +467,14 @@ private struct DessertTile: View {
             Spacer(minLength: 0)
             Text(item.name)
                 .font(.headline)
-                .foregroundStyle(.white)
+                .foregroundStyle(Color.ink)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
             if let cal = item.calories {
-                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
+                Text("\(Int(cal)) cal").font(.caption.weight(.medium)).foregroundStyle(Color.inkSoft)
             }
             if prefs.notLabeled(item) {
-                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(.white)
+                Text("Not labeled").font(.caption.weight(.bold)).foregroundStyle(Color.ink)
             }
         }
         .padding(14)

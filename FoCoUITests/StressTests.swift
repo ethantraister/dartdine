@@ -14,7 +14,7 @@ final class StressTests: XCTestCase {
 
     func testFastSwipesAndTaps() {
         signUp()
-        let tabs = ["Foco", "Menu", "Me"]
+        let tabs = ["Menu", "Foco"]
 
         // Quick flicks both ways, with no pause between them.
         for round in 0..<12 {
@@ -38,7 +38,7 @@ final class StressTests: XCTestCase {
         alive("after taps mid-swipe")
 
         // Scroll a list and swipe sideways while it's still moving.
-        for name in ["Foco", "Menu", "Me"] {
+        for name in ["Foco", "Menu"] {
             app.buttons["tab.\(name)"].tap()
             app.swipeUp(velocity: .fast)
             flick(left: true, y: 0.5)
@@ -60,8 +60,8 @@ final class StressTests: XCTestCase {
         }
         alive("after push, edge-swipe back, swipe")
 
-        // The same with a screen pushed on Me.
-        app.buttons["tab.Me"].tap()
+        // The same with a screen pushed on Me (opened from your photo).
+        app.openMe()
         for _ in 0..<3 {
             let diet = app.buttons["My diet"]
             guard diet.waitForExistence(timeout: 5), diet.isHittable else { break }
@@ -70,7 +70,7 @@ final class StressTests: XCTestCase {
             swipeBack()
             flick(left: true, y: 0.5)
             flick(left: false, y: 0.5)
-            app.buttons["tab.Me"].tap()
+            app.openMe()
         }
         alive("after pushed screens on Me")
 

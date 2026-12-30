@@ -1,6 +1,7 @@
 -- 29 Dec 2026 (build 1.1 (19)): friends' notifications are only for what someone says out loud.
 -- * "Sam is at Foco" only when Sam says they're here (the app sends notify = true), never for automatic check-in.
 -- * New: "Sam isn't coming" when someone who was joining you backs out before getting there.
+-- * No side of the room in notifications: the app no longer asks which side you're on.
 -- * Close friends are gone from the app: "close friends only" settings now mean everyone, and arrivals default to on.
 -- Run once on the live project (schema.sql already includes it).
 
@@ -53,11 +54,11 @@ begin
   -- At most one "going" and one "at Foco" notification per person every 20 minutes, however often they tap.
   if new.eta is not null
      and not exists (select 1 from push_queue q where q.sender = new.user_id and q.kind = 'going' and q.created_at > now() - interval '20 minutes') then
-    perform queue_push(whom, who || ' is going to Foco', 'Around ' || clock(new.eta) || coalesce(' · ' || new.spot, ''),
+    perform queue_push(whom, who || ' is going to Foco', 'Around ' || clock(new.eta),
                        '{"tab": "together"}', null, 'going');
   elsif new.eta is null
      and not exists (select 1 from push_queue q where q.sender = new.user_id and q.kind = 'arrival' and q.created_at > now() - interval '20 minutes') then
-    perform queue_push(whom, who || ' is at Foco', coalesce(new.spot, 'Just got there'), '{"tab": "together"}', null, 'arrival');
+    perform queue_push(whom, who || ' is at Foco', 'Just got there', '{"tab": "together"}', null, 'arrival');
   end if;
   return new;
 end $$;

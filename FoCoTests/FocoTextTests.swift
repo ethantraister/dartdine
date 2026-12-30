@@ -38,7 +38,7 @@ final class FocoTextTests: XCTestCase {
             Checkin(user: sam, spot: spot, eta: nil, startedAt: now.addingTimeInterval(-minutes * 60), expiresAt: now.addingTimeInterval(3600))
         }
         XCTAssertEqual(FriendBubble.detail(here(0.5), now: now), "Just got here")
-        XCTAssertEqual(FriendBubble.detail(here(25, spot: "Dark side"), now: now), "Got here 25 min ago · Dark side")
+        XCTAssertEqual(FriendBubble.detail(here(25, spot: "Dark side"), now: now), "Got here 25 min ago")
         XCTAssertEqual(FriendBubble.detail(here(60), now: now), "Got here 1 hr ago")
         XCTAssertEqual(FriendBubble.detail(here(75), now: now), "Got here 1 hr 15 min ago")
         let priya = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(14 * 60 + 30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
@@ -53,7 +53,7 @@ final class FocoTextTests: XCTestCase {
         let sam = Person(id: UUID(), name: "Sam O.", emoji: "")
         XCTAssertNil(FriendsView.statusLine(nil, now: now), "not at Foco: no line")
         let here = Checkin(user: sam, spot: "Dark side", eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
-        XCTAssertEqual(FriendsView.statusLine(here, now: now), "At Foco · Dark side")
+        XCTAssertEqual(FriendsView.statusLine(here, now: now), "At Foco", "no side: you call your friend when you get there")
         let noSide = Checkin(user: sam, spot: nil, eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
         XCTAssertEqual(FriendsView.statusLine(noSide, now: now), "At Foco")
         let coming = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(14 * 60 + 20), startedAt: now, expiresAt: now.addingTimeInterval(3600))
@@ -80,15 +80,19 @@ final class FocoTextTests: XCTestCase {
         XCTAssertNil(UserDefaults.standard.string(forKey: "headingSide"))
     }
 
-    /// The status capsule on someone's page (yours too, while you're heading over).
-    func testProfileStatus() {
-        let sam = Person(id: UUID(), name: "Sam O.", emoji: "")
-        let now = Date.now
-        let coming = Checkin(user: sam, spot: "Light side", eta: now.addingTimeInterval(29 * 60 + 30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
-        XCTAssertEqual(PersonProfileView.statusText(coming), "Heading to Foco · In 29 min · Light side")
-        let soon = Checkin(user: sam, spot: nil, eta: now.addingTimeInterval(30), startedAt: now, expiresAt: now.addingTimeInterval(3600))
-        XCTAssertEqual(PersonProfileView.statusText(soon), "Heading to Foco · Any minute")
-        let here = Checkin(user: sam, spot: "Dark side", eta: nil, startedAt: now, expiresAt: now.addingTimeInterval(3600))
-        XCTAssertEqual(PersonProfileView.statusText(here), "At Foco now · Dark side")
+
+    /// Heading over while Foco is closed: when it opens, and just after.
+    func testHeadingOverWhileClosed() {
+        func at(_ hour: Int, _ minute: Int) -> Date {
+            var c = DateComponents(); c.year = 2026; c.month = 12; c.day = 22; c.hour = hour; c.minute = minute
+            c.timeZone = FoCoCalendar.tz
+            return FoCoCalendar.cal.date(from: c)!
+        }
+        let opens = FoCoHours.nextOpeningTime(after: at(20, 50))
+        XCTAssertEqual(opens, at(21, 30), "between dinner and Late Night")
+        XCTAssertEqual(HeadingSheet.closedOptions(opensAt: opens).map { $0.1.replacingOccurrences(of: "\u{202F}", with: " ") },
+                       ["9:30 PM", "9:45 PM", "10:00 PM", "10:30 PM"])
+        XCTAssertEqual(FoCoHours.nextOpeningTime(after: at(6, 0)), at(7, 30), "before breakfast")
+        XCTAssertEqual(FoCoHours.nextOpeningTime(after: at(1, 45)), at(7, 30), "after Late Night, the same morning")
     }
 }

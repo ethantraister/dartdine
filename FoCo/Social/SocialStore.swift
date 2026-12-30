@@ -117,8 +117,6 @@ final class SocialStore {
     var incoming: [Person] { people.filter { $0.relation == "incoming" } }
     var outgoing: [Person] { people.filter { $0.relation == "outgoing" } }
 
-    var closeFriends: [Person] { friends.filter(\.isClose) }
-
     /// Friend requests waiting for you: the number on Together's tab.
     var togetherBadge: Int { incoming.count }
 
@@ -309,7 +307,7 @@ final class SocialStore {
     }
 
     /// What this phone kept for the signed-in account, forgotten at sign-out so the next person starts fresh
-    /// (the side picked for heading over, recent people, reports).
+    /// (recent people, reports; "headingSide" from build 18, when heading over remembered your side).
     static func forgetAccountDefaults() {
         for key in ["hiddenPlans", "reportedMessages", "recentPeople", "headingSide"] {
             UserDefaults.standard.removeObject(forKey: key)
@@ -364,22 +362,23 @@ final class SocialStore {
 
     @discardableResult
     /// Checks you in for all your friends to see (that's the point of the app, so there's no choosing who).
-    func checkIn(spot: String?, minutes: Int, auto: Bool = false, joining: UUID? = nil) async -> Bool {
+    func checkIn(minutes: Int, auto: Bool = false, joining: UUID? = nil) async -> Bool {
         guard let id = myId else { return false }
         let before = together.checkins
         let expires = Date.now.addingTimeInterval(Double(minutes) * 60)
         let share = ShareWith.friends
-        if let me { setMyCheckin(Checkin(user: me, spot: spot, eta: nil, startedAt: .now, expiresAt: expires, audience: share, joining: joining)) }
+        if let me { setMyCheckin(Checkin(user: me, spot: nil, eta: nil, startedAt: .now, expiresAt: expires, audience: share, joining: joining)) }
         let ok = await run(silent: auto) {
             try await client.insert("checkins", [
                 "user_id": id.uuidString,
-                "spot": spot.map { $0 as Any } ?? NSNull(),
+                "spot": NSNull(),
                 "eta": NSNull(),
                 "started_at": SupabaseClient.isoString(.now),
                 "expires_at": SupabaseClient.isoString(expires),
                 "audience": share.rawValue,
                 "joining": joining.map { $0.uuidString as Any } ?? NSNull(),
-                "notify": false,
+                // Saying you're here tells your friends; automatic check-in when you walk in tells nobody (Ethan).
+                "notify": !auto,
             ], upsert: true)
         }
         if ok {
@@ -396,23 +395,23 @@ final class SocialStore {
     /// the same time. They're told you're joining them.
     func join(_ checkin: Checkin) async {
         let at = checkin.eta.map { max($0, .now.addingTimeInterval(60)) } ?? .now.addingTimeInterval(10 * 60)
-        await headOver(at: at, spot: checkin.spot, joining: checkin.user.id)
+        await headOver(at: at, joining: checkin.user.id)
     }
 
     /// "I'll be at Foco around 6:30": friends see it until 20 minutes after you said you'd arrive.
     /// `notify` is "out loud": friends get a notification. `joining` is the friend you tapped I'm coming for.
-    func headOver(at eta: Date, spot: String? = nil, notify: Bool = false, joining: UUID? = nil) async {
+    func headOver(at eta: Date, notify: Bool = false, joining: UUID? = nil) async {
         guard let id = myId else { return }
         let before = together.checkins
         let share = ShareWith.friends
         if let me {
-            setMyCheckin(Checkin(user: me, spot: spot, eta: eta, startedAt: .now, expiresAt: eta.addingTimeInterval(20 * 60),
+            setMyCheckin(Checkin(user: me, spot: nil, eta: eta, startedAt: .now, expiresAt: eta.addingTimeInterval(20 * 60),
                                  audience: share, joining: joining))
         }
         let ok = await run {
             try await client.insert("checkins", [
                 "user_id": id.uuidString,
-                "spot": spot.map { $0 as Any } ?? NSNull(),
+                "spot": NSNull(),
                 "eta": SupabaseClient.isoString(eta),
                 "started_at": SupabaseClient.isoString(.now),
                 "expires_at": SupabaseClient.isoString(eta.addingTimeInterval(20 * 60)),
@@ -427,15 +426,6 @@ final class SocialStore {
         } else {
             together.checkins = before
         }
-        await refreshTogether()
-    }
-
-    /// Says which room you're in without restarting the check-in.
-    func setSpot(_ spot: String) async {
-        guard let id = myId, let mine = myCheckin else { return }
-        setMyCheckin(Checkin(user: mine.user, spot: spot, eta: mine.eta, startedAt: mine.startedAt, expiresAt: mine.expiresAt,
-                             audience: mine.audience, joining: mine.joining))
-        await run { try await client.update("checkins", where: ["user_id": "eq.\(id.uuidString)"], ["spot": spot]) }
         await refreshTogether()
     }
 
@@ -517,20 +507,6 @@ final class SocialStore {
         await refreshBlocked()
         await refreshPeople()
         await refreshTogether()
-    }
-
-    /// Close friends can be the only ones who see your going soon, and the only ones you hear about.
-    func setClose(_ person: Person, _ close: Bool) async {
-        guard let id = myId else { return }
-        if let i = people.firstIndex(where: { $0.id == person.id }) { people[i].close = close }
-        let ok = await run {
-            if close {
-                try await client.insert("close_friends", ["user_id": id.uuidString, "friend_id": person.id.uuidString], ignoreDuplicates: true)
-            } else {
-                try await client.delete("close_friends", where: ["user_id": "eq.\(id.uuidString)", "friend_id": "eq.\(person.id.uuidString)"])
-            }
-        }
-        if !ok, let i = people.firstIndex(where: { $0.id == person.id }) { people[i].close = !close }
     }
 
     // MARK: Notifications

@@ -123,6 +123,7 @@ final class DesignTourTests: XCTestCase {
     }
 
     private func tab(_ name: String) {
+        if name == "Me" { app.openMe(); return }
         let item = app.buttons["tab.\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) tab")
         item.tap()

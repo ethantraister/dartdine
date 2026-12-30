@@ -1,17 +1,72 @@
 import UserNotifications
 import SwiftUI
 
+/// Top left on the Dart and Dine pages: your photo, as round and as big as the buttons beside it, opening your page.
+struct MeButton: View {
+    @Environment(SocialStore.self) private var social
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Group {
+                if social.phase == .ready, let me = social.me {
+                    Avatar(person: me, size: 44)
+                } else {
+                    Image(systemName: "person.fill")
+                        .font(.system(size: 18, weight: .medium))
+                        .foregroundStyle(Color.inkSoft)
+                        .frame(width: 44, height: 44)
+                        .background(Color.surface, in: .circle)
+                }
+            }
+            .overlay(Circle().strokeBorder(Color.hairline, lineWidth: 1.5))
+            .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Me")
+        .accessibilityHint("Your profile, diet, notifications, and settings")
+        .accessibilityIdentifier("openMe")
+    }
+}
+
+/// The page's name between its buttons, in Dartmouth Green: "Dart" (friends) and "Dine" (the menu), the app's name
+/// across its two pages.
+struct PageName: View {
+    let text: String
+    init(_ text: String) { self.text = text }
+
+    var body: some View {
+        Text(text)
+            .font(.system(.title, design: .rounded, weight: .heavy))
+            .foregroundStyle(Color.dartmouthGreen)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// Top right on both pages: friends, as a person with a plus (like Snapchat's), with new requests as a count.
+struct AddFriendsButton: View {
+    let requests: Int
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) { Image(systemName: "person.badge.plus") }
+            .buttonStyle(.iconAction)
+            .overlay(alignment: .topTrailing) { CountBadge(count: requests).offset(x: 4, y: -4).allowsHitTesting(false) }
+            .accessibilityLabel(requests == 0 ? "Friends" : "Friends, \(requests) new requests")
+            .accessibilityIdentifier("openFriends")
+    }
+}
+
+/// Your own page, opened from your photo on the Menu or Foco page.
 struct MeView: View {
     @Environment(SocialStore.self) private var social
     @State private var editing = false
     /// The camera badge on your photo: Edit profile, with the photo options already open.
     @State private var editingPhoto = false
     @State private var signingIn = false
-    @State private var bar = TabBarState.shared
 
     // Laid out like WhatsApp's own page: you at the top, then a few plain rows that each open a page.
     var body: some View {
-        NavigationStack {
             List {
                 account
 
@@ -29,13 +84,12 @@ struct MeView: View {
                 .listRowBackground(Color.surface)
             }
             .onPage()
-            .untitledPage("Me")
-            .tabRoot()
+            .accessibilityIdentifier("page.Me")
+            .navigationTitle("Me")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $editing) { EditProfileSheet() }
             .sheet(isPresented: $editingPhoto) { EditProfileSheet(photoFirst: true) }
             .sheet(isPresented: $signingIn) { SignInSheet() }
-        }
-        .id(bar.stackID(.me))
     }
 
     @ViewBuilder private var account: some View {
@@ -52,6 +106,9 @@ struct MeView: View {
                                 .font(.display)
                                 .foregroundStyle(Color.ink)
                                 .multilineTextAlignment(.center)
+                            if let year = PersonProfileView.classLine(me) {
+                                Text(year).font(.subheadline).foregroundStyle(Color.inkSoft)
+                            }
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(.rect)
@@ -129,6 +186,7 @@ struct SettingsView: View {
 
     var body: some View {
         List {
+            PageHeading("Settings")
             if social.phase == .ready {
                 Section {
                     AutoCheckinSetting()
@@ -168,8 +226,7 @@ struct SettingsView: View {
             }
         }
         .onPage()
-        .navigationTitle("Settings")
-        .navigationBarTitleDisplayMode(.inline)
+        .titledPage("Settings")
         // Both in the middle of the screen, laid out the same: a title, a line, and two short buttons side by side
         // (a long button label makes iOS stack them).
         .alert("Sign out?", isPresented: $confirmSignOut) {
@@ -305,6 +362,7 @@ struct BlockedPeopleView: View {
 
     var body: some View {
         List {
+            PageHeading("Blocked people")
             if social.blocked.isEmpty {
                 if loaded {
                     Text("You haven't blocked anyone.").foregroundStyle(Color.inkSoft)
@@ -320,7 +378,7 @@ struct BlockedPeopleView: View {
             }
         }
         .onPage()
-        .navigationTitle("Blocked people")
+        .titledPage("Blocked people")
         .task {
             await social.refreshBlocked()
             loaded = true
@@ -328,7 +386,8 @@ struct BlockedPeopleView: View {
     }
 }
 
-/// What you get notified about. Friends' going soon and arrivals can be everyone, close friends, or off.
+/// What you get notified about: only what friends say out loud (going soon, I'm here), and someone joining you or
+/// backing out. Walking in with automatic check-in notifies nobody.
 struct NotificationSettingsView: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.openURL) private var openURL
@@ -338,6 +397,7 @@ struct NotificationSettingsView: View {
 
     var body: some View {
         Form {
+            PageHeading("Notifications")
             if !allowed {
                 Section {
                     Button {
@@ -350,13 +410,9 @@ struct NotificationSettingsView: View {
             }
 
             Section {
-                InlinePicker(selection: $settings.going, options: NotifyScope.allCases, title: \.title, name: "Friends going soon") {
-                    Label("Friends going soon", systemImage: "figure.walk").labelStyle(.row)
-                }
-                InlinePicker(selection: $settings.arrivals, options: NotifyScope.allCases, title: \.title, name: "Friends enter Foco") {
-                    Label("Friends enter Foco", systemImage: "fork.knife").labelStyle(.row)
-                }
-                Toggle(isOn: $settings.joins) { Label("Someone joins me", systemImage: "person.2").labelStyle(.row) }
+                Toggle(isOn: on($settings.going)) { Label("Friends going soon", systemImage: "figure.walk").labelStyle(.row) }
+                Toggle(isOn: on($settings.arrivals)) { Label("Friends say they're at Foco", systemImage: "fork.knife").labelStyle(.row) }
+                Toggle(isOn: $settings.joins) { Label("Someone joins or backs out", systemImage: "person.2").labelStyle(.row) }
             } header: {
                 Text("Friends")
             }
@@ -364,8 +420,7 @@ struct NotificationSettingsView: View {
 
         }
         .onPage()
-        .navigationTitle("Notifications")
-        .navigationBarTitleDisplayMode(.inline)
+        .titledPage("Notifications")
         .disabled(!loaded)
         .task {
             let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
@@ -379,6 +434,10 @@ struct NotificationSettingsView: View {
             guard loaded, settings != social.notifySettings else { return }
             Task { await social.save(settings) }
         }
+    }
 
+    /// On means from all friends.
+    private func on(_ scope: Binding<NotifyScope>) -> Binding<Bool> {
+        Binding(get: { scope.wrappedValue != .off }, set: { scope.wrappedValue = $0 ? .all : .off })
     }
 }

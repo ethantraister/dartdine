@@ -18,6 +18,7 @@ final class FeedbackTests: XCTestCase {
     }
 
     private func tab(_ name: String) {
+        if name == "Me" { app.openMe(); return }
         let item = app.buttons["tab.\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) tab")
         item.tap()
@@ -127,7 +128,7 @@ final class FeedbackTests: XCTestCase {
     func testPagesNeverShowABigTitle() {
         signUp(["-meal", "dinner"])
         finishSignUp()
-        for name in ["Foco", "Menu", "Me"] {
+        for name in ["Foco", "Menu"] {
             tab(name)
             sleep(3)
             let middle = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
@@ -145,6 +146,7 @@ final class FeedbackTests: XCTestCase {
             for _ in 0..<3 { app.swipeDown() }
         }
         // Screens pushed from the tabs keep their large titles.
+        tab("Me")
         app.buttons["My diet"].tap()
         let diet = app.navigationBars["My diet"]
         XCTAssertTrue(diet.waitForExistence(timeout: 5))

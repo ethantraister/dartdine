@@ -4,14 +4,15 @@ import UserNotifications
 
 /// The tabs, in the order they sit along the bottom.
 /// The three tabs, in the bar's order. Home is `together` (who's at Foco), named Foco in the bar.
+/// The two pages, in order, so they read as the app's name: Dart (Foco, your friends) then Dine (the menu). Your own
+/// page (Me) opens from your photo at the top of either one.
 enum AppTab: Int, CaseIterable {
-    case together = 0, menu, me
+    case together = 0, menu
 
     var title: String {
         switch self {
         case .together: "Foco"
         case .menu: "Menu"
-        case .me: "Me"
         }
     }
 
@@ -19,11 +20,10 @@ enum AppTab: Int, CaseIterable {
         switch self {
         case .together: "mappin.and.ellipse"
         case .menu: "fork.knife"
-        case .me: "person.crop.circle"
         }
     }
 
-    var selectedIcon: String { self == .me ? "person.crop.circle.fill" : icon }
+    var selectedIcon: String { icon }
 }
 
 /// Push notifications from friends: asks once, then hands this phone's token to the server on every launch.

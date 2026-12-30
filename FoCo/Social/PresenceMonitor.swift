@@ -96,7 +96,7 @@ final class PresenceMonitor: NSObject, CLLocationManagerDelegate {
         if social.together.checkins.isEmpty { await social.refreshTogether() }
         guard social.myCheckin == nil else { return }
         let minutes = max(30, min(120, Int(serving.ends.timeIntervalSinceNow / 60)))
-        if await social.checkIn(spot: nil, minutes: minutes, auto: true) {
+        if await social.checkIn(minutes: minutes, auto: true) {
             notifyCheckedIn(serving.meal)
         }
     }

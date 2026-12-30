@@ -12,6 +12,8 @@ struct TogetherView: View {
     @State private var showCheckIn = false
     @State private var showHeading = false
     @State private var showFriends = false
+    /// Me is open on top of Foco: the stack it was opened on (see MenuView's).
+    @State private var meOpenedOn: Int?
     @State private var closedAlert: Date?
     /// "I'm already here" in the heading-over sheet: check in once that sheet has closed.
     @State private var checkInNext = false
@@ -60,6 +62,8 @@ struct TogetherView: View {
                     HeadingSheet(alreadyHere: showsCheckInByHand ? { checkInNext = true } : nil)
                 }
                 .sheet(isPresented: $showFriends) { FriendsView() }
+                .navigationDestination(isPresented: Binding(get: { meOpenedOn == bar.stackID(.together) },
+                                                            set: { if !$0 { meOpenedOn = nil } })) { MeView() }
                 .closedAlert($closedAlert)
         }
         .id(bar.stackID(.together))
@@ -80,17 +84,14 @@ struct TogetherView: View {
 
     private func content(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            // Side by side, or stacked when the text is too big for one line.
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center) {
-                    MealStatus(now: now).fixedSize()
+            // You (opens your page), the page's name, and friends.
+            ZStack {
+                HStack {
+                    MeButton { meOpenedOn = bar.stackID(.together) }
                     Spacer(minLength: Space.m)
-                    friendsButton
+                    AddFriendsButton(requests: social.incoming.count) { showFriends = true }
                 }
-                VStack(alignment: .leading, spacing: Space.s) {
-                    MealStatus(now: now)
-                    friendsButton
-                }
+                PageName("Dart")
             }
             .padding(.top, Space.s)
 
@@ -102,6 +103,8 @@ struct TogetherView: View {
                 .padding(.top, Space.m)
                 .redacted(reason: social.loadedTogether ? [] : .placeholder)
                 .accessibilityAddTraits(.isHeader)
+            // Whether Foco is open, under the headline (Ethan).
+            MealStatus(now: now).padding(.top, Space.s)
             if let detail = line.detail {
                 Text(detail)
                     .foregroundStyle(Color.inkSoft)
@@ -127,10 +130,6 @@ struct TogetherView: View {
                 DemoBanner().padding(.top, Space.xl)
             }
         }
-    }
-
-    private var friendsButton: some View {
-        FriendsButton(requests: social.incoming.count) { showFriends = true }
     }
 
     /// The one thing to do, low on the screen where a thumb reaches it: one chunky button that sinks when you press it.
@@ -171,7 +170,7 @@ struct TogetherView: View {
 
     /// Changes whenever someone arrives, leaves, or moves, so the pins move with a spring.
     private var planKey: String {
-        (here + heading).map { "\($0.id):\($0.spot ?? "-"):\($0.isHeading)" }.joined(separator: ",")
+        (here + heading).map { "\($0.id):\($0.isHeading)" }.joined(separator: ",")
     }
 
     /// The screen's one big line ("2 friends at Foco"). Who's on the way is at the door, so no line under it, except
@@ -236,32 +235,10 @@ private struct MealStatus: View {
     }
 
     private func text(_ serving: (meal: Meal, ends: Date)?) -> String {
-        guard let serving else { return "Closed · \(FoCoHours.nextOpening(after: now).replacingOccurrences(of: " at ", with: " "))" }
+        // "Closed · Late Night starts at 9:30 PM": that it will open, and when (Ethan).
+        guard let serving else { return "Closed · \(FoCoHours.nextOpening(after: now).replacingOccurrences(of: " at ", with: " starts at "))" }
         let ends = serving.ends.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz))
         return "\(serving.meal.title) · until \(ends)"
-    }
-}
-
-/// Friends, top right: your friends list, with new requests as a count.
-private struct FriendsButton: View {
-    let requests: Int
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Image(systemName: "person.2").font(.subheadline.weight(.semibold))
-                Text("Friends").font(.subheadline.weight(.semibold))
-                CountBadge(count: requests)
-            }
-            .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14)
-            .frame(minHeight: 44)
-            .solid(in: Capsule())
-            .contentShape(.capsule)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(requests == 0 ? "Friends" : "Friends, \(requests) new requests")
     }
 }
 
@@ -448,7 +425,7 @@ struct FriendBubble: View {
         .frame(width: 290)
     }
 
-    /// Under their name: "Got here 25 min ago · Dark side" (not "Here for 25 min", which read like time left), or
+    /// Under their name: "Got here 25 min ago" (not "Here for 25 min", which read like time left), or
     /// "Arriving in 14 min" for someone on the way.
     static func detail(_ checkin: Checkin, now: Date) -> String {
         var parts: [String] = []
@@ -458,7 +435,6 @@ struct FriendBubble: View {
         } else {
             parts.append(hereFor(since: checkin.startedAt, now: now))
         }
-        if let spot = checkin.spot { parts.append(spot) }
         return parts.joined(separator: " · ")
     }
 
@@ -485,29 +461,18 @@ extension AnyTransition {
 
 // MARK: - You
 
-/// You're here: which side (so friends can find you), and Leave.
+/// You're here, and Leave. (No side to pick: friends call you when they get there.)
 private struct MyCheckinCard: View {
     @Environment(SocialStore.self) private var social
     let checkin: Checkin
 
-    private var room: String? { checkin.spot.flatMap { FoCoRoom.all.contains($0) ? $0 : nil } }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            // No photo of you here: your pin in the plan already shows you.
-            HStack(spacing: Space.m) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("You're here").font(.headline).foregroundStyle(Color.ink)
-                    // Which side and who sees it. Not when it runs out: how long you'll stay isn't anyone's business.
-                    let detail = [room ?? "Pick your side so friends can find you", checkin.audience == .close ? "close friends" : nil]
-                        .compactMap { $0 }
-                    Text(detail.joined(separator: " · ")).font(.subheadline).foregroundStyle(Color.inkSoft)
-                }
-                Spacer(minLength: Space.s)
-                Button("Leave") { Task { await social.checkOut() } }.buttonStyle(.secondaryAction)
-            }
-            .accessibilityElement(children: .combine)
-            ChoiceRow(options: FoCoRoom.all, selected: room) { r in Task { await social.setSpot(r) } }
+        // No photo of you here: your pin in the plan already shows you.
+        HStack(spacing: Space.m) {
+            Text("You're here").font(.headline).foregroundStyle(Color.ink)
+                .accessibilityElement(children: .combine)
+            Spacer(minLength: Space.s)
+            Button("Leave") { Task { await social.checkOut() } }.buttonStyle(.secondaryAction)
         }
         .padding(Space.m + Space.xs)
         .background(Color.surface, in: .rect(cornerRadius: Radius.card, style: .continuous))
@@ -523,8 +488,8 @@ private struct MyHeadingCard: View {
         HStack(spacing: Space.m) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("You're heading over").font(.headline).foregroundStyle(Color.ink)
-                // Its own line, so it starts with a capital: "In 9 min · Dark side".
-                let line = arrivalText(checkin) + (checkin.audience == .close ? " · close friends" : "")
+                // Its own line, so it starts with a capital: "In 9 min".
+                let line = arrivalText(checkin)
                 Text(line.prefix(1).uppercased() + line.dropFirst())
                     .font(.subheadline).foregroundStyle(Color.inkSoft)
             }
@@ -592,7 +557,6 @@ func arrivalText(_ checkin: Checkin) -> String {
     } else {
         parts.append("soon")
     }
-    if let spot = checkin.spot { parts.append(spot) }
     return parts.joined(separator: " · ")
 }
 

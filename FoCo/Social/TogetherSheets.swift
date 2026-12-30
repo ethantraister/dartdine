@@ -1,14 +1,9 @@
 import SwiftUI
 import UserNotifications
 
-enum FoCoRoom {
-    static let all = ["Dark side", "Light side", "Upstairs"]
-}
-
 struct CheckInSheet: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
-    @State private var spot: String?
     @State private var minutes = 45
     @State private var closedAlert: Date?
     @Bindable private var presence = PresenceMonitor.shared
@@ -16,11 +11,6 @@ struct CheckInSheet: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Which side?") {
-                    ChoiceRow(options: FoCoRoom.all, selected: spot) { room in spot = spot == room ? nil : room }
-                        .padding(.vertical, 4)
-                }
-                .listRowBackground(Color.surface)
                 Section {
                     Segments(selection: $minutes, options: [30, 45, 60].map { ($0, "\($0) min") }, label: "Duration")
                 } header: {
@@ -48,17 +38,12 @@ struct CheckInSheet: View {
             .onPage()
             .navigationTitle("I'm at Foco")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear {
-                if let mine = social.myCheckin {
-                    spot = mine.spot.flatMap { FoCoRoom.all.contains($0) ? $0 : nil }
-                }
-            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Check in") {
                         guard FoCoHours.isOpen(at: .now) else { closedAlert = .now; return }
-                        Task { await social.checkIn(spot: spot, minutes: minutes) }
+                        Task { await social.checkIn(minutes: minutes) }
                         dismiss()
                     }
                     .bold()
@@ -70,25 +55,27 @@ struct CheckInSheet: View {
     }
 }
 
-/// Half the screen, but never too short for the times and the sides (on an iPhone SE, half cut the sides off).
+/// Half the screen, but never too short for the times (on an iPhone SE, half cut them off).
 private struct HalfwayDetent: CustomPresentationDetent {
     static func height(in context: Context) -> CGFloat? {
         min(max(context.maxDetentValue * 0.5, 440), context.maxDetentValue)
     }
 }
 
-/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick, and which side. Nothing else: all your friends
-/// see it and get a notification (their own Notifications settings decide whether they hear about it).
+/// "I'll be at Foco in…": 15 min, 30 min, 1 hour, or a time you pick. While Foco is closed, the choices are when it
+/// opens and just after (9:30, 9:45, 10:00, 10:30 PM for Late Night). Nothing else, not even which side: you call
+/// your friend when you get there (Ethan). All your friends see it and get a notification (their own Notifications
+/// settings decide whether they hear about it).
 struct HeadingSheet: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
+    /// Minutes from now, or (while Foco is closed) from when it opens; nil for a time you pick.
     @State private var minutes: Int? = 30
     @State private var customTime = HeadingSheet.fiveMinuteMark(after: .now.addingTimeInterval(45 * 60))
-    @State private var spot: String?
+    /// When Foco opens, if it's closed as the sheet opens.
+    @State private var opensAt: Date?
     @State private var closedAlert: Date?
     @State private var tooLate = false
-    /// The side you picked last time: most people sit in the same place, so it's picked for you next time.
-    @AppStorage("headingSide") private var lastSide = ""
     /// Checking in by hand, for when automatic check-in is off: it lives here, not on the home screen, since most
     /// people never need it.
     private let alreadyHere: (() -> Void)?
@@ -96,6 +83,14 @@ struct HeadingSheet: View {
     init(alreadyHere: (() -> Void)? = nil) { self.alreadyHere = alreadyHere }
 
     private static let options: [(Int, String)] = [(15, "15 min"), (30, "30 min"), (60, "1 hour")]
+
+    /// While Foco is closed: when it opens, and 15, 30, and 60 minutes after ("9:30 PM", "9:45 PM", …).
+    static func closedOptions(opensAt: Date) -> [(Int, String)] {
+        [0, 15, 30, 60].map { ($0, opensAt.addingTimeInterval(Double($0) * 60)
+            .formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz))) }
+    }
+
+    private var choices: [(Int, String)] { opensAt.map(Self.closedOptions) ?? Self.options }
 
     /// The time picked when the sheet opens: 30 minutes, unless Foco is closed by then and 15 minutes still makes it
     /// (Late Night ends at 1:30; at 1:04 AM, 30 minutes was a time it turned away).
@@ -112,7 +107,7 @@ struct HeadingSheet: View {
 
     /// The time you picked, today (or just after midnight for Late Night).
     private var eta: Date {
-        if let minutes { return Date.now.addingTimeInterval(Double(minutes) * 60) }
+        if let minutes { return (opensAt ?? .now).addingTimeInterval(Double(minutes) * 60) }
         let c = FoCoCalendar.cal.dateComponents([.hour, .minute], from: customTime)
         var date = FoCoCalendar.cal.date(bySettingHour: c.hour ?? 0, minute: c.minute ?? 0, second: 0, of: .now) ?? customTime
         if date < Date.now.addingTimeInterval(-5 * 60) { date = FoCoCalendar.adding(days: 1, to: date) }
@@ -127,7 +122,7 @@ struct HeadingSheet: View {
             Form {
                 Section {
                     FlowLayout {
-                        ForEach(Self.options, id: \.0) { option in
+                        ForEach(choices, id: \.0) { option in
                             Chip(title: option.1, selected: minutes == option.0) { minutes = option.0 }
                         }
                         Chip(title: "Custom", selected: minutes == nil, systemImage: "clock") { minutes = nil }
@@ -138,15 +133,9 @@ struct HeadingSheet: View {
                             .environment(\.timeZone, FoCoCalendar.tz)
                     }
                 } header: {
-                    Text("I'll be at Foco in")
+                    Text(opensAt == nil ? "I'll be at Foco in" : "Foco is closed. I'll be there at")
                 } footer: {
                     Text(FoCoHours.isOpen(at: eta) ? "Around \(etaTime)." : "Foco is closed at \(etaTime).")
-                }
-                .listRowBackground(Color.surface)
-
-                Section("Which side?") {
-                    ChoiceRow(options: FoCoRoom.all, selected: spot) { room in spot = spot == room ? nil : room }
-                        .padding(.vertical, 4)
                 }
                 .listRowBackground(Color.surface)
 
@@ -174,11 +163,12 @@ struct HeadingSheet: View {
             .navigationTitle("Heading over")
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                if let mine = social.myHeading {
-                    spot = mine.spot
-                } else {
+                // Closed now: the choices start when it opens. Once it's open, back to 15 min, 30 min, 1 hour.
+                if !FoCoHours.isOpen(at: .now) {
+                    opensAt = FoCoHours.nextOpeningTime(after: .now)
+                    minutes = 0
+                } else if social.myHeading == nil {
                     minutes = Self.defaultMinutes(now: .now)
-                    if FoCoRoom.all.contains(lastSide) { spot = lastSide }
                 }
             }
             .toolbar {
@@ -187,10 +177,9 @@ struct HeadingSheet: View {
                     Button("Post") {
                         let when = eta
                         guard FoCoHours.isOpen(at: when) else { closedAlert = when; return }
-                        guard when < Date.now.addingTimeInterval(150 * 60) else { tooLate = true; return }
-                        lastSide = spot ?? ""
+                        guard when < (opensAt ?? .now).addingTimeInterval(150 * 60) else { tooLate = true; return }
                         Task {
-                            await social.headOver(at: when, spot: spot, notify: true)
+                            await social.headOver(at: when, notify: true)
                             // So you hear when someone's coming too (asks once; iOS remembers the answer).
                             await Push.registerIfAllowed(ask: true)
                         }
@@ -247,10 +236,10 @@ struct FriendsView: View {
         return social.friends.enumerated().sorted { (rank($0.element), $0.offset) < (rank($1.element), $1.offset) }.map(\.element)
     }
 
-    /// A friend's line in the list: "At Foco · Dark side", "On the way · 14 min", or nothing.
+    /// A friend's line in the list: "At Foco", "On the way · 14 min", or nothing.
     static func statusLine(_ checkin: Checkin?, now: Date) -> String? {
         guard let checkin else { return nil }
-        guard let eta = checkin.eta else { return ["At Foco", checkin.spot].compactMap { $0 }.joined(separator: " · ") }
+        guard let eta = checkin.eta else { return "At Foco" }
         let mins = Int(eta.timeIntervalSince(now) / 60)
         return "On the way · " + (mins <= 1 ? "any minute" : "\(mins) min")
     }
@@ -289,7 +278,7 @@ struct FriendsView: View {
                 } header: {
                     SectionTitle("People at Dartmouth")
                 }
-                .listRowBackground(Color.surface)
+                .listRowBackground(Color.clear)
             } else {
                 if welcome {
                     // The two switches that make Together work without effort: hearing from friends, and showing up
@@ -319,18 +308,17 @@ struct FriendsView: View {
                     } header: {
                         SectionTitle("Friend requests")
                     }
-                    .listRowBackground(Color.surface)
+                    .listRowBackground(Color.clear)
                 }
 
                 Section {
                     if social.friends.isEmpty {
                         Text("Search for people by name above to add them.").foregroundStyle(Color.inkSoft)
                     }
-                    // Who's at Foco or on the way first, saying so in green; otherwise close friends say so in gray.
-                    // Making someone a close friend, or removing them, is on their page.
+                    // Who's at Foco or on the way first, saying so in green. Removing a friend is on their page.
                     ForEach(sortedFriends) { person in
                         let line = Self.statusLine(checkins.first { $0.user.id == person.id }, now: .now)
-                        PersonRow(person: person, subtitle: line ?? (person.isClose ? "Close friend" : nil), live: line != nil) {
+                        PersonRow(person: person, subtitle: line, live: line != nil) {
                             EmptyView()
                         }
                     }
@@ -338,7 +326,8 @@ struct FriendsView: View {
                     // Not under a "Friends" title: once is enough (Ethan). Signing up, the title is "Add your friends".
                     if welcome { SectionTitle("Friends") }
                 }
-                .listRowBackground(Color.surface)
+                // On the page itself, not a white card (Ethan); the same for requests and search results.
+                .listRowBackground(Color.clear)
 
                 if !social.outgoing.isEmpty {
                     Section {
@@ -350,7 +339,7 @@ struct FriendsView: View {
                     } header: {
                         SectionTitle("Requests you sent")
                     }
-                    .listRowBackground(Color.surface)
+                    .listRowBackground(Color.clear)
                 }
 
             }
@@ -432,7 +421,7 @@ enum RowSize {
 }
 
 /// The one row layout for people in lists: a round picture, the name, and an optional line under it, gray, or green
-/// when it's live ("At Foco · Dark side").
+/// when it's live ("At Foco").
 struct ListRow<Picture: View>: View {
     let title: String
     var subtitle: String? = nil

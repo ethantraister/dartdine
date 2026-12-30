@@ -20,7 +20,6 @@ struct Person: Codable, Identifiable, Hashable {
     var close: Bool? = nil
 
     var firstName: String { name.split(separator: " ").first.map(String.init) ?? name }
-    var isClose: Bool { close == true }
 }
 
 /// Who sees your going soon or check-in.
@@ -51,7 +50,8 @@ struct Together: Codable {
 
 // MARK: Notifications
 
-/// Who you hear about: everyone, close friends only, or nobody.
+/// Whether you hear about something: from everyone, or not at all. ("close", from when close friends existed, counts
+/// as everyone, as on the server.)
 enum NotifyScope: String, Codable, CaseIterable, Identifiable {
     case all, close, off
     var id: String { rawValue }
@@ -66,7 +66,7 @@ enum NotifyScope: String, Codable, CaseIterable, Identifiable {
 
 struct NotifySettings: Codable, Hashable {
     var going: NotifyScope = .all
-    var arrivals: NotifyScope = .close
+    var arrivals: NotifyScope = .all
     var joins = true
     /// Plans and groups are gone from the app; these stay for the server and are switched off (see SocialStore).
     var plans = true

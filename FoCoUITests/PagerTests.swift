@@ -18,22 +18,15 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(selected("Menu"), "signed out, it opens on the menu")
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3))
         snap("menu")
+        swipe(left: true)   // the last page (Dart, then Dine): nowhere further to go
+        XCTAssertTrue(waitSelected("Menu"))
         swipe(left: false)
         XCTAssertTrue(waitSelected("Foco"))
         snap("together")
-        swipe(left: false)  // the first page: nowhere further to go
+        swipe(left: false)  // the first page
         XCTAssertTrue(waitSelected("Foco"))
 
         swipe(left: true)
-        XCTAssertTrue(waitSelected("Menu"))
-        swipe(left: true)
-        XCTAssertTrue(waitSelected("Me"))
-        XCTAssertTrue(app.descendants(matching: .any)["page.Me"].waitForExistence(timeout: 3))
-        snap("me")
-        swipe(left: true)   // the last page
-        XCTAssertTrue(waitSelected("Me"))
-
-        swipe(left: false)
         XCTAssertTrue(waitSelected("Menu"))
 
         // The dessert cards slide on their own instead of changing tabs.
@@ -55,11 +48,13 @@ final class PagerTests: XCTestCase {
         snap("status-bar-tap")
         XCTAssertTrue(today.waitForExistence(timeout: 2) && today.isHittable, "back at the top")
 
-        // Tapping still jumps straight to a tab, however far.
-        app.buttons["tab.Me"].tap()
-        XCTAssertTrue(waitSelected("Me"))
+        // Your page opens from your photo at the top; tapping the tab goes back to the menu itself.
+        app.openMe()
+        snap("me")
         app.buttons["tab.Menu"].tap()
         XCTAssertTrue(waitSelected("Menu"))
+        XCTAssertTrue(app.buttons["openSearch"].waitForExistence(timeout: 3), "back on the menu")
+        sleep(2)   // the menu's stack starting over, before tapping into it
 
         // On a dish (pushed on top of Menu), a sideways swipe isn't a tab change.
         let dish = onScreenDish(2)
@@ -69,13 +64,14 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(back.waitForExistence(timeout: 3))
         sleep(1)
         snap("dish")
-        swipe(left: true)
+        // Menu is the last page now (Dart, then Dine): swiping right on the dish goes back, not to Foco.
+        swipe(left: false)
         sleep(1)
         XCTAssertTrue(selected("Menu"), "a pushed screen doesn't swipe to the next tab")
-        back.tap()
+        XCTAssertTrue(app.buttons["openSearch"].waitForExistence(timeout: 3), "it went back to the menu instead")
         sleep(1)
-        swipe(left: true)
-        XCTAssertTrue(waitSelected("Me"), "back on Menu's first screen, swiping works again")
+        swipe(left: false)
+        XCTAssertTrue(waitSelected("Foco"), "back on Menu's first screen, swiping works again")
     }
 
     /// On a screen pushed on top of a tab, swiping right goes back, from the screen's edge or (iOS 26) anywhere on it.
@@ -132,7 +128,7 @@ final class PagerTests: XCTestCase {
         // Which stations have more than their row shows depends on the day's menu: look through this meal, then others.
         for meal in ["", "Lunch", "Breakfast", "Dinner"] where !inView() {
             if !meal.isEmpty {
-                for _ in 0..<10 where !app.textFields["menuSearch"].exists { app.swipeDown() }
+                for _ in 0..<10 where !app.buttons["openSearch"].exists { app.swipeDown() }
                 app.buttons[meal].tap(); sleep(3)
             }
             for _ in 0..<12 where !inView() { app.swipeUp(); sleep(1) }
@@ -163,14 +159,14 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
         sleep(1)
 
-        // Just under the search field, where nothing slides on its own, a sideways swipe changes tabs.
-        let search = app.textFields["menuSearch"]
+        // Just under the buttons at the top, where nothing slides on its own, a sideways swipe changes tabs.
+        let search = app.buttons["openSearch"]
         for _ in 0..<8 where !search.exists { app.swipeDown() }
         sleep(1)
         let top = (search.frame.maxY + 8) / app.frame.height
-        swipe(left: true, y: top)
+        swipe(left: false, y: top)
         snap("after-top-swipe-left")
-        XCTAssertTrue(waitSelected("Me"), "swiping across the top of the menu changes tabs")
+        XCTAssertTrue(waitSelected("Foco"), "swiping across the top of the menu changes tabs")
     }
 
     private func signUp() {
@@ -224,29 +220,30 @@ final class PagerTests: XCTestCase {
         snap("dish-open")
         app.buttons["tab.Menu"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
-        XCTAssertTrue(app.textFields["menuSearch"].waitForExistence(timeout: 3), "at its top")
+        XCTAssertTrue(app.buttons["openSearch"].waitForExistence(timeout: 3), "at its top")
         snap("menu-again")
     }
 
     /// Pressing on the bottom bar and sliding sideways, like Instagram's: letting go opens the tab under the finger.
     func testSlideAlongTheTabBar() {
-        let menu = app.buttons["tab.Menu"], together = app.buttons["tab.Foco"], me = app.buttons["tab.Me"]
+        let menu = app.buttons["tab.Menu"], together = app.buttons["tab.Foco"]
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
         XCTAssertTrue(selected("Menu"))
 
-        menu.press(forDuration: 0.15, thenDragTo: me, withVelocity: .slow, thenHoldForDuration: 0.3)
-        XCTAssertTrue(waitSelected("Me"), "slid all the way across to Me")
-        XCTAssertTrue(app.descendants(matching: .any)["page.Me"].waitForExistence(timeout: 3), "and the Me page is showing")
-        snap("slid-to-me")
+        menu.press(forDuration: 0.15, thenDragTo: together, withVelocity: .slow, thenHoldForDuration: 0.3)
+        XCTAssertTrue(waitSelected("Foco"), "slid across to Foco")
+        snap("slid-to-foco")
 
-        me.press(forDuration: 0.15, thenDragTo: together, withVelocity: .slow, thenHoldForDuration: 0.3)
+        together.press(forDuration: 0.15, thenDragTo: menu, withVelocity: .slow, thenHoldForDuration: 0.3)
         snap("slid-back")
-        XCTAssertTrue(waitSelected("Foco"), "slid back across to Foco")
+        XCTAssertTrue(waitSelected("Menu"), "slid back across to Menu")
 
-        // Sliding past the end of the bar still lands on the last tab.
-        let pastTheEnd = me.coordinate(withNormalizedOffset: CGVector(dx: 2.5, dy: 0.5))
+        // Sliding past the end of the bar still lands on the last tab (Menu, after Foco).
+        let pastTheEnd = menu.coordinate(withNormalizedOffset: CGVector(dx: 2.5, dy: 0.5))
         together.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.15, thenDragTo: pastTheEnd)
-        XCTAssertTrue(waitSelected("Me"))
+        XCTAssertTrue(waitSelected("Menu"))
+        together.tap()
+        XCTAssertTrue(waitSelected("Foco"))
 
         // A plain tap still works.
         menu.tap()

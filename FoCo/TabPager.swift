@@ -203,7 +203,6 @@ struct TabPage: View {
         case .menu: MenuView()
         case .together:
             SignInGate { TogetherView() }
-        case .me: MeView()
         }
     }
 }

@@ -84,17 +84,10 @@ struct PhotoViewer: View {
 /// Someone's page, opened by tapping their photo or name (like Instagram): their photo big (tap it to see it full
 /// screen), where they are right now, and being friends. Yours has Edit profile.
 struct PersonProfileView: View {
-    /// The words in their status capsule: "Heading to Foco · In 29 min · Light side", or "At Foco now · Dark side".
-    /// Each part after a dot starts with a capital (Ethan), like the line under "You're heading over".
-    static func statusText(_ checkin: Checkin) -> String {
-        guard checkin.isHeading else { return "At Foco now · \(checkin.spot ?? "inside")" }
-        let arriving = arrivalText(checkin)
-        return "Heading to Foco · " + arriving.prefix(1).uppercased() + arriving.dropFirst()
-    }
-
     @Environment(SocialStore.self) private var social
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     let person: Person
     @State private var viewing = false
     @State private var showingMore = false
@@ -112,7 +105,7 @@ struct PersonProfileView: View {
                 Section {
                     VStack(spacing: 6) {
                         Button { viewing = true } label: {
-                            Avatar(person: current, size: 150)
+                            Avatar(person: current, size: 110)
                                 .padding(5)
                                 .background(Circle().fill(Color(uiColor: .systemBackground).opacity(0.6)))
                         }
@@ -124,8 +117,7 @@ struct PersonProfileView: View {
                             .font(.display)
                             .foregroundStyle(Color.ink)
                             .multilineTextAlignment(.center)
-                        Text(subtitle).font(.subheadline).foregroundStyle(Color.inkSoft)
-                        if let checkin { status(checkin).padding(.top, 4) }
+                        if let subtitle { Text(subtitle).font(.subheadline).foregroundStyle(Color.inkSoft) }
                         actions.padding(.top, 12)
                     }
                     .frame(maxWidth: .infinity)
@@ -165,27 +157,16 @@ struct PersonProfileView: View {
             .fullScreenCover(isPresented: $viewing) { PhotoViewer(person: current) }
             .sheet(isPresented: $editing) { EditProfileSheet() }
         }
+        // Half the screen, on the page's own color (Ethan); all of it with very large text.
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium])
+        .presentationBackground(Color.page)
     }
 
-    private var subtitle: String {
-        var parts: [String] = []
-        if let year = current.classYear { parts.append("Class of \(String(year))") }
-        if isMe {
-            parts.append("You")
-        } else if relation == "friend" {
-            parts.append(current.isClose ? "Close friend" : "Friends")
-        }
-        return parts.joined(separator: " · ")
-    }
+    /// Just their class under their name, "Class of ’30" (Ethan: not "Friends"; the buttons below show that).
+    private var subtitle: String? { Self.classLine(current) }
 
-    /// Where they are right now, if they're at Foco or on the way. Just the words, centered in their capsule (a dot
-    /// beside them pushed them off center).
-    private func status(_ checkin: Checkin) -> some View {
-        Text(Self.statusText(checkin))
-            .font(.subheadline.weight(.medium))
-            .padding(.horizontal, 14)
-            .padding(.vertical, 6)
-            .solid(in: Capsule())
+    static func classLine(_ person: Person) -> String? {
+        person.classYear.map { "Class of ’" + String(String($0).suffix(2)) }
     }
 
     @ViewBuilder private var actions: some View {
@@ -195,16 +176,6 @@ struct PersonProfileView: View {
             HStack(spacing: 10) {
                 switch relation {
                 case "friend":
-                    Button { Task { await social.setClose(current, !current.isClose) } } label: {
-                        // The star and its words side by side, not a Label: in this list a Label's words came out
-                        // invisible, leaving the star off to one side of an empty capsule.
-                        HStack(spacing: 6) {
-                            Image(systemName: current.isClose ? "star.fill" : "star")
-                            Text("Close friend")
-                        }
-                    }
-                    .buttonStyle(.secondaryAction)
-                    .accessibilityLabel(current.isClose ? "\(current.firstName) is a close friend" : "Make \(current.firstName) a close friend")
                     if let checkin, social.myCheckin == nil && social.myHeading == nil {
                         Button("I'm coming") { Task { await social.join(checkin) } }.buttonStyle(.primaryCompact)
                     }

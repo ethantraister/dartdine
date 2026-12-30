@@ -20,7 +20,7 @@ final class SocialTourTests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", prefix)).firstMatch
     }
 
-    /// A friend's pin in the room, or their chip at the door: "Sam, Got here 10 min ago · Dark side".
+    /// A friend's pin in the room, or their chip at the door: "Sam, Got here 10 min ago".
     private func pin(_ firstName: String) -> XCUIElement {
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", firstName + ",")).firstMatch
     }
@@ -31,6 +31,7 @@ final class SocialTourTests: XCTestCase {
 
     /// The app's own bottom bar (Foco, Menu, Me).
     private func tab(_ name: String) {
+        if name == "Me" { app.openMe(); return }
         let item = app.buttons["tab.\(name)"]
         XCTAssertTrue(item.waitForExistence(timeout: 5), "\(name) tab")
         item.tap()
@@ -145,12 +146,12 @@ final class SocialTourTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Coming up"].exists, "no plans coming up")
         XCTAssertFalse(app.buttons["Join"].exists, "no group to join")
 
-        // Tapping a friend inside: a bubble with how long they've been here and where they sit. Their name in it
-        // opens their page.
+        // Tapping a friend inside: a bubble with how long they've been here (no side: you call them when you get
+        // there). Their name in it opens their page.
         pin("Sam").tap()
         let howLong = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Got here' OR label BEGINSWITH 'Just got here'")).firstMatch
         XCTAssertTrue(howLong.waitForExistence(timeout: 3), "how long they've been here")
-        XCTAssertTrue(howLong.label.contains("Dark side"), "and where they sit")
+        XCTAssertFalse(howLong.label.contains("side"), "no side of the room, even though Sam's check-in has one")
         XCTAssertTrue(app.buttons["I'm coming"].exists, "and I'm coming")
         snap("bubble-here")
         button("Sam O.").tap()
@@ -171,9 +172,14 @@ final class SocialTourTests: XCTestCase {
         button("Change time").tap()
         sleep(1)
         XCTAssertTrue(app.buttons["Custom"].exists, "15 min, 30 min, 1 hour, or a time you pick")
-        app.buttons["15 min"].tap()
-        app.buttons["Dark side"].tap()
-        XCTAssertFalse(app.switches["Notify friends"].exists, "just when and which side")
+        if app.buttons["15 min"].exists {
+            app.buttons["15 min"].tap()
+        } else {
+            // Closed now: the choices are when Foco opens and just after.
+            XCTAssertTrue(text(containing: "Foco is closed").exists, "closed: times from when it opens")
+        }
+        XCTAssertFalse(app.buttons["Dark side"].exists, "no side to pick")
+        XCTAssertFalse(app.switches["Notify friends"].exists, "just when")
         XCTAssertFalse(app.staticTexts["Who sees it"].exists)
         snap("heading-sheet")
         app.buttons["Post"].tap()
@@ -190,15 +196,13 @@ final class SocialTourTests: XCTestCase {
         byHand.tap()
         if !closedPopupShown() {
             sleep(1)
-            app.buttons["Dark side"].tap()
+            XCTAssertFalse(app.buttons["Dark side"].exists, "no side to pick")
             snap("checkin-sheet")
             app.buttons["Check in"].tap()
             sleep(2)
             snap("checked-in")
-            app.buttons["Upstairs"].firstMatch.tap()
-            sleep(2)
-            XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Upstairs'")).firstMatch.waitForExistence(timeout: 5))
-            snap("moved-upstairs")
+            XCTAssertTrue(app.staticTexts["You're here"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["Upstairs"].exists, "and nowhere to pick one after")
         }
         for _ in 0..<3 { app.swipeDown() }
         sleep(1)
@@ -214,23 +218,26 @@ final class SocialTourTests: XCTestCase {
         accept.tap()
         sleep(2)
         snap("friend-accepted")
-        // One row layout: no star on every row and no invite by text. Close friend is on their page, and the list
-        // says so in gray.
+        // One row layout, and no close friends anywhere (Ethan took them out), nor inviting by text.
         XCTAssertFalse(app.buttons["Make Maya a close friend"].exists, "no star on each row")
         XCTAssertFalse(button("Invite friends by text").exists, "no inviting by text")
         let maya = text(containing: "Maya R.")
         // Lists only make rows as they scroll into view.
         for _ in 0..<3 where !(maya.exists && maya.isHittable) { app.swipeUp(); sleep(1) }
         maya.tap()
-        let makeClose = app.buttons["Make Maya a close friend"]
-        XCTAssertTrue(makeClose.waitForExistence(timeout: 5), "their page has Close friend")
+        // Their page: half the screen, their name and class ("Class of ’29"), and not "Friends".
+        let done = app.navigationBars.containing(.button, identifier: "More").firstMatch.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "their page opened")
         sleep(1)
-        makeClose.tap()
-        XCTAssertTrue(app.buttons["Maya is a close friend"].waitForExistence(timeout: 3))
-        app.navigationBars.containing(.button, identifier: "More").firstMatch.buttons["Done"].tap()
+        XCTAssertTrue(text(containing: "Class of ’").exists, "their class under their name")
+        XCTAssertFalse(text(containing: "· Friends").exists, "no \"Friends\" under the name")
+        XCTAssertFalse(app.buttons["Make Maya a close friend"].exists, "no Close friend button")
+        XCTAssertLessThan(done.frame.minY, app.frame.height, "on screen")
+        XCTAssertGreaterThan(done.frame.minY, app.frame.height * 0.35, "a half-height sheet, not the whole screen")
+        snap("profile-half")
+        done.tap()
         sleep(1)
-        XCTAssertTrue(app.staticTexts["Close friend"].waitForExistence(timeout: 3), "the list says so in gray")
-        snap("close-friend")
+        XCTAssertFalse(app.staticTexts["Close friend"].exists, "the list doesn't mention close friends")
         // Removing a friend is in the ⋯ on their page: no swipe on the row.
         let mayaRow = text(containing: "Maya R.")
         mayaRow.swipeLeft()
@@ -243,13 +250,15 @@ final class SocialTourTests: XCTestCase {
         sleep(1)
         snap("me")
         XCTAssertTrue(app.buttons["Friends"].exists, "Friends, not Friends and groups")
-        XCTAssertFalse(text(containing: "Class of").exists, "Me is just your photo and name")
+        XCTAssertTrue(text(containing: "Class of ’").exists, "Me: your photo, name, and class")
         XCTAssertFalse(button("Invite friends by text").exists, "no inviting by text")
         XCTAssertFalse(app.buttons["Who sees when I'm at Foco"].exists, "everyone's check-ins go to all their friends")
         XCTAssertFalse(app.switches["Check me in automatically"].exists, "switches are in Settings, not on Me")
         app.buttons["Notifications"].tap()
         XCTAssertTrue(text(containing: "Friends going soon").waitForExistence(timeout: 5), "notification settings")
-        XCTAssertTrue(text(containing: "Friends enter Foco").exists, "arrivals, in plain words")
+        XCTAssertTrue(app.switches["Friends say they're at Foco"].exists, "arrivals: only when friends say so, on or off")
+        XCTAssertTrue(app.switches["Someone joins or backs out"].exists, "joins, and backing out")
+        XCTAssertFalse(text(containing: "Close friends").exists, "no close friends choice")
         XCTAssertFalse(app.switches["Messages"].exists, "no message notifications without chats")
         XCTAssertFalse(app.switches["Meal invites and changes"].exists, "no plan notifications")
         XCTAssertFalse(app.switches["Group invites and team meals"].exists, "no group notifications")
@@ -285,7 +294,7 @@ final class SocialTourTests: XCTestCase {
 
         // The switch is in Me → Settings; Together shows the result.
         XCTAssertFalse(app.switches["Check me in automatically"].exists, "not on Together anymore")
-        app.buttons["tab.Me"].tap()
+        app.openMe()
         app.buttons["Settings"].tap()
         let auto = app.switches["Check me in automatically"]
         XCTAssertTrue(auto.waitForExistence(timeout: 3))
@@ -574,7 +583,9 @@ final class SocialTourTests: XCTestCase {
         delete.tap()
         XCTAssertTrue(app.alerts["Delete your account?"].waitForExistence(timeout: 3))
         app.alerts.buttons["Delete"].tap()
-        XCTAssertTrue(button("Sign in with your NetID").waitForExistence(timeout: 10), "deleted once storage is back")
+        // Signed out: Foco is the sign-in page again (Me, opened from it, goes with it).
+        let signIn = app.textFields["NetID"]
+        XCTAssertTrue(signIn.waitForExistence(timeout: 10) || button("Sign in with your NetID").exists, "deleted once storage is back")
     }
 
     private func goOffline(seconds: Int) { serverSwitch("offline", seconds: seconds) }
@@ -615,9 +626,9 @@ final class SocialTourTests: XCTestCase {
         let outside = app.otherElements["PopoverDismissRegion"].firstMatch
         if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).tap() }
         XCTAssertTrue(coming.waitForNonExistence(timeout: 3), "tapping outside closes the bubble")
-        XCTAssertTrue(app.buttons["tab.Me"].isHittable, "and the tabs can be reached again")
+        XCTAssertTrue(app.buttons["tab.Menu"].isHittable, "and the tabs can be reached again")
 
-        for name in ["Foco", "Menu", "Me"] {
+        for name in ["Foco", "Menu"] {
             XCTAssertEqual(app.buttons["tab.\(name)"].label, name, "VoiceOver still hears \(name)")
         }
 

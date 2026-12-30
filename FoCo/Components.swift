@@ -235,72 +235,8 @@ struct Chip: View {
     }
 }
 
-/// One of a few choices as equal buttons in a row (Dark side · Light side · Upstairs), the picked one in ink.
-/// At the largest text sizes they stack.
-struct ChoiceRow: View {
-    let options: [String]
-    let selected: String?
-    let pick: (String) -> Void
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: Space.s)) : AnyLayout(HStackLayout(spacing: Space.s))
-        layout {
-            ForEach(options, id: \.self) { option in
-                let on = option == selected
-                Button { pick(option) } label: {
-                    Text(option)
-                        .font(.subheadline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .padding(.horizontal, Space.s)
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .foregroundStyle(on ? Color.page : Color.ink)
-                        .solid(in: Capsule(), tint: on ? Color.ink : nil)
-                        .contentShape(.capsule)
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(on ? .isSelected : [])
-            }
-        }
-        .sensoryFeedback(.selection, trigger: selected)
-    }
-}
-
 enum Suggestions {
     static let foods = ["Steak", "Sushi", "Chicken Tenders", "Pad Thai", "Salmon", "Mac & Cheese", "Pancakes", "Burrito", "Stir Fry", "Quesadilla", "Meatballs", "Waffles"]
-}
-
-/// A choice in a settings list with its current value on the right, on the same line as its name. (A form's own
-/// menu picker moves the value under a name that's too long to share the line.)
-struct InlinePicker<Value: Hashable, RowLabel: View>: View {
-    @Binding var selection: Value
-    let options: [Value]
-    let title: (Value) -> String
-    /// What the row is, for VoiceOver ("Friends going soon").
-    let name: String
-    @ViewBuilder var label: () -> RowLabel
-
-    var body: some View {
-        HStack(spacing: 12) {
-            label()
-            Spacer(minLength: 8)
-            Menu {
-                Picker(name, selection: $selection) {
-                    ForEach(options, id: \.self) { Text(title($0)).tag($0) }
-                }
-            } label: {
-                HStack(spacing: 4) {
-                    Text(title(selection))
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote.weight(.semibold))
-                }
-                .foregroundStyle(.tint)
-                .fixedSize()
-            }
-            .accessibilityLabel(name)
-            .accessibilityValue(title(selection))
-        }
-    }
 }
 
 /// A search field that's part of the page (solid, with Cancel while it's in use), rather than the bar's search, which
