@@ -143,6 +143,7 @@ final class RandomWalkTests: XCTestCase {
             usleep(800_000)
             app.activate()
             _ = app.wait(for: .runningForeground, timeout: 5)
+            sleep(2)   // iOS drops taps until its open animation ends
         default: break
         }
     }
