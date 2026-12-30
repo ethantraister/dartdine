@@ -296,7 +296,7 @@ final class FeedbackTests: XCTestCase {
 
     /// "The diet options button looks a little ugly and out of place": the floating chip under the meal picker is a
     /// quiet line now, lined up with the picker, that still shows everything with one tap.
-    func testDietLineUnderTheMealPicker() {
+    func testDietTileUnderTheMealPicker() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner"]
         app.launch()
         tab("Me")
@@ -305,18 +305,23 @@ final class FeedbackTests: XCTestCase {
         app.buttons["Vegetarian"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tab("Menu")
-        let line = app.buttons["Filtered for your diet: Vegetarian only"]
-        XCTAssertTrue(line.waitForExistence(timeout: 5), "the menu says what it's hiding")
+        // Your diet is a row in the tile under the day and meal (not a line squeezed under the picker), with a
+        // switch to show everything.
+        let diet = app.switches["dietSwitch"]
+        XCTAssertTrue(diet.waitForExistence(timeout: 5), "the menu says what it's keeping to")
+        XCTAssertEqual(diet.label, "Filter for my diet: Vegetarian only")
         sleep(2)
-        snap("diet-line")
+        snap("diet-tile")
         let picker = app.segmentedControls.firstMatch
-        XCTAssertEqual(line.frame.minX, picker.frame.minX, accuracy: 1, "lined up with the meal picker, not centered")
-        XCTAssertLessThan(line.frame.minY - picker.frame.maxY, 14, "right under it")
-        line.tap()
-        let paused = app.buttons["Showing everything"]
-        XCTAssertTrue(paused.waitForExistence(timeout: 3), "one tap shows everything")
-        snap("diet-line-paused")
-        paused.tap()
-        XCTAssertTrue(line.waitForExistence(timeout: 3), "and another filters again")
+        XCTAssertGreaterThan(diet.frame.minY - picker.frame.maxY, 14, "with room under the picker")
+        XCTAssertEqual(diet.value as? String, "1", "on")
+        diet.switches.firstMatch.exists ? diet.switches.firstMatch.tap() : diet.tap()
+        XCTAssertTrue(diet.waitForExistence(timeout: 3))
+        sleep(1)
+        XCTAssertEqual(diet.value as? String, "0", "one tap shows everything")
+        snap("diet-tile-off")
+        diet.switches.firstMatch.exists ? diet.switches.firstMatch.tap() : diet.tap()
+        sleep(1)
+        XCTAssertEqual(diet.value as? String, "1", "and another filters again")
     }
 }

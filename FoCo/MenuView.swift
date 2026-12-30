@@ -134,9 +134,6 @@ struct MenuView: View {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: Space.page)
                         mealPicker.padding(.horizontal, Space.page)
-                        if prefs.hasFilters {
-                            filterLine.padding(.horizontal, Space.page)
-                        }
                     }
                     .padding(.bottom, 8)
                     .listRowInsets(EdgeInsets())
@@ -180,23 +177,21 @@ struct MenuView: View {
         }
     }
 
-    /// The diet filter as one quiet line under the meal picker, lined up with it: what it hides, and a tap to show
-    /// everything (tap again to filter). Not a button shape: a floating chip here looked out of place.
-    private var filterLine: some View {
-        Button { withAnimation(Motion.quick) { prefs.filtersPaused.toggle() } } label: {
-            HStack(spacing: 4) {
-                Text(prefs.filtersPaused ? "Showing everything" : prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
-                    .foregroundStyle(Color.inkSoft)
-                    .lineLimit(1)
-                Text(prefs.filtersPaused ? "· Use my diet" : "· Show all").foregroundStyle(Color.dartmouthGreen).fontWeight(.semibold)
+    /// Your diet in the menu's tile: what it keeps to ("Vegetarian only"), and a switch to show everything for now.
+    private var dietRow: some View {
+        Toggle(isOn: Binding(get: { !prefs.filtersPaused },
+                             set: { on in withAnimation(Motion.quick) { prefs.filtersPaused = !on } })) {
+            HStack(spacing: Space.m) {
+                Image(systemName: "carrot").foregroundStyle(Color.ink).frame(width: 24).accessibilityHidden(true)
+                Text(prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Color.ink)
+                    .lineLimit(2)
             }
-            .font(.subheadline)
-            .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(prefs.filtersPaused ? "Showing everything" : "Filtered for your diet: \(prefs.filterSummary)")
-        .accessibilityHint(prefs.filtersPaused ? "Filters the menu for your diet again" : "Shows every dish")
+        .tint(.dartmouthGreen)
+        .accessibilityLabel("Filter for my diet: \(prefs.filterSummary)")
+        .accessibilityIdentifier("dietSwitch")
     }
 
     @ViewBuilder private var content: some View {
@@ -211,15 +206,20 @@ struct MenuView: View {
                 }
                 .listRowBackground(Color.surface)
             }
-            // A food you follow is on this meal: say so first, the one moment the bell was for.
-            if let line = Preferences.yourFoodsLine(prefs.followedFoods(in: visible)) {
+            // One tile above the desserts (Ethan: a line under the picker and a tile was too much): your diet, with
+            // a switch to show everything, and a food you follow that's on this meal.
+            let foodsLine = Preferences.yourFoodsLine(prefs.followedFoods(in: visible))
+            if prefs.hasFilters || foodsLine != nil {
                 Section {
-                    HStack(spacing: Space.m) {
-                        Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).accessibilityHidden(true)
-                        Text(line).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                    if prefs.hasFilters { dietRow }
+                    if let foodsLine {
+                        HStack(spacing: Space.m) {
+                            Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).frame(width: 24).accessibilityHidden(true)
+                            Text(foodsLine).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("yourFoods")
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityIdentifier("yourFoods")
                 }
                 .listRowBackground(Color.surface)
             }
