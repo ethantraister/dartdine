@@ -13,7 +13,9 @@ is already merged into it; no finished work is left unmerged. The audit ran on a
 
 ## 2. What to submit, and how to go back
 
-- **Submit:** branch `final-audit`, commit ⏳ (build 1.1 (20)). Nothing is pushed, merged, or uploaded.
+- **Submit:** the tip of branch `final-audit` (build 1.1 (20)). The app's code last changed in `6e75e1d` (the build
+  number); everything after it is tests and docs. The final suite ran on `8c6abe4` and the archive was built from
+  `4048d0e`, both with that same app code. Nothing is pushed, merged, or uploaded.
 - **Start of the audit:** tag `pre-final-audit` = `4ca0d9b` (local). To go back: `git switch -c back pre-final-audit`.
   Every fix is its own commit, so any one can be undone with `git revert <commit>`.
 
@@ -123,7 +125,9 @@ One commit each, on `final-audit`. Full list with file and line: `docs/final-aud
 |---|---|---|
 | Baseline, clean build, at `pre-final-audit` | iPhone 17 Pro Max sim, iOS 26.5 | unit 31/31; UI 34 passed, 2 skipped (opt-in), 0 failed; warnings: "Invalid frame dimension" (F18) |
 | API and privacy checks | local Postgres + PostgREST | 203/203 |
-| Final suite, clean build, at ⏳ | iPhone 17 Pro Max sim | ⏳ |
+| Final suite #1, clean build, at `4048d0e` | iPhone 17 Pro Max sim, while two walks and open/close ran on other simulators | unit 34/34; UI 36 passed, 2 skipped, 1 failed: `PagerTests.testSwipeBetweenTabs` (a swipe-back didn't register under load). PagerTests then passed 12/12 in two reruns; no navigation code changed tonight (only comments) |
+| **Final suite #2, clean build, at `8c6abe4`** | iPhone 17 Pro Max sim, nothing else running | **unit 34/34; UI 37 passed, 2 skipped (opt-in), 0 failed**; no warnings but Xcode's AppIntents note; "Invalid frame dimension" gone |
+| API and privacy checks, final | local copy | 203/203 |
 | Release archive + App Store export (not uploaded) | this Mac | succeeded, 0 warnings, 0 errors; 1.1 (20); signed Apple Distribution; push production; no test-only switches in the binary; no keys but the public anon keys |
 | Thread Sanitizer | iPhone 17 Pro sim | 37/37 (34 unit, 3 UI), 0 reports |
 | Address Sanitizer | iPhone 17 Pro sim | 38/38 (34 unit, 4 UI incl. the stress test), 0 reports |

@@ -16,11 +16,11 @@ Hard limits: no push, merge, deploy, upload, App Store Connect or production cha
 - [x] 3. Break things: all done (FINAL_REPORT §7): walks 30 min x2 (seeds 20261230, 777), open/close x100, memory,
       TSan 37/37, ASan 38/38, load test, live read-only probes, secrets, iPad, Increase Contrast, AX text.
 - [x] 4. Fix: F1 F2 F5 F8 F9 F10 F12 F18 + build 20, one commit each
-- [~] 5. Retest: final suite #1 from clean at 4048d0e: 70/73, 2 skipped, 1 flake (PagerTests.testSwipeBetweenTabs
+- [x] 5. Retest: final suite #1 from clean at 4048d0e: 70/73, 2 skipped, 1 flake (PagerTests.testSwipeBetweenTabs
       under load; 12/12 PagerTests on two reruns). Release archive + local export: succeeded, 0 warnings. Final
-      suite #2 from clean at 8c6abe4 started 01:46 (fa-final2).
+      suite #2 from clean at 8c6abe4: unit 34/34, UI 37 + 2 skipped, 0 failed. API 203/203.
 - [x] 6. App Review check: guidelines and upcoming requirements read online; App Store Connect read (empty); docs/app-store.md
-- [~] 7. FINAL_REPORT.md: written; final suite #2 and the commit to fill in
+- [x] 7. FINAL_REPORT.md: done
 
 ## Test setup
 
