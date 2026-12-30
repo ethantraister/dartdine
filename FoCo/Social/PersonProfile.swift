@@ -45,7 +45,7 @@ struct PhotoViewer: View {
 
     var body: some View {
         GeometryReader { geo in
-            let side = min(geo.size.width - 48, 400)
+            let side = max(0, min(geo.size.width - 48, 400))   // never negative while the cover is still being laid out
             ZStack {
                 Rectangle().fill(.ultraThinMaterial)
                 Color.black.opacity(0.4)
