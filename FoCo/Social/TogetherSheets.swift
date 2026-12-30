@@ -1,58 +1,6 @@
 import SwiftUI
 import UserNotifications
 
-struct CheckInSheet: View {
-    @Environment(SocialStore.self) private var social
-    @Environment(\.dismiss) private var dismiss
-    @State private var minutes = 45
-    @State private var closedAlert: Date?
-    @Bindable private var presence = PresenceMonitor.shared
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Segments(selection: $minutes, options: [30, 45, 60].map { ($0, "\($0) min") }, label: "Duration")
-                } header: {
-                    Text("For about")
-                }
-                .listRowBackground(Color.surface)
-                Section {
-                    Toggle("Check me in automatically", isOn: $presence.enabled)
-                } footer: {
-                    Text("Checks you in and out when you walk in and leave.")
-                }
-                .listRowBackground(Color.surface)
-                if social.myCheckin != nil {
-                    Section {
-                        Button("I left Foco", role: .destructive) {
-                            Task { await social.checkOut() }
-                            dismiss()
-                        }
-                    }
-                    .listRowBackground(Color.surface)
-                }
-            }
-            .onPage()
-            .navigationTitle("I'm at Foco")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Check in") {
-                        guard FoCoHours.isOpen(at: .now) else { closedAlert = .now; return }
-                        Task { await social.checkIn(minutes: minutes) }
-                        dismiss()
-                    }
-                    .bold()
-                }
-            }
-            .closedAlert($closedAlert)
-        }
-        .presentationDetents([.medium, .large])
-    }
-}
-
 /// Half the screen, but never too short for the times (on an iPhone SE, half cut them off).
 private struct HalfwayDetent: CustomPresentationDetent {
     static func height(in context: Context) -> CGFloat? {

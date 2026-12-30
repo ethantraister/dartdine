@@ -94,6 +94,14 @@ final class MealTimesTests: XCTestCase {
         }
     }
 
+    /// A check-in, by hand or automatic, lasts until the meal ends: at least 30 minutes, at most two hours.
+    func testHowLongACheckInLasts() {
+        XCTAssertEqual(FoCoHours.stayMinutes(at: foco("2026-12-22", 19, 30)), 60, "dinner ends at 8:30")
+        XCTAssertEqual(FoCoHours.stayMinutes(at: foco("2026-12-22", 20, 20)), 30, "at least half an hour")
+        XCTAssertEqual(FoCoHours.stayMinutes(at: foco("2026-12-22", 11, 0)), 120, "at most two hours")
+        XCTAssertEqual(FoCoHours.stayMinutes(at: foco("2026-12-23", 0, 45)), 45, "Late Night ends at 1:30 AM")
+    }
+
     func testFoodAlertTimes() {
         let match = MenuMatch(day: "2026-12-23", meal: .breakfast, keyword: "pancakes", items: [])
         XCTAssertEqual(match.fireDate, foco("2026-12-22", 20, 0), "breakfast alerts come at 8 PM the night before")

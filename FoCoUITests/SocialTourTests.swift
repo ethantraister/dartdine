@@ -195,11 +195,10 @@ final class SocialTourTests: XCTestCase {
         for _ in 0..<3 where !byHand.isHittable { app.swipeUp() }
         byHand.tap()
         if !closedPopupShown() {
-            sleep(1)
-            XCTAssertFalse(app.buttons["Dark side"].exists, "no side to pick")
-            snap("checkin-sheet")
-            app.buttons["Check in"].tap()
+            // Checked in at once: no page asking for how long (TestFlight feedback, build 20).
             sleep(2)
+            XCTAssertFalse(app.navigationBars["I'm at Foco"].exists, "no how-long page")
+            XCTAssertFalse(app.buttons["Dark side"].exists, "no side to pick")
             snap("checked-in")
             XCTAssertTrue(app.staticTexts["You're here"].waitForExistence(timeout: 5))
             XCTAssertFalse(app.buttons["Upstairs"].exists, "and nowhere to pick one after")

@@ -9,13 +9,14 @@ struct TogetherView: View {
     @Environment(SocialStore.self) private var social
     @Environment(\.tabIsActive) private var active
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var showCheckIn = false
+    @Environment(\.openURL) private var openURL
     @State private var showHeading = false
     @State private var showFriends = false
     /// Me is open on top of Foco: the stack it was opened on (see MenuView's).
     @State private var meOpenedOn: Int?
     @State private var closedAlert: Date?
-    /// "I'm already here" in the heading-over sheet: check in once that sheet has closed.
+    /// "I'm already here" in the heading-over sheet: checked in once that sheet has closed, straight away (Ethan: no page
+    /// asking for how long; it lasts until the meal ends, like automatic check-in).
     @State private var checkInNext = false
     /// Set once the first load has settled, so the pins don't all drop in when the app opens.
     @State private var settled = false
@@ -58,11 +59,14 @@ struct TogetherView: View {
                     settled = true
                 }
                 .modifier(HomeMoments(settled: settled, active: active))
-                .sheet(isPresented: $showCheckIn) { CheckInSheet() }
                 .sheet(isPresented: $showHeading, onDismiss: {
                     guard checkInNext else { return }
                     checkInNext = false
-                    if FoCoHours.isOpen(at: .now) { showCheckIn = true } else { closedAlert = .now }
+                    if FoCoHours.isOpen(at: .now) {
+                        Task { await social.checkIn(minutes: FoCoHours.stayMinutes(at: .now)) }
+                    } else {
+                        closedAlert = .now
+                    }
                 }) {
                     HeadingSheet(alreadyHere: showsCheckInByHand ? { checkInNext = true } : nil)
                 }
@@ -141,8 +145,23 @@ struct TogetherView: View {
         }
     }
 
+    /// Under heading over, while automatic check-in isn't on (Ethan): one tap to turn it on, or to fix location access.
+    @ViewBuilder private var autoCheckinSetup: some View {
+        let presence = PresenceMonitor.shared
+        if !noFriends && !presence.isWorking {
+            Button("Set up auto check-in") {
+                if presence.isDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) } else { presence.enabled = true }
+            }
+            .buttonStyle(.quietAction)
+            .accessibilityHint("Checks you in when you walk into Foco during a meal")
+        }
+    }
+
     private var actionBar: some View {
-        actionButton
+        VStack(spacing: Space.xs) {
+            actionButton
+            autoCheckinSetup
+        }
         .padding(.horizontal, Space.page)
         .padding(.top, Space.m)
         // Clear of the bottom bar, which floats over the page.

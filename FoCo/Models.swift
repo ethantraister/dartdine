@@ -255,6 +255,12 @@ enum StationOrder {
 enum FoCoHours {
     static func isOpen(at date: Date) -> Bool { Meal.at(date) != nil }
 
+    /// How long a check-in lasts, by hand or automatic: until the meal ends, but at least 30 minutes and at most two hours.
+    static func stayMinutes(at date: Date) -> Int {
+        guard let serving = Meal.serving(at: date) else { return 30 }
+        return max(30, min(120, Int(serving.ends.timeIntervalSince(date) / 60)))
+    }
+
     /// "Foco is closed at 9:00 PM" / "Late Night starts at 9:30 PM.", for the popup when you pick a closed time.
     static func closedTitle(at date: Date) -> String {
         "Foco is closed at \(date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, timeZone: FoCoCalendar.tz)))"
