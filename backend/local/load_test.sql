@@ -21,6 +21,13 @@ where a.id <> b.id
 on conflict do nothing;
 insert into public.devices (token, user_id)
 select md5(id::text) || md5(id::text), id from public.profiles where email like 'load.%';
+-- Friend bells (migration 022): each student has turned off three friends' bells.
+insert into public.friend_alerts_off (user_id, friend_id)
+select f.requester, f.addressee from public.friendships f
+join public.profiles p on p.id = f.requester and p.email like 'load.%'
+where (hashtext(f.requester::text || f.addressee::text) % 5) = 0
+on conflict do nothing;
+
 -- A month of notifications already sent (the queue is never emptied).
 insert into public.push_queue (sender, kind, recipients, title, body, created_at, sent_at)
 select p.id, (array['going', 'arrival', 'join'])[1 + (random() * 2)::int], array[p.id], 'x', 'y',
@@ -31,6 +38,7 @@ analyze;
 select count(*) as students from public.profiles where email like 'load.%';
 select count(*) as friendships from public.friendships;
 select count(*) as old_notifications from public.push_queue;
+select count(*) as bells_off from public.friend_alerts_off;
 
 -- The rush: 500 check-ins and 200 "heading over" posts, out loud (each one notifies ~30 friends).
 \echo '--- 700 check-ins and heading-over posts at once, each as its own student (with the notification triggers)'
