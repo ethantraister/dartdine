@@ -7,8 +7,11 @@ struct StationRanking: View {
     @Environment(MenuStore.self) private var store
     /// Me's page has its big name on top and a way back to Dine's own order; setup has its own title.
     var onPage = false
+    /// Stations in the saved menus, looked up once when the list opens (it reads every saved dish, which a drag
+    /// shouldn't wait on).
+    @State private var seen: [String] = []
 
-    private var order: [String] { StationOrder.list(saved: prefs.stationOrder, seen: store.stationKeys) }
+    private var order: [String] { StationOrder.list(saved: prefs.stationOrder, seen: seen) }
 
     var body: some View {
         List {
@@ -47,6 +50,7 @@ struct StationRanking: View {
             .listRowBackground(Color.surface)
         }
         .environment(\.editMode, .constant(.active))
+        .onAppear { seen = store.stationKeys }
         .onPage()
         .sensoryFeedback(.selection, trigger: prefs.stationOrder)
         .accessibilityIdentifier("stationRanking")
