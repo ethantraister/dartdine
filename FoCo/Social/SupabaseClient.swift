@@ -318,10 +318,18 @@ enum Keychain {
         var add = query
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        if SecItemAdd(add as CFDictionary, nil) == errSecMissingEntitlement {
-            // Unsigned simulator builds have no keychain; real installs always use it.
+        if SecItemAdd(add as CFDictionary, nil) == errSecMissingEntitlement, onSimulator {
+            // Unsigned simulator builds have no keychain; a phone never keeps the session anywhere else.
             UserDefaults.standard.set(data, forKey: "fallback.\(key)")
         }
+    }
+
+    private static var onSimulator: Bool {
+        #if targetEnvironment(simulator)
+        true
+        #else
+        false
+        #endif
     }
 
     static func load(_ key: String) -> Data? {
@@ -332,6 +340,6 @@ enum Keychain {
                                     kSecMatchLimit as String: kSecMatchLimitOne]
         var result: AnyObject?
         if SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess { return result as? Data }
-        return UserDefaults.standard.data(forKey: "fallback.\(key)")
+        return onSimulator ? UserDefaults.standard.data(forKey: "fallback.\(key)") : nil
     }
 }
