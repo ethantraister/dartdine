@@ -106,8 +106,9 @@ final class PagerTests: XCTestCase {
         XCTAssertTrue(app.textFields["6-digit code"].waitForExistence(timeout: 5))
     }
 
-    /// Rows that slide open to show a button still do: swiping on the row opens it instead of changing tabs.
-    func testRowSwipeActionsStillWork() {
+    /// Sideways swipes on the menu's rows of cards slide the cards, not the tabs; and a dish row on a station's page
+    /// slides nothing open (no swipe for alerts).
+    func testSidewaysSwipesOnTheMenu() {
         signUp()
         app.buttons["tab.Menu"].tap()
         XCTAssertTrue(waitSelected("Menu"))
@@ -152,10 +153,13 @@ final class PagerTests: XCTestCase {
         let row2 = rows.allElementsBoundByIndex.first { $0.isHittable && $0.frame.width > 300 }
         XCTAssertNotNil(row2, "the station's dishes as a list")
         guard let dish = row2 else { return }
+        // No swipe for alerts (TestFlight feedback: unclear); swiping right on a pushed page just goes back.
         dish.swipeRight()
-        XCTAssertTrue(app.buttons["Alert me"].waitForExistence(timeout: 3), "the dish row slid open")
-        snap("dish-row-open")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        sleep(1)
+        XCTAssertFalse(app.buttons["Alert me"].exists, "no alert buttons slide out")
+        XCTAssertFalse(app.buttons["Stop alerts"].exists)
+        snap("dish-row-swiped")
+        if app.navigationBars[station].exists { app.navigationBars.buttons.element(boundBy: 0).tap() }
         XCTAssertTrue(app.descendants(matching: .any)["page.Menu"].waitForExistence(timeout: 3), "back on the menu")
         sleep(1)
 

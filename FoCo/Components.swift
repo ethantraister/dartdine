@@ -99,6 +99,8 @@ struct DietBadges: View {
     }
 }
 
+/// A dish's alert, from holding it (and for VoiceOver, an action). No swipe: TestFlight feedback found swiping for
+/// alerts unclear, and on a row of cards it showed every card's button at once.
 struct WatchSwipe: ViewModifier {
     @Environment(Preferences.self) private var prefs
     let name: String
@@ -106,12 +108,6 @@ struct WatchSwipe: ViewModifier {
     func body(content: Content) -> some View {
         let on = prefs.isWatching(name)
         content
-            .swipeActions(edge: .leading) {
-                Button { Self.toggle(name, prefs) } label: {
-                    Label(on ? "Stop alerts" : "Alert me", systemImage: on ? "bell.slash" : "bell")
-                }
-                .tint(on ? .gray : .dartmouthGreen)
-            }
             .contextMenu {
                 Button { Self.toggle(name, prefs) } label: {
                     Label(on ? "Stop alerts for \(name)" : "Alert me when \(name) is served", systemImage: on ? "bell.slash" : "bell")
@@ -139,12 +135,6 @@ struct CardWatchMenu<Preview: View>: ViewModifier {
     func body(content: Content) -> some View {
         let on = prefs.isWatching(name)
         content
-            .swipeActions(edge: .leading) {
-                Button { WatchSwipe.toggle(name, prefs) } label: {
-                    Label(on ? "Stop alerts" : "Alert me", systemImage: on ? "bell.slash" : "bell")
-                }
-                .tint(on ? .gray : .dartmouthGreen)
-            }
             .contextMenu {
                 Button { WatchSwipe.toggle(name, prefs) } label: {
                     Label(on ? "Stop alerts for \(name)" : "Alert me when \(name) is served", systemImage: on ? "bell.slash" : "bell")
