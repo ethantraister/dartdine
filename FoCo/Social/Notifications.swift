@@ -25,8 +25,7 @@ enum AppTab: Int, CaseIterable {
 
     var selectedIcon: String { icon }
 
-    /// Its name under its icon in the bar: "Dart" and "Dine", the app's name across the bar (and labels make the bar
-    /// wider, which a set width on iOS 26 doesn't).
+    /// What VoiceOver calls it in the bar: the page's name, "Dart" or "Dine".
     var barName: String {
         switch self {
         case .together: "Dart"

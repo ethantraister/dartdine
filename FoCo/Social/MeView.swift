@@ -10,12 +10,12 @@ struct MeButton: View {
         Button(action: action) {
             Group {
                 if social.phase == .ready, let me = social.me {
-                    Avatar(person: me, size: 44)
+                    Avatar(person: me, size: TopBarSize.button)
                 } else {
                     Image(systemName: "person.fill")
-                        .font(.system(size: 18, weight: .medium))
+                        .font(.system(size: 21, weight: .medium))
                         .foregroundStyle(Color.inkSoft)
-                        .frame(width: 44, height: 44)
+                        .frame(width: TopBarSize.button, height: TopBarSize.button)
                         .background(Color.surface, in: .circle)
                 }
             }
@@ -26,6 +26,40 @@ struct MeButton: View {
         .accessibilityLabel("Me")
         .accessibilityHint("Your profile, diet, notifications, and settings")
         .accessibilityIdentifier("openMe")
+    }
+}
+
+/// The row at the top of Dart and Dine, in exactly the same place on both so only the name changes as you swipe
+/// between them (Ethan): your photo on the left, the page's name in the middle, friends on the right. A page's own
+/// buttons sit beside those (Dine: search, and the food-alerts bell). Pinned: it stays put while the page scrolls.
+enum TopBarSize {
+    /// The round buttons and your photo: a little bigger than a plain icon button (Ethan).
+    static let button: CGFloat = 48
+}
+
+struct TopBar<Leading: View, Trailing: View>: View {
+    let title: String
+    let requests: Int
+    let openMe: () -> Void
+    let openFriends: () -> Void
+    @ViewBuilder var leading: Leading
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        ZStack {
+            HStack(spacing: 10) {
+                MeButton(action: openMe)
+                leading
+                Spacer(minLength: Space.m)
+                trailing
+                AddFriendsButton(requests: requests, action: openFriends)
+            }
+            PageName(title)
+        }
+        .padding(.horizontal, Space.page)
+        .frame(height: TopBarSize.button + Space.m * 2)
+        .frame(maxWidth: .infinity)
+        .background(Color.page)
     }
 }
 
@@ -49,7 +83,14 @@ struct AddFriendsButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) { Image(systemName: "person.badge.plus") }
+        Button(action: action) {
+            // A person and a plain plus beside it (no circle around the plus), like the friends icon before it.
+            HStack(alignment: .center, spacing: 1) {
+                Image(systemName: "person")
+                Image(systemName: "plus").font(.system(size: 12, weight: .bold)).offset(y: 3)
+            }
+            .offset(x: 2)
+        }
             .buttonStyle(.iconAction)
             .overlay(alignment: .topTrailing) { CountBadge(count: requests).offset(x: 4, y: -4).allowsHitTesting(false) }
             .accessibilityLabel(requests == 0 ? "Friends" : "Friends, \(requests) new requests")

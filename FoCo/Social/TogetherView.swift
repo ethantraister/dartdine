@@ -32,6 +32,11 @@ struct TogetherView: View {
         NavigationStack {
             page
                 .untitledPage("Foco")
+                // Outside the page's name tag, which would otherwise hide the bar's buttons from VoiceOver.
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    TopBar(title: "Dart", requests: social.incoming.count,
+                           openMe: { meOpenedOn = bar.stackID(.together) }, openFriends: { showFriends = true }) {} trailing: {}
+                }
                 .tabRoot()
                 .refreshable { await social.refreshAll() }
                 .task(id: active) {
@@ -84,17 +89,6 @@ struct TogetherView: View {
 
     private func content(now: Date) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            // You (opens your page), the page's name, and friends.
-            ZStack {
-                HStack {
-                    MeButton { meOpenedOn = bar.stackID(.together) }
-                    Spacer(minLength: Space.m)
-                    AddFriendsButton(requests: social.incoming.count) { showFriends = true }
-                }
-                PageName("Dart")
-            }
-            .padding(.top, Space.s)
-
             let line = headline(now: now)
             Text(line.title)
                 .font(.display)

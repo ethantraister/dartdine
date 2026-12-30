@@ -102,15 +102,17 @@ enum Motion {
 /// `compact` hugs its title instead (for "Try again" and the like).
 struct PrimaryActionStyle: ButtonStyle {
     var compact = false
+    /// In ink instead of green, on a page where nothing else is green (Food alerts' Add).
+    var ink = false
     @Environment(\.isEnabled) private var enabled
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.headline)
-            .foregroundStyle(Color.white)
+            .foregroundStyle(ink ? Color.page : Color.white)
             .padding(.horizontal, Space.l)
             .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 48 : 56)
-            .background(Color.dartmouthDeep.opacity(enabled ? 1 : 0.4), in: .rect(cornerRadius: Radius.control, style: .continuous))
+            .background((ink ? Color.ink : Color.dartmouthDeep).opacity(enabled ? 1 : 0.4), in: .rect(cornerRadius: Radius.control, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: Radius.control, style: .continuous).fill(.black.opacity(configuration.isPressed ? 0.14 : 0)))
             .scaleEffect(configuration.isPressed ? 0.98 : 1)
             .animation(Motion.quick, value: configuration.isPressed)
@@ -190,9 +192,9 @@ struct QuietActionStyle: ButtonStyle {
 struct IconActionStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.system(size: 18, weight: .medium))
+            .font(.system(size: 21, weight: .medium))
             .foregroundStyle(Color.ink)
-            .frame(width: 44, height: 44)
+            .frame(width: TopBarSize.button, height: TopBarSize.button)
             .background(Color.surface, in: .circle)
             .overlay(Circle().strokeBorder(Color.hairline, lineWidth: 1.5))
             .opacity(configuration.isPressed ? 0.6 : 1)
@@ -203,6 +205,7 @@ struct IconActionStyle: ButtonStyle {
 extension ButtonStyle where Self == PrimaryActionStyle {
     static var primaryAction: PrimaryActionStyle { PrimaryActionStyle() }
     static var primaryCompact: PrimaryActionStyle { PrimaryActionStyle(compact: true) }
+    static var inkCompact: PrimaryActionStyle { PrimaryActionStyle(compact: true, ink: true) }
 }
 
 extension ButtonStyle where Self == CardPressStyle {

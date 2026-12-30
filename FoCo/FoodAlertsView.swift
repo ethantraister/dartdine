@@ -33,7 +33,7 @@ struct FoodAlertsView: View {
                         .submitLabel(.done)
                         .onSubmit { add(draft) }
                     Button("Add") { add(draft) }
-                        .buttonStyle(.primaryCompact)
+                        .buttonStyle(.inkCompact)
                         .disabled(draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 if !prefs.watches.isEmpty {

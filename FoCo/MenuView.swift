@@ -65,6 +65,8 @@ struct MenuView: View {
         NavigationStack {
             menuList
                 .untitledPage("Menu")
+                // Outside the page's name tag, which would otherwise hide the bar's buttons from VoiceOver.
+                .safeAreaInset(edge: .top, spacing: 0) { topBar }
                 .navigationDestination(isPresented: $showAlerts) { FoodAlertsView() }
                 .navigationDestination(isPresented: Binding(get: { meOpenedOn == bar.stackID(.menu) },
                                                             set: { if !$0 { meOpenedOn = nil } })) { MeView() }
@@ -79,6 +81,43 @@ struct MenuView: View {
         .onChange(of: bar.stackID(.menu)) { showAlerts = false; meOpenedOn = nil }
     }
 
+    /// Dine's top: the same bar as Dart's (your photo, the name, friends) with search and the food-alerts bell
+    /// beside them. Search opens its field in the bar's place.
+    @ViewBuilder private var topBar: some View {
+        Group {
+            if searchOpen || !query.isEmpty {
+                SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
+                    .padding(.horizontal, Space.page)
+                    .frame(height: TopBarSize.button + Space.m * 2)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.page)
+                    .transition(.opacity)
+            } else {
+                TopBar(title: "Dine", requests: socialStore.incoming.count,
+                       openMe: { meOpenedOn = bar.stackID(.menu) },
+                       openFriends: { if socialStore.phase == .ready { showFriends = true } else { signingIn = true } }) {
+                    Button { openSearch() } label: { Image(systemName: "magnifyingglass") }
+                        .buttonStyle(.iconAction)
+                        .accessibilityLabel("Search this week")
+                        .accessibilityIdentifier("openSearch")
+                } trailing: {
+                    Button { showAlerts = true } label: {
+                        Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
+                            .contentTransition(.symbolEffect(.replace))
+                    }
+                    .buttonStyle(.iconAction)
+                    .accessibilityLabel("Food alerts")
+                    .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(Motion.quick, value: searchOpen || !query.isEmpty)
+        .onChange(of: searchFocused) { _, focused in
+            if !focused && query.isEmpty { searchOpen = false }
+        }
+    }
+
     private func openSearch() {
         searchOpen = true
         Task {
@@ -89,47 +128,8 @@ struct MenuView: View {
 
     private var menuList: some View {
         List {
-            // Search, day, and meal at the top, on the page rather than in a card.
+            // Day and meal at the top, on the page rather than in a card.
             Section {
-                // You and search on the left, the page's name, food alerts and friends on the right (the same
-                // round buttons as on Dart). Search opens its field in place of all that.
-                Group {
-                    if searchOpen || !query.isEmpty {
-                        SearchField(text: $query, focused: $searchFocused, prompt: "Search this week — steak, sushi…", id: "menuSearch")
-                            .transition(.opacity)
-                    } else {
-                        ZStack {
-                            HStack(spacing: 10) {
-                                MeButton { meOpenedOn = bar.stackID(.menu) }
-                                Button { openSearch() } label: { Image(systemName: "magnifyingglass") }
-                                    .buttonStyle(.iconAction)
-                                    .accessibilityLabel("Search this week")
-                                    .accessibilityIdentifier("openSearch")
-                                Spacer(minLength: Space.m)
-                                Button { showAlerts = true } label: {
-                                    Image(systemName: prefs.watches.isEmpty ? "bell" : "bell.badge")
-                                        .contentTransition(.symbolEffect(.replace))
-                                }
-                                .buttonStyle(.iconAction)
-                                .accessibilityLabel("Food alerts")
-                                .accessibilityValue(prefs.watches.isEmpty ? "" : "Following \(prefs.watches.count)")
-                                AddFriendsButton(requests: socialStore.incoming.count) {
-                                    if socialStore.phase == .ready { showFriends = true } else { signingIn = true }
-                                }
-                            }
-                            PageName("Dine")
-                        }
-                        .transition(.opacity)
-                    }
-                }
-                .animation(Motion.quick, value: searchOpen || !query.isEmpty)
-                .padding(.top, Space.s)
-                .padding(.bottom, 16)
-                .padding(.horizontal, Space.page)
-                .listRowInsets(EdgeInsets())
-                .onChange(of: searchFocused) { _, focused in
-                    if !focused && query.isEmpty { searchOpen = false }
-                }
                 if !searching {
                     VStack(spacing: 6) {
                         DayStrip(selection: $date, inset: Space.page)
@@ -152,6 +152,7 @@ struct MenuView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .contentMargins(.top, 4, for: .scrollContent)
         .onPage()
         .scrollDismissesKeyboard(.immediately)
         .refreshable { await store.load(date: date, meal: meal, force: true) }

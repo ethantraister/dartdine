@@ -33,8 +33,9 @@ struct SystemTabBar: UIViewRepresentable {
     }
 
     private func item(_ tab: AppTab) -> UITabBarItem {
-        let size = UIImage.SymbolConfiguration(pointSize: 21, weight: .regular)
-        let item = UITabBarItem(title: tab.barName, image: UIImage(systemName: tab.icon, withConfiguration: size),
+        // A bit bigger than the system's own size (Ethan); no names under them.
+        let size = UIImage.SymbolConfiguration(pointSize: 24, weight: .regular)
+        let item = UITabBarItem(title: nil, image: UIImage(systemName: tab.icon, withConfiguration: size),
                                 selectedImage: UIImage(systemName: tab.selectedIcon, withConfiguration: size))
         item.tag = tab.rawValue
         item.accessibilityLabel = tab.barName
