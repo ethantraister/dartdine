@@ -129,9 +129,9 @@ One commit each, on `final-audit`. Full list with file and line: `docs/final-aud
 | Address Sanitizer | iPhone 17 Pro sim | 38/38 (34 unit, 4 UI incl. the stress test), 0 reports |
 | Random walk, seed **20261230**, 30 min | iPhone 17 Pro Max | 664 steps, app running throughout (25 steps skipped: their starting point wasn't on screen) |
 | Random walk, seed **777** | iPhone SE (3rd gen) | 164 steps, then stopped on a test artifact (a tap during iOS's open animation; regression test `MeAfterAwayTests` added) |
-| Random walk, seed **777**, 30 min | iPhone 17 Pro | ⏳ (first try: 336 steps, stopped on a test artifact, a card under the bar) |
-| Open and close every screen ×100 (a dish, Food alerts, search, My diet, Notifications, Settings, Friends) | iPhone SE | ⏳ |
-| Memory | sampled from the Mac every 15 s | open/close: 361 MB average early, 352 MB later, peak 378 (flat). 30-min walk: 315 → 356 MB average, peak 425, as it loaded every day's and meal's menu (cached data); no climb in the controlled test |
+| Random walk, seed **777**, 30 min | iPhone 17 Pro | 669 steps in 30.4 min, app running throughout (31 skipped). The first try stopped at step 336 on a test artifact (a card slid under the bar before the tap); the walk now checks first |
+| Open and close every screen ×100 (a dish, Food alerts, search, My diet, Notifications, Settings, Friends) | iPhone SE | 100/100 rounds (700 opens), 0 failures, 61 min |
+| Memory | sampled from the Mac every 15 s | open/close (1 hour, 239 samples): 357 MB average in the first quarter, 336 in the middle, 294 in the last, peak 378: it levels off and falls, no leak. 30-min walk: 315 → 356 MB average, peak 425, as it loaded every day's and meal's menu (cached data) |
 | Lunch rush, local copy | 4,000 students, 86,389 friendships, 48,281 old notifications | 700 check-ins at once at 11 ms each with notifications; who's at Foco 75 ms; friends 2 ms; search 16 ms; one check-in per person (no duplicates) |
 | Live project, read-only | Supabase | RLS on all 22 tables; emails unreadable; signed-out calls refused; helpers' schema not exposed; review account ready |
 
