@@ -177,21 +177,46 @@ struct MenuView: View {
         }
     }
 
-    /// Your diet in the menu's tile: what it keeps to ("Vegetarian only"), and a switch to show everything for now.
+    /// Your diet in the menu's tile (Ethan: not a switch). One tap sets it aside or puts it back; the pill on the
+    /// right says what it's doing: how many of this meal's dishes it hides, or "Use my diet" while everything shows.
     private var dietRow: some View {
-        Toggle(isOn: Binding(get: { !prefs.filtersPaused },
-                             set: { on in withAnimation(Motion.quick) { prefs.filtersPaused = !on } })) {
+        let on = !prefs.filtersPaused
+        let hidden = (allItems ?? []).filter { !prefs.fitsDiet($0) }.count
+        return Button {
+            withAnimation(Motion.quick) { prefs.filtersPaused.toggle() }
+        } label: {
             HStack(spacing: Space.m) {
-                Image(systemName: "carrot").foregroundStyle(Color.ink).frame(width: 24).accessibilityHidden(true)
-                Text(prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst())
+                Image(systemName: "carrot").foregroundStyle(on ? Color.ink : Color.inkSoft).frame(width: 24)
+                    .accessibilityHidden(true)
+                Text(on ? prefs.filterSummary.prefix(1).uppercased() + prefs.filterSummary.dropFirst() : "Showing everything")
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(Color.ink)
+                    .foregroundStyle(on ? Color.ink : Color.inkSoft)
                     .lineLimit(2)
+                    .contentTransition(.opacity)
+                Spacer(minLength: Space.s)
+                Group {
+                    if on {
+                        Text(hidden == 1 ? "1 hidden" : "\(hidden) hidden")
+                            .foregroundStyle(Color.inkSoft)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .overlay(Capsule().strokeBorder(Color.hairline, lineWidth: 1.5))
+                    } else {
+                        Text("Use my diet")
+                            .foregroundStyle(Color.page)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Color.ink, in: .capsule)
+                    }
+                }
+                .font(.caption.weight(.semibold))
+                .fixedSize()
             }
+            .contentShape(.rect)
         }
-        .tint(.dartmouthGreen)
-        .accessibilityLabel("Filter for my diet: \(prefs.filterSummary)")
-        .accessibilityIdentifier("dietSwitch")
+        .buttonStyle(.plain)
+        .sensoryFeedback(.selection, trigger: prefs.filtersPaused)
+        .accessibilityLabel(on ? "Filtered for your diet: \(prefs.filterSummary), \(hidden) hidden" : "Showing everything")
+        .accessibilityHint(on ? "Shows every dish" : "Filters the menu for your diet again")
+        .accessibilityIdentifier("dietRow")
     }
 
     @ViewBuilder private var content: some View {
@@ -214,7 +239,7 @@ struct MenuView: View {
                     if prefs.hasFilters { dietRow }
                     if let foodsLine {
                         HStack(spacing: Space.m) {
-                            Image(systemName: "bell.fill").foregroundStyle(Color.dartmouthGreen).frame(width: 24).accessibilityHidden(true)
+                            Image(systemName: "bell.fill").foregroundStyle(Color.ink).frame(width: 24).accessibilityHidden(true)
                             Text(foodsLine).font(.subheadline.weight(.semibold)).foregroundStyle(Color.ink)
                         }
                         .accessibilityElement(children: .combine)

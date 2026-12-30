@@ -303,6 +303,11 @@ final class Preferences {
 
     func allows(_ item: FoodItem) -> Bool {
         guard filtering else { return true }
+        return fitsDiet(item)
+    }
+
+    /// Whether a dish fits your diet, even while the filter is set aside ("Showing everything").
+    func fitsDiet(_ item: FoodItem) -> Bool {
         var tags = item.tags
         if tags.contains("vegan") { tags.insert("vegetarian") }
         return avoid.isDisjoint(with: tags) && require.isSubset(of: tags)

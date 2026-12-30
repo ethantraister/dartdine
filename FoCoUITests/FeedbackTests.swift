@@ -305,23 +305,23 @@ final class FeedbackTests: XCTestCase {
         app.buttons["Vegetarian"].tap()
         app.navigationBars.buttons.element(boundBy: 0).tap()
         tab("Menu")
-        // Your diet is a row in the tile under the day and meal (not a line squeezed under the picker), with a
-        // switch to show everything.
-        let diet = app.switches["dietSwitch"]
+        // Your diet is a row in the tile under the day and meal (not a line squeezed under the picker): one tap
+        // sets it aside, and its pill says what it's doing.
+        let diet = app.buttons["dietRow"]
         XCTAssertTrue(diet.waitForExistence(timeout: 5), "the menu says what it's keeping to")
-        XCTAssertEqual(diet.label, "Filter for my diet: Vegetarian only")
+        XCTAssertTrue(diet.label.hasPrefix("Filtered for your diet: Vegetarian only, "), diet.label)
+        XCTAssertTrue(diet.label.hasSuffix(" hidden"), "and how many dishes it hides")
         sleep(2)
         snap("diet-tile")
         let picker = app.segmentedControls.firstMatch
         XCTAssertGreaterThan(diet.frame.minY - picker.frame.maxY, 14, "with room under the picker")
-        XCTAssertEqual(diet.value as? String, "1", "on")
-        diet.switches.firstMatch.exists ? diet.switches.firstMatch.tap() : diet.tap()
-        XCTAssertTrue(diet.waitForExistence(timeout: 3))
+        diet.tap()
         sleep(1)
-        XCTAssertEqual(diet.value as? String, "0", "one tap shows everything")
+        XCTAssertEqual(app.buttons["dietRow"].label, "Showing everything", "one tap shows everything")
+        XCTAssertTrue(app.staticTexts["Use my diet"].exists, "with a way back")
         snap("diet-tile-off")
-        diet.switches.firstMatch.exists ? diet.switches.firstMatch.tap() : diet.tap()
+        app.buttons["dietRow"].tap()
         sleep(1)
-        XCTAssertEqual(diet.value as? String, "1", "and another filters again")
+        XCTAssertTrue(app.buttons["dietRow"].label.hasPrefix("Filtered for your diet"), "and another filters again")
     }
 }
