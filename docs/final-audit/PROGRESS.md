@@ -13,9 +13,11 @@ Hard limits: no push, merge, deploy, upload, App Store Connect or production cha
       0 failed, 26 min. Warnings: SwiftUI "Invalid frame dimension (negative or non-finite)" in the design tour (F18),
       AppIntents metadata note. API/privacy tests 203/203 (run after migration 021 was applied locally).
 - [ ] 2. Read every first-party file (AUDIT.md checklist), map features, list findings
-- [ ] 3. Break things: state, network, input, dining data/time, display/a11y, stress (random walk 30 min, 100x
-      screens, memory), ASan, TSan, local backend load test, security
-- [ ] 4. Fix (one commit each, test per fix)
+- [~] 3. Break things. Done: feed vs labels (F1), live access rules probed signed out, secrets in history (none),
+      local load test (F23), TSan 37/37 0 reports, iPad + Increase Contrast + AX text by hand, walk SE (164 steps,
+      stopped on a test artifact, MeAfterAwayTests). Running at 00:47: walk Pro Max 30 min (seed 20261230), open/close
+      x100 on SE with memory sampling (memory-2.csv), ASan on DD-Widget. Next: walk 30 min on DD-Widget.
+- [x] 4. Fix: F1 F2 F5 F8 F9 F10 F12 F18 + build 20, one commit each
 - [ ] 5. Retest from zero; full suite from clean; Release build and local archive (no upload)
 - [ ] 6. App Review check (guidelines read online), review notes, listing gaps
 - [ ] 7. FINAL_REPORT.md
