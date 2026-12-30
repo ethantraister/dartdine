@@ -109,7 +109,7 @@ Severity: blocker, high, medium, low. "Ran" = reproduced or verified by running 
 | F8 | low | `SupabaseClient.swift:319` | The keychain's UserDefaults fallback (for unsigned simulator builds) isn't limited to the simulator. Never hit on a signed device. Read. | fix |
 | F9 | info | live DB | `push_join_cancelled()` (migration 020) is executable through the API; it's a trigger function, which Postgres won't run outside a trigger. Ran: advisor + query. | migration file, optional |
 | F10 | low | comments | Stale comments: swipe for alerts (`MenuView.swift:620`), sides (`TogetherView.swift:3,241`), three tabs (`Notifications.swift:5`). | fix |
-| F11 | low | build settings | `NSLocalNetworkUsageDescription` ("the test server on your Mac") ships in Release; never shown there. | known |
+| F11 | none | build settings | `NSLocalNetworkUsageDescription` is Debug-only: not in the exported Release Info.plist (checked). | not an issue |
 | F12 | low | `PrivacyInfo.xcprivacy`, App Store privacy label | Check-ins tell the server you're at Foco (coarse location) but location isn't declared. | fix manifest; Ethan updates label |
 | F13 | low | `TogetherSheets.swift:270` | Friend search offline says "No one by that name has joined yet." | known |
 | F14 | low | `Models.swift:157` | TestFlight feedback asked to drop Alcohol ("no alcohol served"); the feed labels 268 dishes with alcohol (cooking wine, extracts). Kept. | Ethan decides |

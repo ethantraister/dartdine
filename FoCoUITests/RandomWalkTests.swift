@@ -76,7 +76,10 @@ final class RandomWalkTests: XCTestCase {
         case "dish":
             let dishes = app.buttons.matching(NSPredicate(format: "label CONTAINS ' station'")).allElementsBoundByIndex.filter(onScreen)
             guard !dishes.isEmpty else { return }
-            dishes[pick(dishes.count)].tap()
+            // A card can slide under the bar between finding it and tapping it.
+            let dish = dishes[pick(dishes.count)]
+            guard dish.isHittable else { log.append("   (card not tappable; skipped)"); return }
+            dish.tap()
             usleep(400_000)
             if pick(3) == 0 { app.swipeUp() }
             back()
