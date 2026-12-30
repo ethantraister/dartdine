@@ -69,7 +69,14 @@ struct MenuView: View {
         case station(Station)
         case saladBar([FoodItem])
 
-        var id: String { "\(title)|\(rankKey)" }
+        /// By kind as well as name, so a station Dining might one day call "Desserts" or "Salad Bar" can't share an id.
+        var id: String {
+            switch self {
+            case .desserts: "desserts"
+            case .station(let station): "station|\(station.name)"
+            case .saladBar: "saladBar"
+            }
+        }
         var title: String {
             switch self {
             case .desserts: "Desserts"
