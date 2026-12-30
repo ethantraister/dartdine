@@ -15,8 +15,8 @@ one person in fall 2026. Version 1.1, iOS 26 and later.
 **Engineering highlights**
 
 - **Privacy lives in the database, not the app.** Row-level-security policies decide who can see a check-in or a
-  profile (friends, or close friends; blocks both ways). 19 migrations, all in `backend/migrations/`.
-- **Tested against the real schema:** 200 API and privacy checks run against a local Postgres + PostgREST stand-in,
+  profile (friends only; blocks both ways). 21 migrations, all in `backend/migrations/`.
+- **Tested against the real schema:** 203 API and privacy checks run against a local Postgres + PostgREST stand-in,
   plus unit tests of the app's logic and UI tests of every flow (accessibility audit, dark mode, the largest text
   size, the smallest iPhone, notification taps, a stress run).
 - **Push notifications** through APNs from a Supabase Edge Function, fed by a notification queue only the server can
@@ -30,9 +30,8 @@ one person in fall 2026. Version 1.1, iOS 26 and later.
 
 **Foco** (the first tab when you're signed in). The meal that's on and until when, and Foco as one room: friends
 inside are pins under "Here now", and friends heading over wait at the door under "On their way". Tap a friend for a
-small bubble (when they got there and where they're sitting, or when they'll arrive) and "I'm coming"; tap their name
-in it for their page. "I'm heading over" posts when you'll arrive (15 min, 30 min, 1 hour, or a time you pick) and
-which side you'll sit on. Checking in is automatic if you turn it on; otherwise "I'm already here" is in the same
+small bubble (when they got there, or when they'll arrive) and "I'm coming"; tap their name
+in it for their page. "I'm heading over" posts when you'll arrive (15 min, 30 min, 1 hour, or a time you pick). Checking in is automatic if you turn it on; otherwise "I'm already here" is in the same
 screen as heading over.
 
 **Menu.** The next seven days, Breakfast · Lunch · Dinner · Late Night, desserts first, then each station's dishes in
@@ -51,7 +50,7 @@ signs you out. Foco is open 7:30 AM–8:30 PM and 9:30 PM–1:30 AM; heading ove
 | Folder | What's in it |
 |---|---|
 | `FoCo/` | The app (the folder keeps the app's first name). `Theme.swift` is the design system: every color, font, spacing and button. `MenuView.swift`, `Stores.swift` (the menu, saved menus, diet preferences) and `NutrisliceAPI.swift` are the menu; `Models.swift` has meals, hours and dishes. |
-| `FoCo/Social/` | Everything with friends. `TogetherView.swift` is the Foco tab, `TogetherSheets.swift` its sheets, `SocialStore.swift` the state, `SupabaseClient.swift` the server calls, `PresenceMonitor.swift` automatic check-in, `MeView.swift` the Me tab, `PersonProfile.swift` a person's page. |
+| `FoCo/Social/` | Everything with friends. `TogetherView.swift` is the Foco tab, `TogetherSheets.swift` its sheets, `SocialStore.swift` the state, `SupabaseClient.swift` the server calls, `PresenceMonitor.swift` automatic check-in, `MeView.swift` Me (opened from your photo), `PersonProfile.swift` a person's page. |
 | `FoCoTests/` | Unit tests: meal times and hours, the menu's rules, the Foco tab's wording. |
 | `FoCoUITests/` | UI tests of every flow, run against the local test server. |
 | `backend/` | `schema.sql` (the whole database), `storage.sql`, `migrations/`, and `local/`: the test server, its demo data, and the API tests. |
@@ -79,7 +78,7 @@ any `name@dartmouth.edu`; the code is **123456**. Ctrl-C stops the server.
 ## Tests
 
 ```sh
-# API and privacy rules (200 checks), while the test server is up
+# API and privacy rules (203 checks), while the test server is up
 ~/FoCoSocial-devtools/venv/bin/python backend/local/test_api.py <server log file>
 
 # Unit and UI tests (the scheme runs both; UI tests need the test server)
