@@ -150,7 +150,9 @@ struct TogetherView: View {
         let presence = PresenceMonitor.shared
         if !noFriends && !presence.isWorking {
             Button("Set up auto check-in") {
-                if presence.isDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) } else { presence.enabled = true }
+                // Location already off for the app: iOS won't ask again, so Settings opens on this same tap.
+                presence.enabled = true
+                if presence.isDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) }
             }
             .buttonStyle(.quietAction)
             .accessibilityHint("Checks you in when you walk into Foco during a meal")
