@@ -119,12 +119,62 @@ One commit each, on `final-audit`. Full list with file and line: `docs/final-aud
 
 ## 7. Test results
 
-⏳
+| Run | Where | Result |
+|---|---|---|
+| Baseline, clean build, at `pre-final-audit` | iPhone 17 Pro Max sim, iOS 26.5 | unit 31/31; UI 34 passed, 2 skipped (opt-in), 0 failed; warnings: "Invalid frame dimension" (F18) |
+| API and privacy checks | local Postgres + PostgREST | 203/203 |
+| Final suite, clean build, at ⏳ | iPhone 17 Pro Max sim | ⏳ |
+| Release archive + App Store export (not uploaded) | this Mac | succeeded, 0 warnings, 0 errors; 1.1 (20); signed Apple Distribution; push production; no test-only switches in the binary; no keys but the public anon keys |
+| Thread Sanitizer | iPhone 17 Pro sim | 37/37 (34 unit, 3 UI), 0 reports |
+| Address Sanitizer | iPhone 17 Pro sim | 38/38 (34 unit, 4 UI incl. the stress test), 0 reports |
+| Random walk, seed **20261230**, 30 min | iPhone 17 Pro Max | 664 steps, app running throughout (25 steps skipped: their starting point wasn't on screen) |
+| Random walk, seed **777** | iPhone SE (3rd gen) | 164 steps, then stopped on a test artifact (a tap during iOS's open animation; regression test `MeAfterAwayTests` added) |
+| Random walk, seed **777**, 30 min | iPhone 17 Pro | ⏳ (first try: 336 steps, stopped on a test artifact, a card under the bar) |
+| Open and close every screen ×100 (a dish, Food alerts, search, My diet, Notifications, Settings, Friends) | iPhone SE | ⏳ |
+| Memory | sampled from the Mac every 15 s | open/close: 361 MB average early, 352 MB later, peak 378 (flat). 30-min walk: 315 → 356 MB average, peak 425, as it loaded every day's and meal's menu (cached data); no climb in the controlled test |
+| Lunch rush, local copy | 4,000 students, 86,389 friendships, 48,281 old notifications | 700 check-ins at once at 11 ms each with notifications; who's at Foco 75 ms; friends 2 ms; search 16 ms; one check-in per person (no duplicates) |
+| Live project, read-only | Supabase | RLS on all 22 tables; emails unreadable; signed-out calls refused; helpers' schema not exposed; review account ready |
+
+Replay a walk: `TEST_RUNNER_WALK_SEED=<seed> TEST_RUNNER_WALK_MINUTES=30 xcodebuild test … -only-testing:FoCoUITests/RandomWalkTests`
+(each run logs its steps to `walk-<seed>.log` in the screenshots folder).
+
 
 ## 8. What I couldn't test
 
-⏳
+- **Couldn't (needs a phone or a person):** push notifications arriving and opening the app (`NotificationTapTests`
+  needs a push sent by hand); automatic check-in by walking into Foco (`testAutoCheckIn` runs only during a meal; it
+  was 4 AM in Hanover); the camera; the widget on a real Home Screen; a real Dartmouth inbox getting the code; App
+  Review's iPad (simulated only); real cellular and slow networks (offline and 429 were simulated; 500s and malformed
+  replies on the social side were read in the code, not run).
+- **Couldn't (outside my reach tonight, by your rules):** anything in App Store Connect (read only), the live
+  database (read only), Supabase Auth settings (hooks on, email rate limits: not readable by SQL), the site deploy,
+  signing in as `focoreview` (the password is yours).
+- **Read only, not run:** Reduce Motion and Reduce Transparency (the code switches animations to fades), daylight-saving
+  nights at 1 AM in November (Late Night's hour happens twice; the app follows the clock).
+- **Not tested at all:** an upgrade from an App Store build (there isn't one; TestFlight builds 18–19 upgrade the same
+  saved data, which the menu cache and keychain code handle by name).
+
 
 ## 9. 15 minutes on a real iPhone (riskiest first)
 
-⏳
+With build 1.1 (20) from TestFlight, on your phone (and a friend's for steps 5–6):
+
+1. **Sign-in code (riskiest):** delete the app, install, open Dart, sign in with your NetID. The code reaches your
+   Dartmouth inbox, not Junk, within a minute.
+2. **Peanuts:** Me → My diet: Peanuts is a choice, and the note says only tree nuts aren't labeled. Find a dish with
+   peanuts: search "pad thai" for Five Vegetable Pad Thai (dinner, Tue Jan 5); its page says "Contains peanuts, soy…".
+   Pick Peanuts: it's gone from that dinner.
+3. **Not labeled:** with Dairy picked, a dish without labels says "Not labeled", never looks safe.
+4. **The menu now:** it opens on the meal being served (or next), by Hanover time; switch days and meals quickly.
+5. **Heading over:** post a time; your friend's phone gets "… is going to Foco", taps it, and the app opens on Dart.
+   Then "Not going": they get "… isn't coming" only if they'd tapped I'm coming.
+6. **Automatic check-in:** Me → Settings → on, allow Always. Walk into Foco during a meal: your friend sees your pin, and
+   nobody gets a notification for it.
+7. **Leave and come back:** close heading over and go to the Home Screen at once; come back, tap your photo: Me opens.
+8. **Photo:** Me → the camera → Take photo: the prompt says "Take a profile picture."; it shows at once.
+9. **Report and block:** a friend's page → ⋯ → Report opens an email to support@dartdine.com; Block hides them.
+10. **Widget:** add the 2x2 widget; a friend at Foco shows; tap it and the app opens on Dart.
+11. **Privacy link:** Me → Settings → Privacy policy (after the deploy): no close friends, sides, or Resend.
+12. **Delete account** on a spare account: it's gone, and signing back in starts over.
+13. **Dark mode and the largest text:** nothing cut off on Dart, Dine, a dish, or Settings.
+
