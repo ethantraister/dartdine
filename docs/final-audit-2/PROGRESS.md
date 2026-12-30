@@ -9,11 +9,12 @@ After it, Ethan asked for a TestFlight upload (build 21): merge to main, push, a
 
 - [x] 1a. Starting point: `stations-and-bells` = main (06ee9d5) + stations ranking, friend bells, the three build-20
       feedback fixes, the day strip. Migration 022 is already live (Ethan ran it 30 Dec; verified by query).
-- [ ] 1b. Baseline at 1866b60: clean build, full suite (started 12:07), API tests
-- [ ] 2. Read every changed file in full (AUDIT.md); unchanged files carried from audit 1
-- [ ] 3. Break things: walk 30 min x2 (now with stations and bells), open/close x100 (with Stations), memory, TSan,
+- [x] 1b. Baseline at 1866b60 (ran, clean build, Pro Max): unit 37/37; UI 43 passed, 1 skipped (push tap), 0 failed;
+      warnings: AppIntents note only. API 211/211 (local).
+- [x] 2. Read every changed file in full (AUDIT.md); findings A2-F1..F5
+- [~] 3. Break things (TSan done: 0 reports; load test with bells done; live probes done; walks seeds 31122026 Pro Max + 4242 SE and open/close x100 on the 17 Pro started 12:42; ASan next): walk 30 min x2 (now with stations and bells), open/close x100 (with Stations), memory, TSan,
       ASan, load test with bells, live probes of the new table, secrets
-- [ ] 4. Fix (one commit each)
+- [x] 4. Fix: A2-F1 1d3ad97, A2-F2 34aad3d, A2-F3 afa91d1; test fix 5a78c6e
 - [ ] 5. Final suite from clean, Release archive, local export
 - [ ] 6. App Review check for what changed (screenshots, listing, privacy label, notes)
 - [ ] 7. FINAL_REPORT.md, then TestFlight (Ethan's word: "then push to test flight")
