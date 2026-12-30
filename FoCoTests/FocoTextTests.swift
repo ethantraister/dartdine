@@ -24,6 +24,17 @@ final class FocoTextTests: XCTestCase {
         XCTAssertEqual(HeadingSheet.fiveMinuteMark(after: onTheMark), onTheMark, "already on a five-minute mark")
     }
 
+    /// The server's errors, in words: a name over 40 characters used to show Postgres's own message.
+    func testServerErrorsInWords() {
+        func message(_ raw: String) -> String {
+            SupabaseClient.message(from: try! JSONSerialization.data(withJSONObject: ["message": raw]), status: 400)
+        }
+        XCTAssertEqual(message("new row for relation \"profiles\" violates check constraint \"profiles_name_check\""),
+                       "Use a name of 40 characters or fewer.")
+        XCTAssertEqual(message("Token has expired or is invalid"), "That code didn't work. Check it or send a new one.")
+        XCTAssertEqual(SupabaseClient.message(from: Data(), status: 503), "Something went wrong (503).")
+    }
+
     func testClassYears() {
         XCTAssertEqual(ClassYear.picked(nil), 2030, "no year picks the newest class")
         XCTAssertEqual(ClassYear.picked(2026), 2027, "an older year shows as the oldest class on campus")

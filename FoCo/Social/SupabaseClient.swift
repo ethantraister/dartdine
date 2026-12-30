@@ -238,7 +238,7 @@ final class SupabaseClient {
         return data
     }
 
-    private static func message(from data: Data, status: Int) -> String {
+    static func message(from data: Data, status: Int) -> String {
         let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
         let raw = (obj?["message"] ?? obj?["msg"] ?? obj?["error_description"]) as? String ?? "Something went wrong (\(status))."
         if raw.contains("Invalid login credentials") { return "That password didn't work." }
@@ -246,6 +246,8 @@ final class SupabaseClient {
         if raw.contains("row-level security") { return "You don't have permission to do that." }
         if raw.contains("duplicate key") || raw.contains("friendships_one_per_pair") { return "That's already done." }
         if raw.contains("expired or is invalid") { return "That code didn't work. Check it or send a new one." }
+        // The database keeps names to 40 characters.
+        if raw.contains("profiles_name_check") { return "Use a name of 40 characters or fewer." }
         return raw
     }
 
