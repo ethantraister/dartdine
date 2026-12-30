@@ -1,0 +1,123 @@
+# Final audit 2: files and findings
+
+Audit 1 (docs/final-audit/AUDIT.md) read every file at `06ee9d5`. Files changed since are read again in full here;
+the rest carry audit 1's reading (unchanged).
+
+## Changed since build 20 (read in full)
+
+- [x] `FoCo/Components.swift` (345 lines)
+- [x] `FoCo/MenuView.swift` (629 lines)
+- [x] `FoCo/Models.swift` (333 lines)
+- [x] `FoCo/OnboardingView.swift` (136 lines)
+- [x] `FoCo/Social/MeView.swift` (485 lines)
+- [x] `FoCo/Social/PresenceMonitor.swift` (164 lines)
+- [x] `FoCo/Social/SocialStore.swift` (659 lines)
+- [x] `FoCo/Social/TogetherSheets.swift` (450 lines)
+- [x] `FoCo/Social/TogetherView.swift` (612 lines)
+- [x] `FoCo/StationsView.swift` (72 lines)
+- [x] `FoCo/Stores.swift` (366 lines)
+- [x] `FoCo/Theme.swift` (416 lines)
+- [x] `FoCoTests/MealTimesTests.swift` (111 lines)
+- [x] `FoCoTests/MenuLogicTests.swift` (182 lines)
+- [x] `FoCoUITests/FeedbackBuild20Tests.swift` (137 lines)
+- [x] `FoCoUITests/NotificationTapTests.swift` (47 lines)
+- [x] `FoCoUITests/SocialTourTests.swift` (682 lines)
+- [x] `FoCoUITests/StationsAndBellsTests.swift` (122 lines)
+- [x] `FoCoUITests/TourTests.swift` (205 lines)
+- [x] `backend/local/test_api.py` (731 lines)
+- [x] `backend/migrations/022_friend_bells.sql` (73 lines)
+- [x] `backend/schema.sql` (1418 lines)
+- [x] `docs/app-store.md` (90 lines)
+
+## Unchanged since audit 1 (carried)
+
+- [x] `.gitignore` (audit 1)
+- [x] `DartDineWidget-Info.plist` (audit 1)
+- [x] `DartDineWidget.entitlements` (audit 1)
+- [x] `DartDineWidget/DartDineWidget.swift` (audit 1)
+- [x] `FoCo.entitlements` (audit 1)
+- [x] `FoCo.xcodeproj/project.pbxproj` (audit 1)
+- [x] `FoCo.xcodeproj/xcshareddata/xcschemes/FoCo.xcscheme` (audit 1)
+- [x] `FoCo/AlertScheduler.swift` (audit 1)
+- [x] `FoCo/DietView.swift` (audit 1)
+- [x] `FoCo/FoCoApp.swift` (audit 1)
+- [x] `FoCo/FoodAlertsView.swift` (audit 1)
+- [x] `FoCo/FoodDetailView.swift` (audit 1)
+- [x] `FoCo/NotificationRouter.swift` (audit 1)
+- [x] `FoCo/NutrisliceAPI.swift` (audit 1)
+- [x] `FoCo/PrivacyInfo.xcprivacy` (audit 1)
+- [x] `FoCo/SampleMenu.swift` (audit 1)
+- [x] `FoCo/Social/FocoWidgetSync.swift` (audit 1)
+- [x] `FoCo/Social/Notifications.swift` (audit 1)
+- [x] `FoCo/Social/PersonProfile.swift` (audit 1)
+- [x] `FoCo/Social/ProfilePhoto.swift` (audit 1)
+- [x] `FoCo/Social/RemoteImage.swift` (audit 1)
+- [x] `FoCo/Social/SignInView.swift` (audit 1)
+- [x] `FoCo/Social/SocialModels.swift` (audit 1)
+- [x] `FoCo/Social/SupabaseClient.swift` (audit 1)
+- [x] `FoCo/SystemTabBar.swift` (audit 1)
+- [x] `FoCo/TabBar.swift` (audit 1)
+- [x] `FoCo/TabPager.swift` (audit 1)
+- [x] `FoCoTests/FocoTextTests.swift` (audit 1)
+- [x] `FoCoTests/FocoWidgetTests.swift` (audit 1)
+- [x] `FoCoUITests/DesignTourTests.swift` (audit 1)
+- [x] `FoCoUITests/FeedbackTests.swift` (audit 1)
+- [x] `FoCoUITests/MeAfterAwayTests.swift` (audit 1)
+- [x] `FoCoUITests/MeNavigation.swift` (audit 1)
+- [x] `FoCoUITests/MealPickerTests.swift` (audit 1)
+- [x] `FoCoUITests/OpenCloseTests.swift` (audit 1)
+- [x] `FoCoUITests/PagerTests.swift` (audit 1)
+- [x] `FoCoUITests/RandomWalkTests.swift` (audit 1)
+- [x] `FoCoUITests/ReleaseAuditTests.swift` (audit 1)
+- [x] `FoCoUITests/StressTests.swift` (audit 1)
+- [x] `Info.plist` (audit 1)
+- [x] `README.md` (audit 1)
+- [x] `Shared/FocoWidgetSnapshot.swift` (audit 1)
+- [x] `Shared/FocoWidgetView.swift` (audit 1)
+- [x] `backend/local/bootstrap.sql` (audit 1)
+- [x] `backend/local/demo.sql` (audit 1)
+- [x] `backend/local/dev_server.py` (audit 1)
+- [x] `backend/local/load_test.sql` (audit 1)
+- [x] `backend/migrations/001_heading_eta.sql` (audit 1)
+- [x] `backend/migrations/002_groups_and_requests.sql` (audit 1)
+- [x] `backend/migrations/003_daily_requests_cron.sql` (audit 1)
+- [x] `backend/migrations/004_group_owner.sql` (audit 1)
+- [x] `backend/migrations/005_profile_photos.sql` (audit 1)
+- [x] `backend/migrations/006_release_hardening.sql` (audit 1)
+- [x] `backend/migrations/007_search_by_name.sql` (audit 1)
+- [x] `backend/migrations/008_group_photos.sql` (audit 1)
+- [x] `backend/migrations/009_lock_row_owners.sql` (audit 1)
+- [x] `backend/migrations/010_social_v2.sql` (audit 1)
+- [x] `backend/migrations/011_usage_days.sql` (audit 1)
+- [x] `backend/migrations/012_foco_caps.sql` (audit 1)
+- [x] `backend/migrations/013_private_helpers.sql` (audit 1)
+- [x] `backend/migrations/014_foco_name.sql` (audit 1)
+- [x] `backend/migrations/015_retire_chat_push.sql` (audit 1)
+- [x] `backend/migrations/016_auth_hooks.sql` (audit 1)
+- [x] `backend/migrations/017_group_invite_wording.sql` (audit 1)
+- [x] `backend/migrations/018_usage_dashboard.sql` (audit 1)
+- [x] `backend/migrations/019_stats_people.sql` (audit 1)
+- [x] `backend/migrations/020_simpler_friend_pushes.sql` (audit 1)
+- [x] `backend/migrations/021_trigger_not_an_endpoint.sql` (audit 1)
+- [x] `backend/storage.sql` (audit 1)
+- [x] `site/index.html` (audit 1)
+- [x] `site/privacy.html` (audit 1)
+- [x] `site/style.css` (audit 1)
+- [x] `site/support.html` (audit 1)
+- [x] `supabase/functions/daily-requests/index.ts` (audit 1)
+- [x] `supabase/functions/push/index.ts` (audit 1)
+
+## Findings
+
+| # | Sev | Where | What a user sees | Status |
+|---|-----|-------|------------------|--------|
+| A2-F1 | low | `MenuView.swift` Row.id | A station Dining named "Desserts" or "Salad Bar" would share an id with those sections (ForEach can't tell them apart). Not in 4 weeks of the feed. Read. | fixed `1d3ad97` |
+| A2-F2 | low | `StationsView.swift` | The ranking list scanned every saved dish (~20,000) for station names on each redraw, during drags too. Read. | fixed `34aad3d` |
+| A2-F3 | low | `TogetherView.swift` autoCheckinSetup | With location already off for the app, the first tap on Set up auto check-in seemed to do nothing (iOS won't ask twice); a second tap opened Settings. Read. | fixed `afa91d1` |
+| A2-F4 | low | `TogetherSheets.swift` FriendBell | Its test id uses the first name, so two friends named Sam share one (tests only; VoiceOver is fine). | known |
+| A2-F5 | info | onboarding | People who already finished setup don't see the new Stations step; they find it in Me. By design. | — |
+| carried | — | audit 1 | F4 (break hours), F6, F7, F13–F17, F21 (Dining's permission), F22–F25 still stand; none changed. | see audit 1 |
+
+Checked and fine (ran): live `friend_alerts_off` refuses signed-out read, insert and delete; API 211/211 incl. 8 bell
+checks (local); lunch rush with 11,949 bells off: 700 check-ins at 5.5–6.3 ms each, who's-at-Foco 73–74 ms, friends
+1.2 ms, search 15–16 ms, one check-in per person; older saved settings keep the diet (unit test).
