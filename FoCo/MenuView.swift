@@ -22,6 +22,8 @@ struct MenuView: View {
     /// Dish and dessert cards grow into their page (and shrink back) through this.
     @Namespace private var dishes
     @State private var bar = TabBarState.shared
+    /// The menu's width, for the day strip to line up with the top bar.
+    @State private var menuWidth: CGFloat = 0
     private var searching: Bool { query.trimmingCharacters(in: .whitespaces).count >= 2 }
 
     /// What the menu opens on: what's being served now (or next). A meal set with `-meal` (the UI tests) is today's.
@@ -188,7 +190,7 @@ struct MenuView: View {
             Section {
                 if !searching {
                     VStack(spacing: 6) {
-                        DayStrip(selection: $date, inset: Space.page)
+                        DayStrip(selection: $date, inset: Space.page, width: menuWidth)
                         mealPicker.padding(.horizontal, Space.page)
                     }
                     .padding(.bottom, 8)
@@ -205,6 +207,7 @@ struct MenuView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { menuWidth = $0 }
         .contentMargins(.top, 4, for: .scrollContent)
         .onPage()
         .scrollDismissesKeyboard(.immediately)
@@ -417,30 +420,37 @@ struct SearchResults: View {
     }
 }
 
-/// The next seven days as tiles across the screen, the picked one in ink (Ethan: as wide as the screen, like the meal
-/// picker under them). With the largest text sizes they don't fit, so they slide sideways instead.
+/// The next seven days as tiles you slide through, the picked one in ink. Five show at a time, wide enough to line up
+/// with the top bar: from the left edge of your photo to the right edge of the friends button (Ethan).
 struct DayStrip: View {
     @Binding var selection: Date
-    /// Space before the first day (and after the last).
+    /// Space before the first day (and after the last): the top bar's own margin.
     var inset: CGFloat = Space.page
-    @Environment(\.dynamicTypeSize) private var typeSize
     @ScaledMetric(relativeTo: .title3) private var size: CGFloat = 54
+    /// The menu's width (the screen's): the strip spans it, out past the list's own margins, so its edges are the top
+    /// bar's. 0 until the menu has been laid out.
+    var width: CGFloat = 0
+    private static let spacing: CGFloat = 8
+    private static let shown: CGFloat = 5
     /// A week from the menu's opening day (after midnight in Late Night, the evening before).
     private let days = (0..<7).map { FoCoCalendar.adding(days: $0, to: Meal.menuToOpen().day) }
 
+    /// Five across the top bar's width; never narrower than the text needs (larger text sizes show fewer).
+    private var tileWidth: CGFloat {
+        guard width > 0 else { return size }
+        return max(size, (width - 2 * inset - (Self.shown - 1) * Self.spacing) / Self.shown)
+    }
+
     var body: some View {
-        if typeSize.isAccessibilitySize {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) { ForEach(days, id: \.self) { tile($0).frame(minWidth: size) } }
-                    .padding(.horizontal, inset)
-                    .padding(.vertical, 8)
-            }
-            .noTabBarMargin()
-        } else {
-            HStack(spacing: 6) { ForEach(days, id: \.self) { tile($0).frame(maxWidth: .infinity) } }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: Self.spacing) { ForEach(days, id: \.self) { tile($0).frame(width: tileWidth) } }
                 .padding(.horizontal, inset)
                 .padding(.vertical, 8)
         }
+        .noTabBarMargin()
+        // The whole screen's width, centered on its row, so it reaches past the list's margins equally on both sides.
+        .frame(width: width > 0 ? width : nil)
+        .frame(maxWidth: .infinity)
     }
 
     private func tile(_ day: Date) -> some View {
@@ -452,7 +462,7 @@ struct DayStrip: View {
                     .font(.title3.weight(.bold).monospacedDigit())
             }
             .frame(maxWidth: .infinity, minHeight: size)
-            .padding(.horizontal, 2)
+            .padding(.horizontal, 4)
             .foregroundStyle(selected ? Color.page : Color.ink)
             .solid(in: .rect(cornerRadius: Radius.card, style: .continuous), tint: selected ? Color.ink : nil)
             .contentShape(.rect(cornerRadius: Radius.card))

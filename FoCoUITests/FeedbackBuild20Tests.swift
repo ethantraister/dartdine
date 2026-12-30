@@ -44,23 +44,29 @@ final class FeedbackBuild20Tests: XCTestCase {
         XCTAssertTrue(app.buttons["openSearch"].waitForExistence(timeout: 3), "back to the top bar again")
     }
 
-    /// The seven days fill the screen's width, like the meal picker, with nothing hidden off the side.
-    func testTheDaysSpanTheScreen() {
+    /// Five of the seven days show at a time, as wide as the top bar: the first from the left edge of your photo,
+    /// the fifth to the right edge of the friends button; the other two slide in.
+    func testTheDaysLineUpWithTheTopBar() {
         app.launchArguments = ["-resetForUITests", "-onboarded", "<true/>", "-useLocalServer", "YES", "-meal", "dinner", "-sampleMenu"]
         app.launch()
         app.buttons["tab.Menu"].tap()
         let days = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Today' OR label BEGINSWITH 'Tomorrow' OR label MATCHES '^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday), .*'"))
         XCTAssertTrue(days.firstMatch.waitForExistence(timeout: 10))
-        let tiles = days.allElementsBoundByIndex.filter { $0.frame.minY < 300 }
-        XCTAssertEqual(tiles.count, 7, "all seven days")
+        sleep(1)
+        let tiles = days.allElementsBoundByIndex.filter { $0.frame.minY < 300 }.sorted { $0.frame.minX < $1.frame.minX }
+        XCTAssertEqual(tiles.count, 7, "seven days")
         let width = app.frame.width
-        XCTAssertTrue(tiles.allSatisfy { $0.isHittable && $0.frame.minX >= 0 && $0.frame.maxX <= width }, "every day on screen")
-        let left = tiles.map(\.frame.minX).min()!, right = tiles.map(\.frame.maxX).max()!
-        let picker = app.segmentedControls.firstMatch.frame
-        XCTAssertEqual(left, picker.minX, accuracy: 2, "from the meal picker's left edge")
-        XCTAssertEqual(right, picker.maxX, accuracy: 2, "to its right edge")
+        let onScreen = tiles.filter { $0.frame.minX >= 0 && $0.frame.maxX <= width }
+        XCTAssertEqual(onScreen.count, 5, "five show at a time")
+        let me = app.buttons["openMe"].firstMatch.frame, friends = app.buttons.matching(identifier: "openFriends").allElementsBoundByIndex.first { $0.isHittable }!.frame
+        XCTAssertEqual(tiles[0].frame.minX, me.minX, accuracy: 1.5, "the first lines up with your photo")
+        XCTAssertEqual(tiles[4].frame.maxX, friends.maxX, accuracy: 1.5, "the fifth with the friends button")
         let widths = tiles.map(\.frame.width)
-        XCTAssertLessThan(widths.max()! - widths.min()!, 1, "the same width")
+        XCTAssertLessThan(widths.max()! - widths.min()!, 1, "all the same width")
+        XCTAssertGreaterThan(widths[0], 60, "not squished")
+        if let dir = ProcessInfo.processInfo.environment["SHOTS"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir + "/days.png"))
+        }
     }
 
     /// "I'm already here" checks you in at once (no how-long page), and under heading over there's Set up auto
