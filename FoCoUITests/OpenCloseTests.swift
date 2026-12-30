@@ -1,6 +1,6 @@
 import XCTest
 
-/// Opens and closes every main screen over and over (a dish, Food alerts, Me and its pages, Friends, search), so a
+/// Opens and closes every main screen over and over (a dish, Food alerts, Me and its pages incl. Stations, Friends, search), so a
 /// leak or a screen that stops opening shows up. TEST_RUNNER_OPEN_CLOSE_ROUNDS sets how many rounds (default 3); the
 /// final audit ran 100 while sampling the app's memory from the Mac.
 final class OpenCloseTests: XCTestCase {
@@ -38,7 +38,7 @@ final class OpenCloseTests: XCTestCase {
             app.buttons["Cancel"].firstMatch.tap()
 
             // Me, and each of its pages.
-            for page in ["My diet", "Notifications", "Settings"] {
+            for page in ["My diet", "Stations", "Notifications", "Settings"] {
                 app.openMe()
                 app.buttons[page].tap()
                 sleep(1)

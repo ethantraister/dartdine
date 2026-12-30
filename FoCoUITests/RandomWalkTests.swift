@@ -52,7 +52,7 @@ final class RandomWalkTests: XCTestCase {
 
     private static let actions = [
         "tabFoco", "tabMenu", "tabMenu", "flick", "flick", "meal", "meal", "day", "dish", "dish", "search", "me", "mePage",
-        "friends", "alerts", "diet", "refresh", "scroll", "heading", "doubleTap", "away",
+        "friends", "alerts", "diet", "refresh", "scroll", "heading", "doubleTap", "away", "stations", "bell",
     ]
 
     /// Odd things people type or paste: emoji, right-to-left, quotes and wildcards, a very long line, real foods.
@@ -125,6 +125,23 @@ final class RandomWalkTests: XCTestCase {
             if !chips.isEmpty, pick(2) == 0 { chips[pick(chips.count)].tap() }
             back()
         case "diet": tapIfThere(app.buttons["dietRow"])
+        case "stations":
+            guard openMe() else { return }
+            tapIfThere(app.buttons["Stations"])
+            let handles = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reorder '")).allElementsBoundByIndex.filter { $0.isHittable }
+            if handles.count > 1 {
+                let from = handles[pick(handles.count)], to = handles[pick(handles.count)]
+                from.press(forDuration: 0.5, thenDragTo: to, withVelocity: .fast, thenHoldForDuration: 0.2)
+            }
+            if pick(4) == 0 { tapIfThere(app.buttons["Use Dining's order"]) }
+            back()
+            back()
+        case "bell":
+            tapIfThere(app.buttons.matching(identifier: "openFriends").allElementsBoundByIndex.first { $0.isHittable })
+            let bells = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'bell.'")).allElementsBoundByIndex.filter { $0.isHittable }
+            if !bells.isEmpty { bells[pick(bells.count)].tap() }
+            if !bells.isEmpty, pick(2) == 0 { bells[pick(bells.count)].tap() }   // and again, quickly
+            tapIfThere(app.buttons["Done"].firstMatch)
         case "refresh": app.swipeDown(velocity: .fast)
         case "scroll": if pick(2) == 0 { app.swipeUp(velocity: .fast) } else { app.swipeDown() }
         case "heading":
