@@ -32,6 +32,12 @@ struct FoCoApp: App {
                 .environment(prefs)
                 .environment(social)
                 .task { await social.bootstrap() }
+                // The widget (who's at Foco) opens the app on Foco.
+                .onOpenURL { url in
+                    if url.scheme == "dartdine" && url.host == "foco" {
+                        UserDefaults.standard.set(AppTab.together.rawValue, forKey: "tab")
+                    }
+                }
                 // The week's menus, in the background, so the Menu is ready before it's opened.
                 .task { await store.prefetch() }
                 // The message is the title: "That code didn't work…" reads better than "Something went wrong" above it.
