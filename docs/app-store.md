@@ -28,10 +28,10 @@ rating not started). The builds are version 1.1, so the version there has to bec
   > Dart Dine shows what's on at '53 Commons (Foco), and which friends are eating there.
   >
   > DART: WHO'S AT FOCO
-  > See which friends are at Foco right now, and who's heading over and when. Say when you'll be there, or tap a friend and say you're coming. Turn on automatic check-in and you show up when you walk in during a meal.
+  > See which friends are at Foco right now, and who's heading over and when. Say when you'll be there, or tap a friend and say you're coming. Turn on automatic check-in and you show up when you walk in during a meal. The bell next to each friend decides whose plans notify you; only you see it.
   >
   > DINE: WHAT'S ON
-  > Every meal for the week, station by station, with desserts up top. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide the allergens you avoid. Follow a food and get an alert when it's served. The menu works without an account.
+  > Every meal for the week, station by station, in the order you rank them. Filter for vegan, vegetarian, gluten free, halal, or kosher, and hide the allergens you avoid. Follow a food and get an alert when it's served. The menu works without an account.
   >
   > PRIVATE BY DESIGN
   > Only Dartmouth students can join. Your location never leaves your phone: friends only see that you're at Foco. Block or report anyone, and delete your account anytime.
@@ -54,7 +54,7 @@ rating not started). The builds are version 1.1, so the version there has to bec
   >
   > The app has two pages, swiped between or chosen in the bottom bar: Dart (friends at Foco, the '53 Commons dining hall) and Dine (the menu). Your photo at the top left opens Me: your profile, diet, notifications, and Settings.
   >
-  > Dart: the review account has a friend. "I'm heading over" posts when you'll get to Foco; your friends see it and can say they're coming. With automatic check-in off, "I'm already here" in that same screen checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern). Tap a friend to see when they got there; tap them again for their page.
+  > Dart: the review account has a friend. "I'm heading over" posts when you'll get to Foco; your friends see it and can say they're coming. With automatic check-in off, "I'm already here" in that same screen checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern), and "Set up auto check-in" sits under the button. Tap a friend to see when they got there; tap them again for their page. In Friends, the bell beside each friend turns their notifications on or off.
   >
   > Location ("Always") is only for optional automatic check-in: when a student walks into '53 Commons during a meal, friends see that they're there. The location itself never leaves the phone.
   >
