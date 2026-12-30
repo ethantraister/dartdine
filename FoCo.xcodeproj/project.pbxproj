@@ -6,7 +6,18 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		F0C0000000000000000000A1 /* DartDineWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F0C0000000000000000000A2 /* DartDineWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
+		F0C0000000000000000000A3 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F0C00000000000000000000A /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = F0C0000000000000000000A4;
+			remoteInfo = DartDineWidget;
+		};
 		F0C00000000000000000002B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = F0C00000000000000000000A /* Project object */;
@@ -23,11 +34,26 @@
 		};
 /* End PBXContainerItemProxy section */
 
+/* Begin PBXCopyFilesBuildPhase section */
+		F0C0000000000000000000A5 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				F0C0000000000000000000A1 /* DartDineWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		F0C000000000000000000001 /* FoCo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = FoCo.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0C000000000000000000010 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F0C000000000000000000011 /* FoCoUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FoCoUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F0C000000000000000000021 /* FoCoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FoCoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		F0C0000000000000000000A2 /* DartDineWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = DartDineWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -44,6 +70,16 @@
 		F0C000000000000000000022 /* FoCoTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = FoCoTests;
+			sourceTree = "<group>";
+		};
+		F0C0000000000000000000A6 /* DartDineWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = DartDineWidget;
+			sourceTree = "<group>";
+		};
+		F0C0000000000000000000A7 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -70,6 +106,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F0C0000000000000000000A8 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -79,6 +122,8 @@
 				F0C000000000000000000002 /* FoCo */,
 				F0C000000000000000000012 /* FoCoUITests */,
 				F0C000000000000000000022 /* FoCoTests */,
+				F0C0000000000000000000A6 /* DartDineWidget */,
+				F0C0000000000000000000A7 /* Shared */,
 				F0C000000000000000000010 /* Info.plist */,
 				F0C000000000000000000005 /* Products */,
 			);
@@ -90,6 +135,7 @@
 				F0C000000000000000000001 /* FoCo.app */,
 				F0C000000000000000000011 /* FoCoUITests.xctest */,
 				F0C000000000000000000021 /* FoCoTests.xctest */,
+				F0C0000000000000000000A2 /* DartDineWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -125,13 +171,16 @@
 				F0C000000000000000000008 /* Sources */,
 				F0C000000000000000000003 /* Frameworks */,
 				F0C000000000000000000009 /* Resources */,
+				F0C0000000000000000000A5 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				F0C0000000000000000000AC /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				F0C000000000000000000002 /* FoCo */,
+				F0C0000000000000000000A7 /* Shared */,
 			);
 			name = FoCo;
 			productName = FoCo;
@@ -159,6 +208,27 @@
 			productReference = F0C000000000000000000011 /* FoCoUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
+		F0C0000000000000000000A4 /* DartDineWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F0C0000000000000000000AB /* Build configuration list for PBXNativeTarget "DartDineWidget" */;
+			buildPhases = (
+				F0C0000000000000000000AA /* Sources */,
+				F0C0000000000000000000A8 /* Frameworks */,
+				F0C0000000000000000000A9 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				F0C0000000000000000000A6 /* DartDineWidget */,
+				F0C0000000000000000000A7 /* Shared */,
+			);
+			name = DartDineWidget;
+			productName = DartDineWidget;
+			productReference = F0C0000000000000000000A2 /* DartDineWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -180,6 +250,9 @@
 						CreatedOnToolsVersion = 27.0;
 						TestTargetID = F0C000000000000000000006;
 					};
+					F0C0000000000000000000A4 = {
+						CreatedOnToolsVersion = 27.0;
+					};
 				};
 			};
 			buildConfigurationList = F0C00000000000000000000B /* Build configuration list for PBXProject "FoCo" */;
@@ -199,6 +272,7 @@
 				F0C000000000000000000006 /* FoCo */,
 				F0C000000000000000000016 /* FoCoUITests */,
 				F0C000000000000000000026 /* FoCoTests */,
+				F0C0000000000000000000A4 /* DartDineWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -219,6 +293,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		F0C000000000000000000015 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F0C0000000000000000000A9 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -249,6 +330,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		F0C0000000000000000000AA /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -261,6 +349,11 @@
 			isa = PBXTargetDependency;
 			target = F0C000000000000000000006 /* FoCo */;
 			targetProxy = F0C00000000000000000001B /* PBXContainerItemProxy */;
+		};
+		F0C0000000000000000000AC /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F0C0000000000000000000A4 /* DartDineWidget */;
+			targetProxy = F0C0000000000000000000A3 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -440,6 +533,56 @@
 			};
 			name = Release;
 		};
+		F0C0000000000000000000AD /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DartDineWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				DEVELOPMENT_TEAM = 8VN4WGJA8Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "DartDineWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dart Dine";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethantraister.FoCoSocial.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F0C0000000000000000000AE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = DartDineWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 18;
+				DEVELOPMENT_TEAM = 8VN4WGJA8Y;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "DartDineWidget-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Dart Dine";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethantraister.FoCoSocial.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -475,6 +618,15 @@
 			buildConfigurations = (
 				F0C000000000000000000019 /* Debug */,
 				F0C00000000000000000001A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F0C0000000000000000000AB /* Build configuration list for PBXNativeTarget "DartDineWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F0C0000000000000000000AD /* Debug */,
+				F0C0000000000000000000AE /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

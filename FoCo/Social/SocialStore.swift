@@ -291,6 +291,7 @@ final class SocialStore {
     }
 
     private func reset() {
+        FocoWidgetSync.clear()
         phase = .signedOut
         loadFailed = false
         me = nil
@@ -333,6 +334,8 @@ final class SocialStore {
             saveTogether()
         }
         togetherFailed = !ok && !loadedTogether
+        // The Home Screen widget shows who's here too.
+        if ok { await FocoWidgetSync.update(self) }
     }
 
     func refreshPeople() async {
