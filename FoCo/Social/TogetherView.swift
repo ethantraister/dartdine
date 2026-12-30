@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Home: who's at Foco, drawn as a plan of the place ('53 Commons) with your friends as pins in the room, like the pin
 /// on the app icon. Friends heading over wait at the door with their minutes. Tapping a friend opens a small bubble
-/// (how long they've been here and where they sit, or when they'll get here, and I'm coming); tapping them again there
+/// (how long they've been here, or when they'll get here, and I'm coming); tapping them again there
 /// opens their page. Low on the screen, the one thing you do by hand: say you're heading over (checking in is
 /// automatic).
 struct TogetherView: View {
@@ -240,7 +240,7 @@ private struct MealStatus: View {
 
 /// The home's one picture: Foco as one room with everyone there as a pin, like the pin on the app icon, and people
 /// heading over waiting at the door with their minutes. Not split by side: automatic check-in can't tell the dark side
-/// from the light side, so most people would have no side. (A side someone picks shows in their bubble.) When someone
+/// from the light side, so most people would have no side. When someone
 /// arrives their pin slides in from the door; yours drops into the room when you check in.
 private struct FocoPlan: View {
     let here: [Checkin]
@@ -370,7 +370,7 @@ private struct PersonTap: ViewModifier {
     }
 }
 
-/// A friend's bubble: their photo and name (tap for their page), how long they've been here and where they sit (or
+/// A friend's bubble: their photo and name (tap for their page), how long they've been here (or
 /// when they'll get here), and I'm coming while you're neither here nor on your way.
 struct FriendBubble: View {
     @Environment(SocialStore.self) private var social

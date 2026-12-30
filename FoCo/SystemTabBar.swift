@@ -3,7 +3,7 @@ import UIKit
 
 /// The bottom bar on iOS 26: the system's own tab bar, standing alone over the pages, with its Liquid Glass and the
 /// lens that lifts out under your finger as you slide along it (there's no way to get that lens in a bar of our own).
-/// Foco · Menu · Me as icons only; VoiceOver still reads each name.
+/// Foco and Menu as icons only; VoiceOver still reads each name.
 struct SystemTabBar: UIViewRepresentable {
     @Binding var selection: Int
     let togetherBadge: Int

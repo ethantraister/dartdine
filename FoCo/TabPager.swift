@@ -151,7 +151,7 @@ struct TabPager: UIViewControllerRepresentable {
             }
         }
 
-        /// Rows that slide open (Remove, Unfollow, Alert me) get first go at a sideways swipe that starts on them:
+        /// Rows that slide open (Unfollow, in Food alerts) get first go at a sideways swipe that starts on them:
         /// the pages only move if the row has nothing on that side. Lists make their row-swipe recognizers lazily,
         /// so this looks for them as each touch lands, before any swipe can start.
         func gestureRecognizer(_ watcher: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {

@@ -2,8 +2,6 @@ import SwiftUI
 import UIKit
 import UserNotifications
 
-/// The tabs, in the order they sit along the bottom.
-/// The three tabs, in the bar's order. Home is `together` (who's at Foco), named Foco in the bar.
 /// The two pages, in order, so they read as the app's name: Dart (Foco, your friends) then Dine (the menu). Your own
 /// page (Me) opens from your photo at the top of either one.
 enum AppTab: Int, CaseIterable {

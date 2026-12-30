@@ -617,7 +617,7 @@ private struct SeeAllCard: View {
 }
 
 /// Everything a station has this meal, as a list: its main dishes, then its sides and everyday items.
-/// Swipe right on a dish here (or press and hold it) to get an alert when it's served.
+/// Press and hold a dish here to get an alert when it's served.
 struct StationDishesView: View {
     let route: StationRoute
 
