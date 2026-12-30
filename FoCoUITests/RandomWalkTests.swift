@@ -90,10 +90,10 @@ final class RandomWalkTests: XCTestCase {
             if pick(2) == 0 { app.swipeUp() }
             tapIfThere(app.buttons["Cancel"].firstMatch)
         case "me":
-            app.openMe()
+            guard openMe() else { return }
             back()
         case "mePage":
-            app.openMe()
+            guard openMe() else { return }
             let row = ["My diet", "Notifications", "Settings", "Friends"][pick(4)]
             tapIfThere(app.buttons[row].firstMatch)
             usleep(600_000)
@@ -149,6 +149,22 @@ final class RandomWalkTests: XCTestCase {
 
     // MARK: Helpers
 
+    /// Me, from your photo at the top of either page, if it's there: an open search takes the top bar's place on Dine.
+    private func openMe() -> Bool {
+        closeSearch()
+        let me = app.buttons.matching(identifier: "openMe").allElementsBoundByIndex.first { $0.exists && $0.isHittable }
+        guard let me else { log.append("   (no Me button on screen; skipped)"); return false }
+        me.tap()
+        return app.descendants(matching: .any)["page.Me"].firstMatch.waitForExistence(timeout: 5)
+    }
+
+    /// Clears and closes Dine's search, if it's open.
+    private func closeSearch() {
+        guard app.textFields["menuSearch"].exists else { return }
+        tapIfThere(app.buttons["Clear search"])
+        tapIfThere(app.buttons["Cancel"].firstMatch)
+    }
+
     private func pick(_ n: Int) -> Int { Int(rng.next() % UInt64(n)) }
 
     private func tapIfThere(_ element: XCUIElement?) {
@@ -199,6 +215,7 @@ final class RandomWalkTests: XCTestCase {
         }
         tapIfThere(app.buttons["tab.Menu"])
         tapIfThere(app.buttons["tab.Menu"])
+        closeSearch()
     }
 
     private func signUp() {
@@ -206,7 +223,8 @@ final class RandomWalkTests: XCTestCase {
         let email = app.textFields["NetID"]
         XCTAssertTrue(email.waitForExistence(timeout: 5))
         email.tap()
-        email.typeText("walk.\(seed)")
+        // A new account each run (the seed only steers the walk): an account that has a profile skips setting one up.
+        email.typeText("walk.\(seed).\(Int.random(in: 1000...99999))")
         app.buttons["Email me a code"].tap()
         let code = app.textFields["6-digit code"]
         XCTAssertTrue(code.waitForExistence(timeout: 5))
