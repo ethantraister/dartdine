@@ -597,7 +597,7 @@ $$;
 create table public.notify_settings (
   user_id     uuid primary key default auth.uid() references public.profiles (id) on delete cascade,
   going       text not null default 'all' check (going in ('off', 'close', 'all')),       -- friends going soon (out loud)
-  arrivals    text not null default 'close' check (arrivals in ('off', 'close', 'all')),  -- friends getting to FoCo
+  arrivals    text not null default 'all' check (arrivals in ('off', 'close', 'all')),  -- friends getting to FoCo
   joins       boolean not null default true,  -- someone joins you, or says they're coming to your plan
   plans       boolean not null default true,  -- meal invites, and changes to plans you're in
   groups      boolean not null default true,  -- group invites and team meals
@@ -612,8 +612,8 @@ create policy notify_settings_own on public.notify_settings for all to authentic
 create function public.wants(u uuid, what text, about uuid default null) returns boolean
 language sql stable security definer set search_path = public as $$
   select case what
-    when 'going'    then coalesce(s.going, 'all') = 'all' or (coalesce(s.going, 'all') = 'close' and is_close(u, about))
-    when 'arrivals' then coalesce(s.arrivals, 'close') = 'all' or (coalesce(s.arrivals, 'close') = 'close' and is_close(u, about))
+    when 'going'    then coalesce(s.going, 'all') <> 'off'
+    when 'arrivals' then coalesce(s.arrivals, 'all') <> 'off'
     when 'joins'    then coalesce(s.joins, true)
     when 'plans'    then coalesce(s.plans, true)
     when 'groups'   then coalesce(s.groups, true)
@@ -681,7 +681,7 @@ create trigger push_queue_deliver after insert on public.push_queue
 
 -- Going soon (out loud), getting to FoCo, and joining a friend.
 create function public.push_checkin() returns trigger
-language plpgsql security definer set search_path = public as $$
+language plpgsql security definer set search_path = public, private as $$
 declare
   who text;
   whom uuid[];
@@ -699,13 +699,17 @@ begin
                        '{"tab": "together"}', null, 'join');
   end if;
 
+  -- Only out loud: going soon, or saying you're here. Automatic check-in tells nobody.
+  if not new.notify then
+    return new;
+  end if;
+
   select array_agg(f) into whom from friends_of(new.user_id) f
   where f is distinct from new.joining and not is_blocked(f, new.user_id)
-    and (new.audience = 'friends' or is_close(new.user_id, f))
     and wants(f, case when new.eta is null then 'arrivals' else 'going' end, new.user_id);
 
   -- At most one "going" and one "at Foco" notification per person every 20 minutes, however often they tap.
-  if new.eta is not null and new.notify
+  if new.eta is not null
      and not exists (select 1 from push_queue q where q.sender = new.user_id and q.kind = 'going' and q.created_at > now() - interval '20 minutes') then
     perform queue_push(whom, who || ' is going to Foco', 'Around ' || clock(new.eta) || coalesce(' · ' || new.spot, ''),
                        '{"tab": "together"}', null, 'going');
@@ -717,6 +721,26 @@ begin
 end $$;
 create trigger checkins_push after insert or update on public.checkins
   for each row execute function public.push_checkin();
+
+-- Someone on their way to join you calls it off ("Not going"): you hear so. Not when they arrive (that replaces the
+-- row instead of deleting it), and not once their plan has run out.
+create function public.push_join_cancelled() returns trigger
+language plpgsql security definer set search_path = public, private as $$
+declare who text;
+begin
+  if old.joining is null or old.joining = old.user_id or old.eta is null or old.expires_at <= now() then
+    return old;
+  end if;
+  if are_friends(old.joining, old.user_id) and not is_blocked(old.joining, old.user_id) and wants(old.joining, 'joins') then
+    select first_name(name) into who from profiles where id = old.user_id;
+    perform queue_push(array[old.joining], who || ' isn''t coming', 'No longer joining you at Foco',
+                       '{"tab": "together"}', null, 'join_cancelled');
+  end if;
+  return old;
+end $$;
+
+create trigger checkins_join_cancelled after delete on public.checkins
+  for each row execute function public.push_join_cancelled();
 
 -- Invites, people saying they're coming, and team meals.
 create function public.push_plan_member() returns trigger

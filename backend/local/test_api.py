@@ -552,15 +552,26 @@ def main():
     q = queued(mark)
     check("'Me too' tells the friend you're joining", any(n["recipients"] == [a_id] and n["title"] == "Tester is joining you" for n in q), q)
 
+    # K was on the way to join A, and calls it off: A hears so (migration 020).
     mark = last_id()
-    call("POST", "/rest/v1/checkins", a_tok, {"user_id": a_id, "eta": None, "expires_at": _mins(45), "started_at": _mins(0, 4)}, {"Prefer": "resolution=merge-duplicates"})
-    check("getting to Foco doesn't notify friends by default", not any(n["kind"] == "arrival" for n in queued(mark)), queued(mark))
-    call("POST", "/rest/v1/close_friends", b_tok, {"user_id": b_id, "friend_id": a_id})
+    call("DELETE", f"/rest/v1/checkins?user_id=eq.{k_id}", k_tok)
+    q = queued(mark)
+    check("backing out of joining tells the friend", any(n["recipients"] == [a_id] and n["title"] == "Tester isn't coming" and n["kind"] == "join_cancelled" for n in q), q)
     mark = last_id()
-    call("POST", "/rest/v1/checkins", a_tok, {"user_id": a_id, "eta": None, "expires_at": _mins(45), "started_at": _mins(0, 5), "spot": "Dark side"}, {"Prefer": "resolution=merge-duplicates"})
+    call("POST", "/rest/v1/checkins", k_tok, {"user_id": k_id, "eta": _mins(10), "expires_at": _mins(30), "started_at": _mins(0, 6)}, {"Prefer": "resolution=merge-duplicates"})
+    call("DELETE", f"/rest/v1/checkins?user_id=eq.{k_id}", k_tok)
+    check("but not when you weren't joining anyone", not any(n["kind"] == "join_cancelled" for n in queued(mark)), queued(mark))
+
+    mark = last_id()
+    call("POST", "/rest/v1/checkins", a_tok, {"user_id": a_id, "eta": None, "expires_at": _mins(45), "started_at": _mins(0, 4), "notify": False}, {"Prefer": "resolution=merge-duplicates"})
+    check("automatic check-in at Foco notifies nobody", not any(n["kind"] == "arrival" for n in queued(mark)), queued(mark))
+    mark = last_id()
+    call("POST", "/rest/v1/checkins", a_tok, {"user_id": a_id, "eta": None, "expires_at": _mins(45), "started_at": _mins(0, 5), "spot": "Dark side", "notify": True}, {"Prefer": "resolution=merge-duplicates"})
     q = [n for n in queued(mark) if n["kind"] == "arrival"]
-    check("only friends who made you a close friend", len(q) == 1 and q[0]["recipients"] == [b_id] and q[0]["title"] == "Tester is at Foco" and q[0]["body"] == "Dark side", q)
+    check("saying you're here notifies friends", len(q) == 1 and b_id in q[0]["recipients"] and k_id in q[0]["recipients"] and q[0]["title"] == "Tester is at Foco" and q[0]["body"] == "Dark side", q)
+    mark = last_id()
     call("DELETE", f"/rest/v1/checkins?user_id=eq.{a_id}", a_tok)
+    check("leaving Foco notifies nobody", queued(mark) == [], queued(mark))
 
     mark = last_id()
     s, r = call("POST", "/rest/v1/plans", a_tok, {"meal": "lunch", "starts_at": _soon(), "audience": "invited"}, ret)
