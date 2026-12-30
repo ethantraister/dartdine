@@ -28,6 +28,10 @@ final class SocialStore {
     /// Loading Together failed with nothing saved to show, so its screens offer Try again instead of spinning.
     private(set) var togetherFailed = false
     private(set) var loadedPeople = false
+    /// Friends whose bell you turned off: their going to Foco, or being there, doesn't notify you (migration 022).
+    private(set) var alertsOff: Set<UUID> = []
+    /// The bells loaded from the server. Until then (or before the server has them) they don't show.
+    private(set) var bellsLoaded = false
     /// The last request couldn't reach the server. Screens say so instead of spinning.
     private(set) var isOffline = false
     /// Just made a profile: signing up ends on "Add your friends", since seeing friends at Foco is the point.
@@ -299,6 +303,8 @@ final class SocialStore {
         loadedTogether = false
         togetherFailed = false
         loadedPeople = false
+        alertsOff = []
+        bellsLoaded = false
         toast = nil
         isOffline = false
         try? FileManager.default.removeItem(at: Self.togetherCache)
@@ -321,7 +327,8 @@ final class SocialStore {
         lastFullRefresh = .now
         async let a: Void = refreshTogether()
         async let b: Void = refreshPeople()
-        _ = await (a, b)
+        async let c: Void = refreshBells()
+        _ = await (a, b, c)
     }
 
     func refreshTogether() async {
@@ -342,6 +349,31 @@ final class SocialStore {
             people = try await client.rpc("my_people")
             loadedPeople = true
         }
+    }
+
+    func refreshBells() async {
+        guard phase == .ready else { return }
+        struct Row: Decodable { let friendId: UUID }
+        await run(silent: true) {
+            let rows: [Row] = try await client.select("friend_alerts_off", ["select": "friend_id"])
+            alertsOff = Set(rows.map(\.friendId))
+            bellsLoaded = true
+        }
+    }
+
+    /// A friend's bell on or off, shown at once; put back if the server says no.
+    func setBell(_ on: Bool, for person: Person) async {
+        guard let id = myId else { return }
+        let before = alertsOff
+        if on { alertsOff.remove(person.id) } else { alertsOff.insert(person.id) }
+        let ok = await run {
+            if on {
+                try await client.delete("friend_alerts_off", where: ["user_id": "eq.\(id.uuidString)", "friend_id": "eq.\(person.id.uuidString)"])
+            } else {
+                try await client.insert("friend_alerts_off", ["user_id": id.uuidString, "friend_id": person.id.uuidString], ignoreDuplicates: true)
+            }
+        }
+        if !ok { alertsOff = before }
     }
 
     func refreshBlocked() async {

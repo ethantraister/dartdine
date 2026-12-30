@@ -573,6 +573,41 @@ def main():
     call("DELETE", f"/rest/v1/checkins?user_id=eq.{a_id}", a_tok)
     check("leaving Foco notifies nobody", queued(mark) == [], queued(mark))
 
+    # Friend bells (migration 022): turning a friend's bell off keeps their going to Foco, and their being there, from
+    # you; nobody else can see or set your bells; unfriending clears them.
+    import uuid as _uuid
+    tag = _uuid.uuid4().hex[:6]
+    p_tok, p_id = new_user(f"bell.p.{tag}", "Pat Bell")
+    q_tok, q_id = new_user(f"bell.q.{tag}", "Quinn Bell")
+    r_tok, r_id = new_user(f"bell.r.{tag}", "Riley Bell")
+    befriend(p_tok, p_id, q_tok, q_id)
+    befriend(p_tok, p_id, r_tok, r_id)
+    for tok in (q_tok, r_tok):
+        rpc("register_device", tok, {"device_token": _uuid.uuid4().hex + _uuid.uuid4().hex})
+    s, r = call("POST", "/rest/v1/friend_alerts_off", q_tok, {"user_id": q_id, "friend_id": p_id})
+    check("you can turn a friend's bell off", s in (200, 201), r)
+    s, r = call("POST", "/rest/v1/friend_alerts_off", q_tok, {"user_id": r_id, "friend_id": p_id})
+    check("but not someone else's", s >= 400, r)
+    s, rows = call("GET", "/rest/v1/friend_alerts_off?select=user_id,friend_id", r_tok)
+    check("nobody else sees your bells", s == 200 and rows == [], rows)
+    s, rows = call("GET", "/rest/v1/friend_alerts_off?select=friend_id", None)
+    check("signed out, nobody does", s >= 400, rows)
+    mark = last_id()
+    call("POST", "/rest/v1/checkins", p_tok, {"user_id": p_id, "eta": _mins(15), "expires_at": _mins(35), "started_at": _mins(0), "notify": True}, {"Prefer": "resolution=merge-duplicates"})
+    q = [n for n in queued(mark) if n["kind"] == "going"]
+    check("with the bell off, their going to Foco doesn't notify you; it still notifies others", len(q) == 1 and r_id in q[0]["recipients"] and q_id not in q[0]["recipients"], q)
+    mark = last_id()
+    call("POST", "/rest/v1/checkins", p_tok, {"user_id": p_id, "eta": None, "expires_at": _mins(45), "started_at": _mins(0, 1), "notify": True}, {"Prefer": "resolution=merge-duplicates"})
+    q = [n for n in queued(mark) if n["kind"] == "arrival"]
+    check("nor does their saying they're at Foco", len(q) == 1 and r_id in q[0]["recipients"] and q_id not in q[0]["recipients"], q)
+    s, r = call("DELETE", f"/rest/v1/friend_alerts_off?friend_id=eq.{p_id}", q_tok)
+    s, rows = call("GET", "/rest/v1/friend_alerts_off?select=friend_id", q_tok)
+    check("turning it back on", rows == [], rows)
+    call("POST", "/rest/v1/friend_alerts_off", r_tok, {"user_id": r_id, "friend_id": p_id})
+    call("DELETE", f"/rest/v1/friendships?requester=eq.{p_id}&addressee=eq.{r_id}", r_tok)
+    s, rows = call("GET", "/rest/v1/friend_alerts_off?select=friend_id", r_tok)
+    check("unfriending clears the bell", s == 200 and rows == [], rows)
+
     mark = last_id()
     s, r = call("POST", "/rest/v1/plans", a_tok, {"meal": "lunch", "starts_at": _soon(), "audience": "invited"}, ret)
     pp = r[0]["id"]

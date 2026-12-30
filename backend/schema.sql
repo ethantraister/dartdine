@@ -706,7 +706,9 @@ begin
 
   select array_agg(f) into whom from friends_of(new.user_id) f
   where f is distinct from new.joining and not is_blocked(f, new.user_id)
-    and wants(f, case when new.eta is null then 'arrivals' else 'going' end, new.user_id);
+    and wants(f, case when new.eta is null then 'arrivals' else 'going' end, new.user_id)
+    -- Unless you turned this friend's bell off (migration 022).
+    and not exists (select 1 from friend_alerts_off o where o.user_id = f and o.friend_id = new.user_id);
 
   -- At most one "going" and one "at Foco" notification per person every 20 minutes, however often they tap.
   if new.eta is not null
@@ -1385,3 +1387,32 @@ $$;
 
 revoke all on function public.usage_dashboard() from public, anon, authenticated;
 grant execute on function public.usage_dashboard() to service_role;
+
+-- ───────────────────────── friend bells (migration 022) ─────────────────────────
+-- A row means you turned that friend's bell off: their going to Foco, or being there, doesn't notify you.
+create table if not exists public.friend_alerts_off (
+  user_id     uuid not null default auth.uid() references public.profiles (id) on delete cascade,
+  friend_id   uuid not null references public.profiles (id) on delete cascade,
+  created_at  timestamptz not null default now(),
+  primary key (user_id, friend_id),
+  check (user_id <> friend_id)
+);
+alter table public.friend_alerts_off enable row level security;
+drop policy if exists friend_alerts_off_own on public.friend_alerts_off;
+create policy friend_alerts_off_own on public.friend_alerts_off for all to authenticated
+  using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.friend_alerts_off from anon, authenticated;
+grant select, insert, delete on public.friend_alerts_off to authenticated;
+
+-- Unfriending clears the bell both ways, so becoming friends again starts with it on.
+create or replace function public.forget_friend_alerts() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  delete from friend_alerts_off
+  where (user_id = old.requester and friend_id = old.addressee) or (user_id = old.addressee and friend_id = old.requester);
+  return old;
+end $$;
+revoke execute on function public.forget_friend_alerts() from public, anon, authenticated;
+drop trigger if exists friendships_forget_alerts on public.friendships;
+create trigger friendships_forget_alerts after delete on public.friendships
+  for each row execute function public.forget_friend_alerts();

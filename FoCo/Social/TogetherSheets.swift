@@ -317,7 +317,8 @@ struct FriendsView: View {
                     ForEach(sortedFriends) { person in
                         let line = Self.statusLine(checkins.first { $0.user.id == person.id }, now: .now)
                         PersonRow(person: person, subtitle: line, live: line != nil) {
-                            EmptyView()
+                            // Whether their going to Foco notifies you. Only you see it.
+                            if social.bellsLoaded { FriendBell(person: person) }
                         }
                     }
                 } header: {
@@ -370,6 +371,44 @@ struct FriendsView: View {
         case "incoming": Button("Accept") { Task { await social.accept(person) } }.buttonStyle(.primaryCompact)
         default: Button("Add") { Task { await social.addFriend(person) } }.buttonStyle(.primaryCompact)
         }
+    }
+}
+
+/// The bell beside a friend, at the row's right edge (Ethan: like close friends, without labels or stigma). On, filled in
+/// Dartmouth Green: their saying they're going to Foco, or that they're there, notifies you. Off, struck through: it
+/// doesn't. It rings as it comes on and drops as it goes off. Only you see it.
+struct FriendBell: View {
+    @Environment(SocialStore.self) private var social
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let person: Person
+    @State private var rang = 0
+    @State private var hushed = 0
+
+    private var on: Bool { !social.alertsOff.contains(person.id) }
+
+    var body: some View {
+        Button {
+            let turnOn = !on
+            if turnOn { rang += 1 } else { hushed += 1 }
+            Task { await social.setBell(turnOn, for: person) }
+        } label: {
+            Image(systemName: on ? "bell.fill" : "bell.slash")
+                .font(.system(size: 20, weight: .medium))
+                .foregroundStyle(on ? Color.dartmouthGreen : Color.inkSoft)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.wiggle, value: rang)
+                .symbolEffect(.bounce.down, value: hushed)
+                .symbolEffectsRemoved(reduceMotion)
+                .frame(width: 44, height: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .animation(Motion.quick, value: on)
+        .sensoryFeedback(.selection, trigger: on)
+        .accessibilityLabel("Notify me about \(person.firstName)")
+        .accessibilityValue(on ? "On" : "Off")
+        .accessibilityHint("When they say they're going to Foco, or that they're there")
+        .accessibilityIdentifier("bell.\(person.firstName)")
     }
 }
 
