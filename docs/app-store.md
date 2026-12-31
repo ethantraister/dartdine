@@ -12,8 +12,8 @@ rating not started). The builds are version 1.1, so the version there has to bec
 - **Subtitle (28/30):** Who's at Foco, and what's on
 - **Category:** Food & Drink; secondary Social Networking
 - **Content rights:** the app shows third-party content (Dartmouth Dining's public menu, through Nutrislice). Answer
-  "Yes, it contains third-party content", and tick "I have the necessary rights" only if Dining has said yes (see the
-  review notes' last line).
+  "Yes, it contains third-party content", and tick "I have the necessary rights": Dartmouth Dining gave permission
+  (Ethan, 31 Dec 2026). Keep their written OK handy in case App Review asks for it (Guideline 5.2.2).
 
 ## Version 1.1 (App Store tab)
 
@@ -62,7 +62,7 @@ rating not started). The builds are version 1.1, so the version there has to bec
   >
   > User content is limited to names and profile photos of Dartmouth students, who agree to the community rules ("no harassment or hate") when they join ("Agree and join"). To report or block someone, open their page and tap ⋯. Reports go to support@dartdine.com and are reviewed within 24 hours; accounts that break the rules are removed. Delete account: Me → Settings → Delete my account.
   >
-  > Menus and allergen labels come from Dartmouth Dining's public menu feed (Nutrislice). [Keep this sentence only if it's true: Dartmouth Dining has given permission for the app to use it.]
+  > Menus and allergen labels come from Dartmouth Dining's public menu feed (Nutrislice), used with Dartmouth Dining's permission.
 
 ## App Privacy (Get Started)
 
