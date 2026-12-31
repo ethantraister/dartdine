@@ -54,7 +54,7 @@ rating not started). The builds are version 1.1, so the version there has to bec
   >
   > The app has two pages, swiped between or chosen in the bottom bar: Dart (friends at Foco, the '53 Commons dining hall) and Dine (the menu). Your photo at the top left opens Me: your profile, diet, notifications, and Settings.
   >
-  > Dart: the review account has a friend. "I'm heading over" posts when you'll get to Foco; your friends see it and can say they're coming. With automatic check-in off, "I'm already here" in that same screen checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern), and "Set up auto check-in" sits under the button. Tap a friend to see when they got there; tap them again for their page. In Friends, the bell beside each friend turns their notifications on or off.
+  > Dart: the review account has a friend. "I'm heading over" posts when you'll get to Foco; your friends see it and can say they're coming. With automatic check-in off, "I'm already here" in that same screen checks you in by hand during meal hours (7:30 AM–8:30 PM and 9:30 PM–1:30 AM, US Eastern), and "Turn on auto check-in" sits under the button. Tap a friend to see when they got there; tap them again for their page. In Friends, the bell beside each friend turns their notifications on or off.
   >
   > Location ("Always") is only for optional automatic check-in: when a student walks into '53 Commons during a meal, friends see that they're there. The location itself never leaves the phone.
   >

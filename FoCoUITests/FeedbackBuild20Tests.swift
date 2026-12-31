@@ -73,7 +73,7 @@ final class FeedbackBuild20Tests: XCTestCase {
     /// check-in while it's off. (Checking in needs Foco open; outside meals the closed note comes instead.)
     func testCheckingInByHandAndSettingUpAutoCheckIn() {
         signUp()
-        let setUp = app.buttons["Set up auto check-in"]
+        let setUp = app.buttons["Turn on auto check-in"]
         XCTAssertTrue(setUp.waitForExistence(timeout: 5), "under heading over while auto check-in is off")
         let heading = app.buttons["I'm heading over"]
         XCTAssertLessThan(heading.frame.maxY, setUp.frame.minY + 1, "under it")

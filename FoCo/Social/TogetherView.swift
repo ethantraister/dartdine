@@ -149,7 +149,7 @@ struct TogetherView: View {
     @ViewBuilder private var autoCheckinSetup: some View {
         let presence = PresenceMonitor.shared
         if !noFriends && !presence.isWorking {
-            Button("Set up auto check-in") {
+            Button("Turn on auto check-in") {
                 // Location already off for the app: iOS won't ask again, so Settings opens on this same tap.
                 presence.enabled = true
                 if presence.isDenied { openURL(URL(string: UIApplication.openSettingsURLString)!) }
